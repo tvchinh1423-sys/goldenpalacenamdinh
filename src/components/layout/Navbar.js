@@ -15,8 +15,19 @@ export default function Navbar() {
   const [mobileThucDon, setMobileThucDon] = useState(false);
   const [mobileCaNhanHoa, setMobileCaNhanHoa] = useState(false);
 
+  // Unified Toggle Handler for Desktop Click & Mobile Touch on iOS Safari
+  const handleToggleMobileMenu = (e) => {
+    if (e) {
+      e.stopPropagation();
+      if (e.type === 'touchend') {
+        e.preventDefault();
+      }
+    }
+    setMobileMenuOpen(prev => !prev);
+  };
+
   return (
-    <nav className="fixed w-full z-50 bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-xs font-montserrat">
+    <nav className="fixed top-0 inset-x-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-xs font-montserrat">
       
       {/* Top Bar - Hotline & Address */}
       <div className="bg-[#1c1917] text-white py-1.5 px-3 sm:px-4 text-[11px] font-medium border-b border-amber-500/20">
@@ -40,12 +51,12 @@ export default function Navbar() {
       </div>
 
       {/* Main Header Navbar */}
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4 relative">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-1.5 sm:gap-4 relative">
         
-        {/* Brand Logo */}
-        <Link href="/" className="flex items-center gap-2 sm:gap-3 group shrink-0 min-w-0">
-          <img src="/logo-icon.png" alt="Golden Palace Emblem" className="h-8 sm:h-10 md:h-11 w-auto object-contain transition-transform duration-300 group-hover:scale-105 shrink-0" />
-          <span className="text-[#a66a3a] font-playfair text-sm sm:text-lg md:text-xl tracking-wider sm:tracking-widest uppercase font-bold truncate">
+        {/* Brand Logo - Co giãn an toàn để không đẩy nút menu ra ngoài ở màn hình hẹp (iPhone 7, iPhone SE) */}
+        <Link href="/" className="flex items-center gap-1.5 sm:gap-3 group shrink min-w-0 pr-1">
+          <img src="/logo-icon.png" alt="Golden Palace Emblem" className="h-7 sm:h-10 md:h-11 w-auto object-contain transition-transform duration-300 group-hover:scale-105 shrink-0" />
+          <span className="text-[#a66a3a] font-playfair text-xs sm:text-lg md:text-xl tracking-normal sm:tracking-widest uppercase font-bold truncate max-w-[130px] sm:max-w-none">
             Golden Palace
           </span>
         </Link>
@@ -191,25 +202,34 @@ export default function Navbar() {
           </Link>
         </div>
 
-        {/* Mobile & Tablet Action Cluster (Nút Dự Tính Chi Phí + Nút 3 Gạch Menu luôn luôn cố định cùng nhau bên phải) */}
-        <div className="flex lg:hidden items-center gap-1.5 sm:gap-2.5 shrink-0 ml-auto z-30">
+        {/* Mobile & Tablet Action Cluster (Nút Dự Tính Chi Phí + Nút 3 Gạch Menu luôn cố định bên phải) */}
+        <div className="flex lg:hidden items-center gap-1.5 sm:gap-2.5 shrink-0 ml-auto z-50">
           <Link 
             href="/du-toan-chi-phi" 
-            className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white text-[10px] sm:text-[11px] font-bold uppercase tracking-wider rounded-full shadow-md hover:opacity-90 transition-all whitespace-nowrap border border-amber-300/40"
+            className="px-2 sm:px-3.5 py-1.5 sm:py-2 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white text-[10px] sm:text-[11px] font-bold uppercase tracking-wider rounded-full shadow-md hover:opacity-90 transition-all whitespace-nowrap border border-amber-300/40 shrink-0"
           >
             Dự Tính Chi Phí
           </Link>
 
+          {/* Nút 3 gạch tương thích 100% iOS 15 Safari & Android: SVG native, hỗ trợ cả onClick lẫn onTouchEnd */}
           <button 
             type="button"
-            onClick={() => setMobileMenuOpen(prev => !prev)}
-            className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-gray-300/80 bg-white shadow-xs flex items-center justify-center text-gray-800 hover:bg-amber-50/50 hover:text-[#a66a3a] active:scale-95 transition-all cursor-pointer shrink-0 touch-manipulation focus:outline-none"
+            onClick={handleToggleMobileMenu}
+            onTouchEnd={handleToggleMobileMenu}
+            className="w-10 h-10 rounded-xl border border-gray-300/80 bg-white flex items-center justify-center text-gray-800 hover:bg-amber-50 active:bg-amber-100 transition-colors cursor-pointer shrink-0 select-none relative z-50 focus:outline-none"
+            style={{ WebkitTapHighlightColor: 'transparent' }}
             aria-label="Toggle Navigation Menu"
             aria-expanded={mobileMenuOpen}
           >
-            <span className="material-symbols-outlined text-2xl select-none leading-none">
-              {mobileMenuOpen ? 'close' : 'menu'}
-            </span>
+            {mobileMenuOpen ? (
+              <svg className="w-6 h-6 text-gray-800 pointer-events-none select-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            ) : (
+              <svg className="w-6 h-6 text-gray-800 pointer-events-none select-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            )}
           </button>
         </div>
       </div>
@@ -219,11 +239,16 @@ export default function Navbar() {
         <>
           {/* Lớp nền mờ để chạm ra ngoài tự đóng menu */}
           <div 
-            className="lg:hidden fixed inset-0 top-16 sm:top-20 bg-black/40 backdrop-blur-xs z-40 transition-opacity"
+            className="lg:hidden fixed inset-0 bg-black/50 z-40 transition-opacity"
             onClick={() => setMobileMenuOpen(false)}
+            onTouchEnd={(e) => {
+              e.preventDefault();
+              setMobileMenuOpen(false);
+            }}
           />
 
-          <div className="lg:hidden fixed inset-x-0 top-16 sm:top-20 bg-white border-b border-gray-200 shadow-2xl animate-fade-in max-h-[85vh] overflow-y-auto font-montserrat z-50">
+          {/* Drawer dropdown định vị chuẩn xác ngay dưới thanh Navbar (top-full) */}
+          <div className="lg:hidden absolute top-full inset-x-0 bg-white border-b border-gray-200 shadow-2xl animate-fade-in max-h-[calc(100dvh-100px)] overflow-y-auto font-montserrat z-50">
             <div className="p-4 sm:p-5 space-y-4">
             
             {/* Primary Action Button inside Drawer */}
@@ -257,6 +282,7 @@ export default function Navbar() {
               {/* Accordion: KHÔNG GIAN */}
               <div className="border-b border-gray-100">
                 <button 
+                  type="button"
                   onClick={() => setMobileKhongGian(!mobileKhongGian)}
                   className="w-full py-3 px-3 flex justify-between items-center text-left hover:text-[#a66a3a] cursor-pointer uppercase font-semibold"
                 >
@@ -280,6 +306,7 @@ export default function Navbar() {
               {/* Accordion: DỊCH VỤ */}
               <div className="border-b border-gray-100">
                 <button 
+                  type="button"
                   onClick={() => setMobileDichVu(!mobileDichVu)}
                   className="w-full py-3 px-3 flex justify-between items-center text-left hover:text-[#a66a3a] cursor-pointer uppercase font-semibold"
                 >
@@ -299,6 +326,7 @@ export default function Navbar() {
               {/* Accordion: THỰC ĐƠN */}
               <div className="border-b border-gray-100">
                 <button 
+                  type="button"
                   onClick={() => setMobileThucDon(!mobileThucDon)}
                   className="w-full py-3 px-3 flex justify-between items-center text-left hover:text-[#a66a3a] cursor-pointer uppercase font-semibold"
                 >
