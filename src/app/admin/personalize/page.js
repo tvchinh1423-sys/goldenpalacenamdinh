@@ -1,12 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { toPng } from 'html-to-image';
 import { MUSIC_TRACKS, MUSIC_CATEGORIES, LED_STAGE_TEMPLATES, VENUE_FLOOR_OPTIONS } from '@/lib/personalize-data';
 import TableMenuDesignerModal from '@/components/admin/TableMenuDesignerModal';
 import AIPersonalizeInputSection from '@/components/admin/AIPersonalizeInputSection';
-import { exportLedVideoWithOverlay } from '@/lib/led-video-exporter';
+import { exportLedVideoWithOverlay, applyFontVariablesToNode } from '@/lib/led-video-exporter';
 
 // Standardized Date Dot Formatter (e.g. "2026-11-20" -> "20.11.2026") matching LedCustomizer.jsx 100%
 function formatDateDot(dateStr) {
@@ -72,6 +72,38 @@ export default function AdminPersonalizePage() {
   // State for Fullscreen LED visualizer modal
   const [fullscreenLed, setFullscreenLed] = useState(false);
 
+  // Responsive proportional scaling (800px reference width) so Web Preview, Fullscreen & MP4 Export match 100%
+  const previewLedRef = useRef(null);
+  const fullscreenLedRef = useRef(null);
+  const [ledPreviewScale, setLedPreviewScale] = useState(1);
+  const [ledFullscreenScale, setLedFullscreenScale] = useState(1.44);
+
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return;
+    const observers = [];
+    if (previewLedRef.current) {
+      const el = previewLedRef.current;
+      const update = () => {
+        if (el.clientWidth > 0) setLedPreviewScale(el.clientWidth / 800);
+      };
+      update();
+      const ro = new ResizeObserver(update);
+      ro.observe(el);
+      observers.push(ro);
+    }
+    if (fullscreenLedRef.current) {
+      const el = fullscreenLedRef.current;
+      const update = () => {
+        if (el.clientWidth > 0) setLedFullscreenScale(el.clientWidth / 800);
+      };
+      update();
+      const ro = new ResizeObserver(update);
+      ro.observe(el);
+      observers.push(ro);
+    }
+    return () => observers.forEach(ro => ro.disconnect());
+  }, [selectedProfile, fullscreenLed]);
+
   // LED Backdrop Font Family & Font Size Controls derived directly from selectedProfile (or default 'ballet', 59, 32, 24)
   const selectedLedFont = selectedProfile?.ledFont || 'ballet';
   const ledBrideGroomFontSize = selectedProfile?.ledBrideGroomFontSize || 59;
@@ -79,10 +111,10 @@ export default function AdminPersonalizePage() {
   const ledDateFontSize = selectedProfile?.ledDateFontSize || 24;
 
   const LED_FONT_MAP = {
-    ballet: "var(--font-ballet), 'Ballet', var(--font-greatvibes), 'Great Vibes', cursive",
-    greatvibes: "var(--font-greatvibes), 'Great Vibes', cursive",
-    alexbrush: "var(--font-alexbrush), 'Alex Brush', cursive",
-    playfair: "var(--font-playfair), 'Playfair Display', Didot, serif"
+    ballet: "var(--font-ballet, 'Ballet'), 'Ballet', var(--font-greatvibes, 'Great Vibes'), 'Great Vibes', cursive",
+    greatvibes: "var(--font-greatvibes, 'Great Vibes'), 'Great Vibes', cursive",
+    alexbrush: "var(--font-alexbrush, 'Alex Brush'), 'Alex Brush', cursive",
+    playfair: "var(--font-playfair, 'Playfair Display'), 'Playfair Display', Didot, serif"
   };
 
   useEffect(() => {
@@ -273,6 +305,7 @@ export default function AdminPersonalizePage() {
     const node = document.getElementById('fullscreen-led-stage-screen') || document.getElementById('led-stage-screen-canvas');
     if (!node) return;
 
+    const restoreFontVars = applyFontVariablesToNode(node);
     try {
       const dataUrl = await toPng(node, {
         quality: 1.0,
@@ -286,6 +319,8 @@ export default function AdminPersonalizePage() {
       link.click();
     } catch (err) {
       console.error('Error rendering LED image snapshot:', err);
+    } finally {
+      restoreFontVars();
     }
   };
 
@@ -869,6 +904,7 @@ export default function AdminPersonalizePage() {
 
                 {/* Mini LED Canvas Visualizer matching LedCustomizer.jsx 100% */}
                 <div 
+                  ref={previewLedRef}
                   id="led-stage-screen-canvas"
                   className="w-full relative rounded-2xl overflow-hidden shadow-[0_10px_50px_rgba(0,0,0,0.95)] bg-[#050508] transition-all duration-500"
                   style={{ aspectRatio: selectedProfile.floorId === 'FLOOR_2' ? '704 / 336' : selectedProfile.floorId === 'FLOOR_1' || selectedProfile.floorId === 'FLOOR_4' ? '512 / 272' : '704 / 384' }}
@@ -913,8 +949,8 @@ export default function AdminPersonalizePage() {
                         <div 
                           className="text-slate-50 font-black tracking-wider uppercase drop-shadow-[0_4px_18px_rgba(0,0,0,0.98)]"
                           style={{ 
-                            fontFamily: "var(--font-playfair), var(--font-cormorant), 'Playfair Display', 'Cormorant Garamond', serif",
-                            fontSize: `${ledTitleFontSize}px`
+                            fontFamily: "var(--font-playfair, 'Playfair Display'), var(--font-cormorant, 'Cormorant Garamond'), 'Playfair Display', 'Cormorant Garamond', serif",
+                            fontSize: `${ledTitleFontSize * ledPreviewScale}px`
                           }}
                         >
                           {nfc(selectedProfile.partyTitle) || 'LỄ THÀNH HÔN'}
@@ -932,14 +968,14 @@ export default function AdminPersonalizePage() {
                               className="font-normal tracking-wide text-slate-50 drop-shadow-[0_4px_25px_rgba(0,0,0,0.98)] leading-tight whitespace-nowrap flex items-center justify-center"
                               style={{ 
                                 fontFamily: LED_FONT_MAP[selectedLedFont] || LED_FONT_MAP.alexbrush,
-                                fontSize: `${ledBrideGroomFontSize}px`
+                                fontSize: `${ledBrideGroomFontSize * ledPreviewScale}px`
                               }}
                             >
                               <span>{firstName}</span>
                               
                               <span 
                                 className="text-slate-100 mx-3 sm:mx-4 font-serif italic font-light tracking-normal"
-                                style={{ fontFamily: "var(--font-playfair), 'Playfair Display', Didot, serif" }}
+                                style={{ fontFamily: "var(--font-playfair, 'Playfair Display'), 'Playfair Display', Didot, serif" }}
                               >
                                 &
                               </span>
@@ -955,10 +991,10 @@ export default function AdminPersonalizePage() {
                         <div 
                           className="text-slate-50 font-serif drop-shadow-[0_4px_20px_rgba(0,0,0,0.98)] px-6 font-bold inline-block"
                           style={{ 
-                            fontFamily: "var(--font-playfair), 'Playfair Display', Didot, 'Times New Roman', serif",
+                            fontFamily: "var(--font-playfair, 'Playfair Display'), 'Playfair Display', Didot, 'Times New Roman', serif",
                             fontVariantNumeric: "lining-nums tabular-nums",
                             letterSpacing: "0.14em",
-                            fontSize: `${ledDateFontSize}px`
+                            fontSize: `${ledDateFontSize * ledPreviewScale}px`
                           }}
                         >
                           {formatDateDot(selectedProfile.eventDate)}
@@ -1132,6 +1168,7 @@ export default function AdminPersonalizePage() {
           </div>
 
           <div 
+            ref={fullscreenLedRef}
             id="fullscreen-led-stage-screen"
             className="w-full max-w-6xl relative rounded-3xl overflow-hidden shadow-[0_10px_50px_rgba(0,0,0,0.95)] bg-[#050508]"
             style={{ aspectRatio: selectedProfile.floorId === 'FLOOR_2' ? '704 / 336' : selectedProfile.floorId === 'FLOOR_1' || selectedProfile.floorId === 'FLOOR_4' ? '512 / 272' : '704 / 384' }}
@@ -1176,8 +1213,8 @@ export default function AdminPersonalizePage() {
                   <div 
                     className="text-slate-50 font-black tracking-wider uppercase drop-shadow-[0_4px_18px_rgba(0,0,0,0.98)]"
                     style={{ 
-                      fontFamily: "var(--font-playfair), var(--font-cormorant), 'Playfair Display', 'Cormorant Garamond', serif",
-                      fontSize: `${ledTitleFontSize * 1.5}px`
+                      fontFamily: "var(--font-playfair, 'Playfair Display'), var(--font-cormorant, 'Cormorant Garamond'), 'Playfair Display', 'Cormorant Garamond', serif",
+                      fontSize: `${ledTitleFontSize * ledFullscreenScale}px`
                     }}
                   >
                     {nfc(selectedProfile.partyTitle) || 'LỄ THÀNH HÔN'}
@@ -1195,14 +1232,14 @@ export default function AdminPersonalizePage() {
                         className="font-normal tracking-wide text-slate-50 drop-shadow-[0_4px_25px_rgba(0,0,0,0.98)] leading-tight whitespace-nowrap flex items-center justify-center"
                         style={{ 
                           fontFamily: LED_FONT_MAP[selectedLedFont] || LED_FONT_MAP.alexbrush,
-                          fontSize: `${ledBrideGroomFontSize * 1.5}px`
+                          fontSize: `${ledBrideGroomFontSize * ledFullscreenScale}px`
                         }}
                       >
                         <span>{firstName}</span>
                         
                         <span 
                           className="text-slate-100 mx-4 sm:mx-6 font-serif italic font-light tracking-normal"
-                          style={{ fontFamily: "var(--font-playfair), 'Playfair Display', Didot, serif" }}
+                          style={{ fontFamily: "var(--font-playfair, 'Playfair Display'), 'Playfair Display', Didot, serif" }}
                         >
                           &
                         </span>
@@ -1218,10 +1255,10 @@ export default function AdminPersonalizePage() {
                   <div 
                     className="text-slate-50 font-serif drop-shadow-[0_4px_20px_rgba(0,0,0,0.98)] px-6 font-bold inline-block"
                     style={{ 
-                      fontFamily: "var(--font-playfair), 'Playfair Display', Didot, 'Times New Roman', serif",
+                      fontFamily: "var(--font-playfair, 'Playfair Display'), 'Playfair Display', Didot, 'Times New Roman', serif",
                       fontVariantNumeric: "lining-nums tabular-nums",
                       letterSpacing: "0.14em",
-                      fontSize: `${ledDateFontSize * 1.4}px`
+                      fontSize: `${ledDateFontSize * ledFullscreenScale}px`
                     }}
                   >
                     {formatDateDot(selectedProfile.eventDate)}

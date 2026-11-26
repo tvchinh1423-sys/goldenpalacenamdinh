@@ -4,7 +4,7 @@ import Script from 'next/script';
 import PwaRegister from '@/components/pwa/PwaRegister';
 
 const montserrat = Montserrat({ subsets: ['latin', 'vietnamese'], variable: '--font-montserrat' });
-const playfair = Playfair_Display({ subsets: ['latin', 'vietnamese'], variable: '--font-playfair' });
+const playfair = Playfair_Display({ subsets: ['latin', 'vietnamese'], style: ['normal', 'italic'], variable: '--font-playfair' });
 const greatVibes = Great_Vibes({ weight: '400', subsets: ['latin', 'vietnamese'], variable: '--font-greatvibes' });
 const lora = Lora({ subsets: ['latin', 'vietnamese'], style: ['italic', 'normal'], variable: '--font-lora' });
 const cormorant = Cormorant_Garamond({ weight: ['400', '600', '700'], subsets: ['latin', 'vietnamese'], style: ['italic', 'normal'], variable: '--font-cormorant' });

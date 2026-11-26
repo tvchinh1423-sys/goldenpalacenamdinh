@@ -1,6 +1,43 @@
 // LED Stage Screen Video Exporter — Direct Web Preview DOM Snapshot + Live Moving Background Video (35Mbps Full HD MP4)
 import { toCanvas } from 'html-to-image';
 
+const LED_FONT_CSS_VARS = [
+  '--font-playfair',
+  '--font-ballet',
+  '--font-greatvibes',
+  '--font-alexbrush',
+  '--font-cormorant',
+];
+
+/**
+ * Copy root Next.js font CSS variables onto a target DOM node so that
+ * html-to-image's isolated SVG <foreignObject> keeps all var(--font-*) intact.
+ */
+export function applyFontVariablesToNode(node) {
+  if (!node || typeof window === 'undefined') return () => {};
+  const rootStyles = window.getComputedStyle(document.documentElement);
+  const saved = [];
+
+  LED_FONT_CSS_VARS.forEach((varName) => {
+    const prev = node.style.getPropertyValue(varName);
+    saved.push([varName, prev]);
+    const resolved = rootStyles.getPropertyValue(varName).trim();
+    if (resolved) {
+      node.style.setProperty(varName, resolved);
+    }
+  });
+
+  return () => {
+    saved.forEach(([varName, prev]) => {
+      if (prev) {
+        node.style.setProperty(varName, prev);
+      } else {
+        node.style.removeProperty(varName);
+      }
+    });
+  };
+}
+
 export async function exportLedVideoWithOverlay({
   videoUrl,
   imageUrl,
@@ -50,16 +87,21 @@ export async function exportLedVideoWithOverlay({
       const origBgColor = overlayNode.style.backgroundColor;
       const origBackground = overlayNode.style.background;
       const origDomBg = domNode.style.backgroundColor;
+      const restoreFontVars = applyFontVariablesToNode(overlayNode);
       
       overlayNode.style.backgroundColor = 'transparent';
       overlayNode.style.background = 'none';
       domNode.style.backgroundColor = 'transparent';
 
+      // Ensure at least ~2160px wide capture regardless of viewport width
+      const overlayWidth = overlayNode.clientWidth || domNode.clientWidth || 800;
+      const dynamicPixelRatio = Math.max(2.5, Math.min(5, 2160 / Math.max(overlayWidth, 320)));
+
       let overlayCanvas;
       try {
         overlayCanvas = await toCanvas(overlayNode, {
           quality: 1.0,
-          pixelRatio: 2.5, // 2.5x Ultra HD resolution
+          pixelRatio: dynamicPixelRatio,
           backgroundColor: null,
           cacheBust: false,
           filter: (node) => {
@@ -72,13 +114,14 @@ export async function exportLedVideoWithOverlay({
         await new Promise(r => setTimeout(r, 100));
         overlayCanvas = await toCanvas(overlayNode, {
           quality: 1.0,
-          pixelRatio: 2.5,
+          pixelRatio: dynamicPixelRatio,
           backgroundColor: null,
           cacheBust: false,
           filter: (node) => node.tagName !== 'VIDEO'
         });
       } finally {
-        // Restore container background immediately
+        // Restore container background & font vars immediately
+        restoreFontVars();
         overlayNode.style.backgroundColor = origBgColor;
         overlayNode.style.background = origBackground;
         domNode.style.backgroundColor = origDomBg;
@@ -175,7 +218,8 @@ export async function exportLedVideoWithOverlay({
       }, 1000 / 30);
 
       mediaRecorder.onstop = () => {
-        const blob = new Blob(chunks, { type: 'video/mp4' });
+        const blobType = mimeType.split(';')[0] || 'video/mp4';
+        const blob = new Blob(chunks, { type: blobType });
         const url = URL.createObjectURL(blob);
 
         const isVuQuy = (partyTitle || '').toLowerCase().includes('vu quy');

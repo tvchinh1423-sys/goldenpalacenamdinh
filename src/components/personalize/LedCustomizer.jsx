@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { LED_STAGE_TEMPLATES, LED_SCREEN_FLOORS } from '@/lib/personalize-data';
 import { exportLedVideoWithOverlay } from '@/lib/led-video-exporter';
 
@@ -61,6 +61,22 @@ export default function LedCustomizer({
   const [renderingVideo, setRenderingVideo] = useState(false);
   const [renderProgress, setRenderProgress] = useState(0);
 
+  // Proportional scaling (800px reference width) so preview & MP4 export always match 100%
+  const previewLedRef = useRef(null);
+  const [ledPreviewScale, setLedPreviewScale] = useState(1);
+
+  useEffect(() => {
+    const el = previewLedRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const update = () => {
+      if (el.clientWidth > 0) setLedPreviewScale(el.clientWidth / 800);
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [selectedFloor]);
+
   const handleExportRenderedVideo = async () => {
     setRenderingVideo(true);
     setRenderProgress(0);
@@ -90,10 +106,10 @@ export default function LedCustomizer({
   };
 
   const LED_FONT_MAP = {
-    ballet: "var(--font-ballet), 'Ballet', var(--font-greatvibes), 'Great Vibes', cursive",
-    greatvibes: "var(--font-greatvibes), 'Great Vibes', cursive",
-    alexbrush: "var(--font-alexbrush), 'Alex Brush', cursive",
-    playfair: "var(--font-playfair), 'Playfair Display', Didot, serif"
+    ballet: "var(--font-ballet, 'Ballet'), 'Ballet', var(--font-greatvibes, 'Great Vibes'), 'Great Vibes', cursive",
+    greatvibes: "var(--font-greatvibes, 'Great Vibes'), 'Great Vibes', cursive",
+    alexbrush: "var(--font-alexbrush, 'Alex Brush'), 'Alex Brush', cursive",
+    playfair: "var(--font-playfair, 'Playfair Display'), 'Playfair Display', Didot, serif"
   };
 
   // Handle custom image upload from Canva/Photoshop
@@ -567,6 +583,7 @@ Ngày Cưới: ${formatDateDot(eventDate)}`;
 
           {/* LED Stage Screen Canvas Container */}
           <div 
+            ref={previewLedRef}
             id="led-stage-customizer-preview"
             className="w-full relative rounded-2xl overflow-hidden shadow-[0_10px_50px_rgba(0,0,0,0.95)] bg-[#050508] transition-all duration-500"
             style={{ aspectRatio: `${selectedFloor.widthMeters} / ${selectedFloor.heightMeters}` }}
@@ -612,8 +629,8 @@ Ngày Cưới: ${formatDateDot(eventDate)}`;
                   <div 
                     className="text-slate-50 font-black tracking-wider uppercase drop-shadow-[0_4px_18px_rgba(0,0,0,0.98)]"
                     style={{ 
-                      fontFamily: "var(--font-playfair), var(--font-cormorant), 'Playfair Display', 'Cormorant Garamond', serif",
-                      fontSize: `${ledTitleFontSize}px`
+                      fontFamily: "var(--font-playfair, 'Playfair Display'), var(--font-cormorant, 'Cormorant Garamond'), 'Playfair Display', 'Cormorant Garamond', serif",
+                      fontSize: `${ledTitleFontSize * ledPreviewScale}px`
                     }}
                   >
                     {nfc(eventTypeTitle) || 'LỄ THÀNH HÔN'}
@@ -631,7 +648,7 @@ Ngày Cưới: ${formatDateDot(eventDate)}`;
                         className="font-normal tracking-wide text-slate-50 drop-shadow-[0_4px_25px_rgba(0,0,0,0.98)] leading-tight whitespace-nowrap flex items-center justify-center"
                         style={{ 
                           fontFamily: LED_FONT_MAP[selectedFont] || LED_FONT_MAP.alexbrush,
-                          fontSize: `${ledBrideGroomFontSize}px`
+                          fontSize: `${ledBrideGroomFontSize * ledPreviewScale}px`
                         }}
                       >
                         <span>{firstName}</span>
@@ -658,7 +675,7 @@ Ngày Cưới: ${formatDateDot(eventDate)}`;
                           /* AMPERSAND & IN ELEGANT DIDONE ITALIC */
                           <span 
                             className="text-slate-100 mx-3 sm:mx-4 font-serif italic font-light tracking-normal"
-                            style={{ fontFamily: "var(--font-playfair), 'Playfair Display', Didot, serif" }}
+                            style={{ fontFamily: "var(--font-playfair, 'Playfair Display'), 'Playfair Display', Didot, serif" }}
                           >
                             &
                           </span>
@@ -675,10 +692,10 @@ Ngày Cưới: ${formatDateDot(eventDate)}`;
                   <div 
                     className="text-slate-50 font-serif drop-shadow-[0_4px_20px_rgba(0,0,0,0.98)] px-6 font-bold inline-block"
                     style={{ 
-                      fontFamily: "var(--font-playfair), 'Playfair Display', Didot, 'Times New Roman', serif",
+                      fontFamily: "var(--font-playfair, 'Playfair Display'), 'Playfair Display', Didot, 'Times New Roman', serif",
                       fontVariantNumeric: "lining-nums tabular-nums",
                       letterSpacing: "0.14em",
-                      fontSize: `${ledDateFontSize}px`
+                      fontSize: `${ledDateFontSize * ledPreviewScale}px`
                     }}
                   >
                     {formatDateDot(eventDate)}
