@@ -6,7 +6,7 @@ import { toPng } from 'html-to-image';
 import { MUSIC_TRACKS, MUSIC_CATEGORIES, LED_STAGE_TEMPLATES, VENUE_FLOOR_OPTIONS } from '@/lib/personalize-data';
 import TableMenuDesignerModal from '@/components/admin/TableMenuDesignerModal';
 import AIPersonalizeInputSection from '@/components/admin/AIPersonalizeInputSection';
-import { exportLedVideoWithOverlay, applyFontVariablesToNode } from '@/lib/led-video-exporter';
+import { exportLedVideoWithOverlay, exportLedSnapshotPng } from '@/lib/led-video-exporter';
 
 // Standardized Date Dot Formatter (e.g. "2026-11-20" -> "20.11.2026") matching LedCustomizer.jsx 100%
 function formatDateDot(dateStr) {
@@ -301,26 +301,22 @@ export default function AdminPersonalizePage() {
       return;
     }
 
-    // Default: capture live DOM snapshot as HD PNG
-    const node = document.getElementById('fullscreen-led-stage-screen') || document.getElementById('led-stage-screen-canvas');
-    if (!node) return;
-
-    const restoreFontVars = applyFontVariablesToNode(node);
+    // Default: render exact 1920px HD PNG via shared Canvas 2D engine
     try {
-      const dataUrl = await toPng(node, {
-        quality: 1.0,
-        pixelRatio: 3, // Ultra HD quality snapshot
-        cacheBust: true,
+      await exportLedSnapshotPng({
+        imageUrl: currentLedTemplate.bgImage,
+        partyTitle: selectedProfile.partyTitle || 'LỄ THÀNH HÔN',
+        groomName: selectedProfile.groomName || 'Đức Hoàng',
+        brideName: selectedProfile.brideName || 'Thu Hương',
+        eventDate: selectedProfile.eventDate || '2026-11-20',
+        fontKey: selectedProfile.ledFont || 'ballet',
+        titleFontSize: selectedProfile.ledTitleFontSize || 32,
+        groomFontSize: selectedProfile.ledBrideGroomFontSize || 59,
+        dateFontSize: selectedProfile.ledDateFontSize || 24,
+        aspectRatio: selectedProfile.floorId === 'FLOOR_2' ? '704/336' : selectedProfile.floorId === 'FLOOR_1' || selectedProfile.floorId === 'FLOOR_4' ? '512/272' : '704/384',
       });
-
-      const link = document.createElement('a');
-      link.download = `phong-led-san-khau-${groomClean}-${brideClean}.png`;
-      link.href = dataUrl;
-      link.click();
     } catch (err) {
       console.error('Error rendering LED image snapshot:', err);
-    } finally {
-      restoreFontVars();
     }
   };
 
