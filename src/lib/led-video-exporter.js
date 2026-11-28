@@ -218,54 +218,78 @@ function drawOverlayLayer(ctx, width, height, {
   const firstName = isVuQuy ? brideNorm : groomNorm;
   const secondName = isVuQuy ? groomNorm : brideNorm;
 
-  const groomPx = Math.round((groomFontSize || 59) * scale);
+  const groomPxBase = Math.round((groomFontSize || 59) * scale);
   const scriptFont = getCanvasFontFamily(fontKey);
-  const ampFont = `italic 300 ${groomPx}px "Playfair Display", Didot, serif`;
-  const nameFont = `400 ${groomPx}px ${scriptFont}`;
-  const isScriptFont = fontKey !== 'playfair';
-  const gapBeforeAmp = (isScriptFont ? 24 : 16) * scale; // Extra breathing room for right-slanted script overhang
-  const gapAfterAmp = 16 * scale;
+
+  const measureCoupleLayout = (px) => {
+    const ampFont = `italic 300 ${px}px "Playfair Display", Didot, serif`;
+    const nameFont = `400 ${px}px ${scriptFont}`;
+    const visualGap = 26 * (px / (59 * scale)) * scale; // Equal visual gap on both sides of '&'
+
+    ctx.font = nameFont;
+    const m1 = ctx.measureText(firstName);
+    const m2 = ctx.measureText(secondName);
+    const vLeft1 = m1.actualBoundingBoxLeft ?? 0;
+    const vRight1 = m1.actualBoundingBoxRight ?? m1.width;
+    const vLeft2 = m2.actualBoundingBoxLeft ?? 0;
+    const vRight2 = m2.actualBoundingBoxRight ?? m2.width;
+    const vW1 = vLeft1 + vRight1;
+    const vW2 = vLeft2 + vRight2;
+
+    let vLeftMid = 0;
+    let vWMid = 0;
+    if (showRings) {
+      vWMid = 48 * scale;
+    } else {
+      ctx.font = ampFont;
+      const mAmp = ctx.measureText('&');
+      vLeftMid = mAmp.actualBoundingBoxLeft ?? 0;
+      vWMid = vLeftMid + (mAmp.actualBoundingBoxRight ?? mAmp.width);
+    }
+
+    const totalVisualW = vW1 + visualGap + vWMid + visualGap + vW2;
+    return {
+      px, ampFont, nameFont, visualGap,
+      vLeft1, vW1, vLeftMid, vWMid, vLeft2, totalVisualW,
+    };
+  };
+
+  let layout = measureCoupleLayout(groomPxBase);
+  const maxAllowedW = width * 0.88;
+  if (layout.totalVisualW > maxAllowedW) {
+    const shrinkRatio = maxAllowedW / layout.totalVisualW;
+    layout = measureCoupleLayout(Math.max(24, Math.floor(groomPxBase * shrinkRatio)));
+  }
 
   ctx.save();
   ctx.textBaseline = 'middle';
   ctx.shadowColor = 'rgba(0, 0, 0, 0.98)';
   ctx.shadowBlur = 25 * scale;
   ctx.shadowOffsetY = 4 * scale;
-
-  ctx.font = nameFont;
-  const firstW = ctx.measureText(firstName).width;
-  const secondW = ctx.measureText(secondName).width;
-
-  let middleW = 0;
-  if (showRings) {
-    middleW = 48 * scale;
-  } else {
-    ctx.font = ampFont;
-    middleW = ctx.measureText('&').width;
-  }
-
-  const totalCoupleW = firstW + gapBeforeAmp + middleW + gapAfterAmp + secondW;
-  let curX = (width - totalCoupleW) / 2;
-
   ctx.textAlign = 'left';
-  ctx.font = nameFont;
-  ctx.fillStyle = '#f8fafc';
-  ctx.fillText(firstName, curX, coupleY);
-  curX += firstW + gapBeforeAmp;
 
+  const startVisualX = (width - layout.totalVisualW) / 2;
+
+  // Draw First Name
+  ctx.font = layout.nameFont;
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillText(firstName, startVisualX + layout.vLeft1, coupleY);
+
+  // Draw '&' or Wedding Rings with equal visual gap on both sides
+  const midVisualStart = startVisualX + layout.vW1 + layout.visualGap;
   if (showRings) {
-    drawWeddingRings(ctx, curX + middleW / 2, coupleY, middleW);
-    curX += middleW + gapAfterAmp;
+    drawWeddingRings(ctx, midVisualStart + layout.vWMid / 2, coupleY, layout.vWMid);
   } else {
-    ctx.font = ampFont;
+    ctx.font = layout.ampFont;
     ctx.fillStyle = '#f1f5f9';
-    ctx.fillText('&', curX, coupleY);
-    curX += middleW + gapAfterAmp;
+    ctx.fillText('&', midVisualStart + layout.vLeftMid, coupleY);
   }
 
-  ctx.font = nameFont;
+  // Draw Second Name
+  const secondVisualStart = midVisualStart + layout.vWMid + layout.visualGap;
+  ctx.font = layout.nameFont;
   ctx.fillStyle = '#f8fafc';
-  ctx.fillText(secondName, curX, coupleY);
+  ctx.fillText(secondName, secondVisualStart + layout.vLeft2, coupleY);
   ctx.restore();
 
   // 6. TẦNG 3: Wedding Date ("28.11.2026")
