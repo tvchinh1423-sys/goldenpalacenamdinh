@@ -1,5 +1,50 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+
+// Cross-Platform Canvas Image Auto-Compressor & HEIC/PNG/JPEG Normalizer
+function compressImageToJpeg(file, maxWidth = 1600, maxHeight = 1600, quality = 0.85) {
+  return new Promise((resolve, reject) => {
+    if (!file) return reject(new Error('Không có tệp nào được chọn'));
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
+
+        if (width > maxWidth || height > maxHeight) {
+          if (width > height) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          } else {
+            width = Math.round((width * maxHeight) / height);
+            height = maxHeight;
+          }
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const jpegBase64 = canvas.toDataURL('image/jpeg', quality);
+        resolve(jpegBase64);
+      };
+      img.onerror = () => {
+        let res = e.target.result || '';
+        if (typeof res === 'string' && res.startsWith('data:;base64,')) {
+          res = res.replace('data:;base64,', 'data:image/jpeg;base64,');
+        }
+        resolve(res);
+      };
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
 
 export default function VenueGalleryModal({ venue, isOpen, onClose, onSave }) {
   const [images, setImages] = useState(() => {
@@ -11,11 +56,58 @@ export default function VenueGalleryModal({ venue, isOpen, onClose, onSave }) {
   });
   const [newUrl, setNewUrl] = useState('');
   const [loadingDrive, setLoadingDrive] = useState(false);
+  const [uploadingLocal, setUploadingLocal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [draggedIdx, setDraggedIdx] = useState(null);
   const [statusMsg, setStatusMsg] = useState('');
 
+  useEffect(() => {
+    if (isOpen && venue) {
+      try {
+        setImages(JSON.parse(venue.images || '[]'));
+      } catch (e) {
+        setImages([]);
+      }
+      setStatusMsg('');
+      setNewUrl('');
+    }
+  }, [venue, isOpen]);
+
   if (!isOpen || !venue) return null;
+
+  const uploadInputId = `venue-local-upload-${venue.id}`;
+
+  const handleLocalUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length === 0) return;
+
+    setUploadingLocal(true);
+    setStatusMsg('');
+
+    try {
+      const compressedList = [];
+      for (const file of files) {
+        const dataUrl = await compressImageToJpeg(file);
+        if (dataUrl) {
+          compressedList.push(dataUrl);
+        }
+      }
+
+      const uniqueNew = compressedList.filter((img) => !images.includes(img));
+      if (uniqueNew.length > 0) {
+        setImages((prev) => [...prev, ...uniqueNew]);
+        setStatusMsg(`✅ Đã thêm ${uniqueNew.length} ảnh từ máy tính! Nhấn "Lưu Thay Đổi Thư Viện Ảnh" để cập nhật.`);
+      } else {
+        setStatusMsg('⚠️ Các ảnh được chọn đã có trong danh sách.');
+      }
+    } catch (err) {
+      console.error('Lỗi tải ảnh từ máy tính:', err);
+      alert('Không thể xử lý một số ảnh đã chọn. Vui lòng thử lại.');
+    } finally {
+      setUploadingLocal(false);
+    }
+  };
 
   const handleAddImage = async (e) => {
     e.preventDefault();
@@ -80,16 +172,19 @@ export default function VenueGalleryModal({ venue, isOpen, onClose, onSave }) {
   const handleSave = async () => {
     setSaving(true);
     try {
+      const payload = JSON.stringify({
+        images: JSON.stringify(images)
+      });
       const res = await fetch(`/api/admin/venues/${venue.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          images: JSON.stringify(images)
-        })
+        body: payload
       });
       if (res.ok) {
         onSave(images);
         onClose();
+      } else if (res.status === 413) {
+        alert('Dung lượng ảnh quá lớn để lưu cùng lúc (vượt giới hạn 4.5MB). Vui lòng giảm bớt số lượng ảnh tải lên từ máy tính hoặc dùng link Google Drive.');
       } else {
         alert('Cập nhật bộ ảnh thất bại');
       }
@@ -122,9 +217,9 @@ export default function VenueGalleryModal({ venue, isOpen, onClose, onSave }) {
         {/* Modal Body */}
         <div className="p-6 overflow-y-auto flex-grow space-y-6">
           
-          {/* Add Image Form */}
-          <form onSubmit={handleAddImage} className="space-y-2">
-            <div className="flex gap-3">
+          {/* Add Image Form & Local Upload */}
+          <form onSubmit={handleAddImage} className="space-y-3">
+            <div className="flex flex-col sm:flex-row gap-3">
               <input 
                 type="text" 
                 value={newUrl}
@@ -132,14 +227,36 @@ export default function VenueGalleryModal({ venue, isOpen, onClose, onSave }) {
                 placeholder="Dán Link Thư Mục Google Drive (ví dụ: https://drive.google.com/drive/u/2/folders/1qIsFhCojImpIQ4RUYlL1wglvPLawMMiC)..." 
                 className="flex-grow border border-gray-300 rounded-xl p-3 text-xs font-medium focus:border-[#e3a638] focus:outline-none shadow-inner"
               />
-              <button 
-                type="submit"
-                disabled={loadingDrive}
-                className="bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white px-6 py-3 rounded-xl text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-opacity cursor-pointer flex items-center gap-1.5 whitespace-nowrap shadow-md disabled:opacity-50"
-              >
-                <span className="material-symbols-outlined text-base">add_photo_alternate</span>
-                {loadingDrive ? 'Đang Quét Link Drive...' : 'Thêm Ảnh Drive'}
-              </button>
+              <div className="flex gap-2 shrink-0">
+                <button 
+                  type="submit"
+                  disabled={loadingDrive}
+                  className="bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider hover:opacity-90 transition-opacity cursor-pointer flex items-center gap-1.5 whitespace-nowrap shadow-md disabled:opacity-50"
+                >
+                  <span className="material-symbols-outlined text-base">add_photo_alternate</span>
+                  {loadingDrive ? 'Đang Quét...' : 'Thêm Ảnh Drive'}
+                </button>
+
+                <label
+                  htmlFor={uploadInputId}
+                  className={`bg-gray-900 text-amber-300 hover:bg-black px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shadow-md select-none ${
+                    uploadingLocal ? 'opacity-50 pointer-events-none' : ''
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-base">
+                    {uploadingLocal ? 'progress_activity' : 'upload_file'}
+                  </span>
+                  {uploadingLocal ? 'Đang Xử Lý...' : 'Tải Ảnh Từ Máy Tính'}
+                </label>
+                <input
+                  id={uploadInputId}
+                  type="file"
+                  multiple
+                  accept="image/*,image/heic,image/heif,.heic,.heif"
+                  onChange={handleLocalUpload}
+                  className="hidden"
+                />
+              </div>
             </div>
             
             {statusMsg && (
@@ -150,7 +267,7 @@ export default function VenueGalleryModal({ venue, isOpen, onClose, onSave }) {
 
             <p className="text-[11px] text-amber-800/80 font-light flex items-center gap-1">
               <span className="material-symbols-outlined text-sm text-[#e3a638]">info</span>
-              Hỗ trợ dán <strong>Link Thư Mục Google Drive (Folders)</strong> (Tự động tải toàn bộ ảnh trong thư mục) hoặc link lẻ 1 ảnh.
+              Hỗ trợ dán <strong>Link Thư Mục Google Drive</strong>, link lẻ 1 ảnh, hoặc nhấn <strong>Tải Ảnh Từ Máy Tính</strong> (tự động nén &amp; chuyển chuẩn JPEG tương thích mọi thiết bị).
             </p>
           </form>
 
