@@ -131,7 +131,7 @@ export async function GET(request) {
       <div class="disclaimer">
         <strong>Lưu ý:</strong>
         <ul style="margin: 5px 0 0 0; padding-left: 20px;">
-          <li>Bảng báo giá chưa bao gồm 8% VAT và chi phí đồ uống tiêu thụ thực tế.</li>
+          <li>Bảng báo giá chưa bao gồm thuế VAT (8% đối với Đồ ăn, Phí hội trường, Nước lọc; 10% đối với Đồ uống: Bia, Nước ngọt, Rượu) và chi phí đồ uống tiêu thụ thực tế.</li>
           <li>Báo giá có giá trị trong vòng 7 ngày.</li>
           <li>Để được hỗ trợ chi tiết, quý khách vui lòng liên hệ chuyên viên tư vấn.</li>
         </ul>

@@ -37,7 +37,12 @@ Bạn là Trợ lý AI Tư vấn Tiệc cưới & Sự kiện của Nhà hàng G
 
 4. ĐỒ UỐNG & PHÍ MANG VÀO:
    - Đồ uống tính theo số lượng sử dụng thực tế.
-   - Khách được mang đồ uống/rượu từ ngoài vào (có phí dịch vụ).
+   - Khách được mang đồ uống/rượu từ ngoài vào (đã gồm đá lạnh, ly cốc, nậm sứ và nhân viên phục vụ):
+     + Rượu ngâm: 30.000đ/lít
+     + Rượu vodka: 7.000đ/người
+     + Rượu vang: 15.000đ/người
+     + Rượu mạnh: 20.000đ/người
+     + Bia, nước ngọt, nước lọc: 10.000đ/người
    - Chi tiết: [Bảng Giá Đồ Uống & Phí Mang Vào](/thuc-don?tab=DO_UONG)
 
 5. QUY TRÌNH ĐẶT TIỆC CƯỚI (3 GIAI ĐOẠN):

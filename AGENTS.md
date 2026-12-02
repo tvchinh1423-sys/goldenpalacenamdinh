@@ -15,4 +15,10 @@ Mọi thay đổi mã nguồn trong tương lai BẮT BUỘC tuân thủ các ng
 2. **Kích hoạt File Input bằng Native `<label>`**: Các nút chọn/chụp ảnh phải sử dụng `<label htmlFor="...">` tương thích chuẩn với trình duyệt iOS Safari & Android WebViews. Không gọi `.click()` bất đồng bộ trong JS.
 3. **MIME Type Normalization ở Backend**: Tất cả API route tiếp nhận `imageBase64` phải tự động fallback `mimeType = 'image/jpeg'` nếu mimeType không thuộc `['image/jpeg', 'image/png', 'image/webp']`.
 4. **Deploy & Push**: Sau bất kỳ sửa đổi nào, luôn commit, push lên `main` và kiểm tra Vercel deployment đạt trạng thái READY.
+5. **Cập Nhật Liên Tục Thư Mục Tri Thức AI (`knowledge-base/`)**:
+   - Khi có bất kỳ thay đổi nào về: Chính sách thuế VAT, giá mâm cỗ, thực đơn, dịch vụ bổ sung (Photobooth, MC, Ban nhạc, Rót gạo...), thông số sảnh tiệc hoặc chương trình ưu đãi, BẮT BUỘC:
+     + Cập nhật các file trong thư mục `knowledge-base/` (gồm `BO-TRI-THUC-CHATBOT-AI-GOLDEN-PALACE.md`, `BANG-GIA-DICH-VU-BO-SUNG.md` và `README.md`).
+     + Đồng bộ cập nhật vào Database (`prisma.aiRule` và `prisma.aiSystemConfig`).
+     + Cập nhật phản xạ mẫu trong `src/app/api/guest/ai-chat/route.js`.
+
 

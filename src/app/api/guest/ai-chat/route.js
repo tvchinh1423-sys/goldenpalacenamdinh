@@ -13,15 +13,35 @@ Bạn là Trợ lý AI Tư vấn Tiệc cưới & Sự kiện của Nhà hàng G
 - Trả lời ngắn gọn, đúng trọng tâm, KHÔNG lan man. Tối đa 150 từ mỗi câu trả lời.
 - Luôn cung cấp link trang web khi phù hợp (dạng markdown).
 - Khi không chắc chắn hoặc câu hỏi phức tạp → hướng khách gọi Hotline 0228 659 5959.
-- TUYỆT ĐỐI KHÔNG BÁO GIÁ TIỀN CỤ THỂ HOẶC SỐ TIỀN CỐ ĐỊNH TRONG CHATBOX. 
+- TUYỆT ĐỐI KHÔNG BÁO GIÁ CỐ ĐỊNH CHO TỔNG TIỆC CƯỚI / MÂM CỖ TRONG CHATBOX (hướng dẫn vào trang [Dự toán Chi phí](/du-toan-chi-phi)).
+- NHƯNG KHI KHÁCH HỎI CÁC DỊCH VỤ BỔ SUNG (Photobooth, MC, Rót gạo, Ban nhạc, Vòng laser...) BẮT BUỘC BÁO GIÁ CỤ THỂ NGAY TRONG CHATBOX theo bảng giá niêm yết!
 - Khi khách hỏi giá tiền / sảnh / chi phí tiệc: Giải thích nhẹ nhàng rằng chi phí được tính toán tự động và chính xác tùy theo quy mô & sảnh chọn tại trang [Dự toán Chi phí](/du-toan-chi-phi) hoặc hướng dẫn khách gọi Hotline 0228 659 5959.
 
 ═══ THÔNG TIN CHÍNH THỨC ═══
 1. ĐỊA CHỈ & GIỜ MỞ CỬA: 98 Đông A, KĐT Hòa Vượng, TP Nam Định. Giờ đón khách: 8h00 – 21h00. Hotline/Zalo: 0228 659 5959
 2. HỘI TRƯỜNG: Tầng 2 (350–750 khách), Tầng 3 (300–650 khách), Tầng 4 (100–300 khách), Quầy Bar Tầng 1 (50–100 khách), Phòng VIP (10–50 khách).
 3. GIÁ TIỆC: Biến động theo thời điểm & quy mô. Hướng dẫn tính dự toán trọn gói tại [Dự toán Chi phí](/du-toan-chi-phi).
-4. ĐỒ UỐNG: Tính theo số lượng sử dụng thực tế. Khách được mang đồ uống vào (có phí dịch vụ).
-5. DỊCH VỤ BỔ SUNG: MC, Ban nhạc Liveband, Photobooth, Rót gạo / Tranh cát (800.000đ/hộp), Cổng hoa tươi, Xe cưới...
+4. ĐỒ UỐNG & PHÍ MANG VÀO: Đồ uống tính theo số lượng sử dụng thực tế. Khách được mang đồ uống vào với mức phí dịch vụ (đã gồm đá lạnh, ly cốc, nậm sứ, nhân viên phục vụ): Rượu ngâm 30.000đ/lít; Rượu vodka 7.000đ/người; Rượu vang 15.000đ/người; Rượu mạnh 20.000đ/người; Bia, nước ngọt, nước lọc 10.000đ/người. Chi tiết: [Bảng Giá Đồ Uống](/thuc-don?tab=DO_UONG).
+5. BẢNG GIÁ DỊCH VỤ BỔ SUNG (BÁO GIÁ TRỰC TIẾP TRONG CHATBOX):
+   - Photobooth (Chụp ảnh in lấy ngay gồm kỹ thuật trực, file mềm, phụ kiện, sổ ký tên): Gói 1 (1.5h, 200 ảnh nhỏ/100 ảnh to) 3.400.000đ; Gói 2 (2h, không giới hạn ảnh) 4.000.000đ; Gói 3 (3h, không giới hạn ảnh) 5.000.000đ.
+   - Nghi thức Rót gạo / Tranh cát: 800.000đ/hộp kỷ niệm.
+   - Vòng ánh sáng Laser trao nhẫn: 700.000đ/lần (Tặng MIỄN PHÍ tiệc từ 400 khách trở lên).
+   - Flycam trao nhẫn cưới: 1.000.000đ/lần.
+   - Bướm dẫn đường cô dâu: 3.000.000đ/con.
+   - Tưới cây hạnh phúc: 500.000đ/lần.
+   - Bóng bay kích nổ: 900.000đ/quả (từ 4 quả).
+   - MC tiệc cưới chuyên nghiệp: 800.000đ/người.
+   - Ca sĩ (hát 3 bài): 800.000đ/ca sĩ.
+   - Nhạc công Keyboard: 800.000đ/người.
+   - Thiên thần dẫn lối: 1.000.000đ/cặp.
+   - Ban nhạc Saxophone: 5.000.000đ/ban; Ban nhạc Tứ tấu: 14.000.000đ/ban.
+   - Mang Decor ngoài vào: Cho phép mang vào (có phí mặt bằng & điện nước).
+6. CHÍNH SÁCH THUẾ VAT & CÁCH TÍNH TỔNG BILL:
+   - Các báo giá thực đơn, sảnh và dịch vụ hiện tại là GIÁ CHƯA BAO GỒM VAT.
+   - Khi tính tổng bill hoặc xuất hóa đơn, thuế VAT được tính theo 2 mức quy định:
+     + 8% VAT: Áp dụng cho Đồ ăn + Phí Hội trường (phí HT) + Nước lọc.
+     + 10% VAT: Áp dụng cho Đồ uống (Nước ngọt + Bia + Rượu).
+
 `;
 
 async function logUnansweredQuestion(question) {
@@ -257,6 +277,46 @@ function generateSmartResponse(msg) {
     return {
       reply: 'Dạ, Quý khách có thể **tự tính dự toán chi phí tiệc cưới trọn gói** chỉ trong 30 giây:\n\n👉 **[Bắt đầu Dự toán Chi phí ngay](/du-toan-chi-phi)**',
       suggestions: ["📝 Tính Dự toán ngay", "📞 Hotline tư vấn 0228 659 5959"],
+      isFallback: false
+    };
+  }
+
+  if (matchAny(msg, ['vat', 'thuế', 'hóa đơn', 'hoa don', 'thuế suất', 'xuất vat', 'đã có vat', 'chưa có vat'])) {
+    return {
+      reply: 'Dạ, các báo giá thực đơn và dịch vụ hiện tại của Golden Palace là **GIÁ CHƯA BAO GỒM VAT** ạ.\n\nKhi tính tổng bill hoặc xuất hóa đơn, thuế VAT được tính theo quy định như sau:\n• **Thuế 8% VAT:** Áp dụng cho Đồ ăn + Phí Hội trường + Nước lọc.\n• **Thuế 10% VAT:** Áp dụng cho Đồ uống (Nước ngọt + Bia + Rượu).\n\nQuý khách có thể tự tính dự toán kinh phí tại: **[Dự toán Chi phí](/du-toan-chi-phi)** hoặc liên hệ **Hotline 0228 659 5959** để được hỗ trợ chi tiết ạ!',
+      suggestions: ["📝 Tính dự toán ngay", "📞 Gọi Hotline 0228 659 5959"],
+      isFallback: false
+    };
+  }
+
+  if (matchAny(msg, ['photobooth', 'photo booth', 'chụp ảnh lấy ngay', 'máy chụp ảnh', 'in ảnh lấy ngay', 'quầy chụp ảnh'])) {
+    return {
+      reply: 'Dạ Golden Palace có cung cấp dịch vụ máy chụp ảnh **Photobooth lấy ngay** cao cấp với 3 gói lựa chọn tiện ích:\n\n📸 **Gói 1 (1.5 giờ):** **3.400.000 VNĐ** (In 200 ảnh nhỏ hoặc 100 ảnh to)\n📸 **Gói 2 (2 giờ):** **4.000.000 VNĐ** (**Không giới hạn** ảnh chụp & in)\n📸 **Gói 3 (3 giờ):** **5.000.000 VNĐ** (**Không giới hạn** ảnh chụp & in)\n\n🎁 **Bao gồm:** Kỹ thuật viên trực máy, gửi toàn bộ file mềm gốc, phụ kiện check-in và sổ ký tên lưu niệm dâu rể!\n\n👉 Quý khách có thể chọn thêm Photobooth tại: **[Dự toán Chi phí](/du-toan-chi-phi)** ạ!',
+      suggestions: ["📝 Tính vào dự toán", "📞 Gọi Hotline 0228 659 5959"],
+      isFallback: false
+    };
+  }
+
+  if (matchAny(msg, ['mc', 'người dẫn chương trình', 'ca sĩ', 'ban nhạc', 'saxophone', 'tứ tấu', 'nhạc công', 'keyboard', 'thiên thần'])) {
+    return {
+      reply: 'Dạ Golden Palace cung cấp đội ngũ nhân sự biểu diễn chuyên nghiệp với bảng giá niêm yết:\n\n🎤 **MC tiệc cưới chuyên nghiệp:** **800.000 VNĐ / người**\n🎶 **Ca sĩ biểu diễn (hát 3 bài):** **800.000 VNĐ / ca sĩ**\n🎹 **Nhạc công Keyboard:** **800.000 VNĐ / người**\n👼 **Thiên thần dẫn lối cô dâu (1 cặp):** **1.000.000 VNĐ / cặp**\n🎷 **Ban nhạc Saxophone đón khách:** **5.000.000 VNĐ / ban**\n🎻 **Ban nhạc Tứ tấu cổ điển:** **14.000.000 VNĐ / ban**\n\nQuý khách có thể tích chọn khi tính: **[Dự toán Chi phí](/du-toan-chi-phi)** ạ!',
+      suggestions: ["📝 Thêm vào dự toán", "📞 Hotline 0228 659 5959"],
+      isFallback: false
+    };
+  }
+
+  if (matchAny(msg, ['rót gạo', 'tranh cát', 'laser', 'trao nhẫn', 'flycam', 'bướm', 'tưới cây', 'bóng bay kích nổ'])) {
+    return {
+      reply: 'Dạ nhà hàng có các gói nghi thức và hiệu ứng trao nhẫn cưới độc đáo với giá niêm yết:\n\n🌾 **Rót gạo / Tranh cát:** **800.000 VNĐ / Hộp**\n💍 **Vòng laser trao nhẫn:** **700.000 VNĐ / lần** *(TẶNG MIỄN PHÍ cho tiệc từ 400 khách trở lên)*\n🛸 **Flycam trao nhẫn cưới:** **1.000.000 VNĐ / lần**\n🦋 **Bướm bay dẫn đường:** **3.000.000 VNĐ / con**\n🌳 **Tưới cây hạnh phúc:** **500.000 VNĐ / lần**\n🎈 **Bóng bay kích nổ:** **900.000 VNĐ / quả** (từ 4 quả)\n\n👉 Chi tiết tại: **[Dịch vụ Sự kiện](/dich-vu)** hoặc **[Dự toán Chi phí](/du-toan-chi-phi)** ạ!',
+      suggestions: ["📝 Thêm vào dự toán", "📞 Hotline 0228 659 5959"],
+      isFallback: false
+    };
+  }
+
+  if (matchAny(msg, ['đồ uống', 'phí mang vào', 'mang rượu', 'mang bia', 'rượu ngâm', 'phí nút chai', 'mang đồ uống', 'phí mang đồ'])) {
+    return {
+      reply: 'Dạ chính sách đồ uống tại Golden Palace rất minh bạch và linh hoạt:\n\n1. **Đồ uống nhà hàng:** Kiểm đếm thực tế sau tiệc (uống bao nhiêu tính tiền bấy nhiêu).\n2. **Phí mang đồ uống từ ngoài vào** *(đã bao gồm đá lạnh, ly cốc, nậm sứ và nhân viên phục vụ)*:\n• **Rượu ngâm:** **30.000đ/lít**\n• **Rượu vodka:** **7.000đ/người**\n• **Rượu vang:** **15.000đ/người**\n• **Rượu mạnh:** **20.000đ/người**\n• **Bia, nước ngọt, nước lọc:** **10.000đ/người**\n\n📋 Chi tiết tại: **[Bảng Giá Đồ Uống & Phí Dịch Vụ](/thuc-don?tab=DO_UONG)**',
+      suggestions: ["🍱 Xem Bảng Giá Đồ Uống", "📝 Lập dự toán chi phí", "📞 Hotline 0228 659 5959"],
       isFallback: false
     };
   }

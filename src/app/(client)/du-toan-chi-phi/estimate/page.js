@@ -283,7 +283,7 @@ export default function Step5Estimate() {
                   <p className="font-bold text-amber-950 mb-1">Lưu ý về bản báo giá:</p>
                   <p className="font-light text-amber-900/90 leading-relaxed">
                     • Giá trên là tổng dự toán tạm tính dựa trên các thông số đã chọn.<br />
-                    • Báo giá chưa bao gồm thuế VAT (8%).<br />
+                    • Báo giá chưa bao gồm thuế VAT (8% đối với Đồ ăn, Phí hội trường, Nước lọc; 10% đối với Đồ uống: Bia, Nước ngọt, Rượu).<br />
                     • <strong>Với số lượng khách khác nhau thì sẽ có mức ưu đãi khác nhau, quý khách vui lòng liên hệ để nhận báo giá chính xác nhất.</strong>
                   </p>
                 </div>

@@ -19,10 +19,10 @@ const DRINK_PRICES_ADMIN = [
 
 const BRING_DRINK_FEES_ADMIN = [
   { item: 'Rượu ngâm', fee: '30.000/lít' },
-  { item: 'Rượu vodka', fee: '70.000/chai' },
-  { item: 'Rượu vang', fee: '150.000/chai' },
-  { item: 'Rượu mạnh', fee: '200.000/chai' },
-  { item: 'Bia, nước ngọt, nước lọc', fee: '30.000/người' }
+  { item: 'Rượu vodka', fee: '7.000/người' },
+  { item: 'Rượu vang', fee: '15.000/người' },
+  { item: 'Rượu mạnh', fee: '20.000/người' },
+  { item: 'Bia, nước ngọt, nước lọc', fee: '10.000/người' }
 ];
 
 export default function AdminBeveragesPage() {

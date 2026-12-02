@@ -47,8 +47,8 @@ const INITIAL_TRAINED_RULES = [
     displayOrder: 7
   },
   {
-    keywords: "đồ uống, phí mang vào, mang rượu, mang bia, rượu ngâm, phí nút chai, mang đồ uống",
-    answer: "Dạ tiền đồ uống tại Golden Palace được tính theo số lượng sử dụng thực tế sau tiệc. Quý khách được phép mang đồ uống/rượu từ bên ngoài vào (có tính phí dịch vụ phục vụ & ly cốc niêm yết).",
+    keywords: "đồ uống, phí mang vào, mang rượu, mang bia, rượu ngâm, phí nút chai, mang đồ uống, phí mang đồ",
+    answer: "Dạ tiền đồ uống tại Golden Palace được tính theo số lượng sử dụng thực tế sau tiệc. Quý khách được phép mang đồ uống/rượu từ bên ngoài vào với mức phí phục vụ niêm yết (đã gồm đá lạnh, ly cốc, nậm sứ và nhân viên phục vụ): Rượu ngâm 30.000đ/lít; Rượu vodka 7.000đ/người; Rượu vang 15.000đ/người; Rượu mạnh 20.000đ/người; Bia, nước ngọt, nước lọc 10.000đ/người. Chi tiết: [Bảng Giá Đồ Uống & Phí Dịch Vụ](/thuc-don?tab=DO_UONG).",
     category: "THUC_DON",
     displayOrder: 8
   },
