@@ -62,6 +62,50 @@ export async function PUT(request, { params }) {
   }
 }
 
+export async function PATCH(request, { params }) {
+  const { id } = await params;
+  const session = await getServerSession(authOptions);
+  if (!session || session.user.role !== 'ADMIN') {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const body = await request.json();
+    const { appendImages } = body;
+
+    if (!Array.isArray(appendImages)) {
+      return NextResponse.json({ error: 'appendImages must be an array' }, { status: 400 });
+    }
+
+    const existing = await prisma.venue.findUnique({
+      where: { id },
+      select: { images: true }
+    });
+
+    if (!existing) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
+
+    let currentImages = [];
+    try {
+      currentImages = JSON.parse(existing.images || '[]');
+    } catch {
+      currentImages = [];
+    }
+
+    const merged = [...currentImages, ...appendImages];
+    const venue = await prisma.venue.update({
+      where: { id },
+      data: { images: JSON.stringify(merged) }
+    });
+
+    return NextResponse.json(venue);
+  } catch (error) {
+    console.error('Failed to append venue images:', error);
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  }
+}
+
 export async function DELETE(request, { params }) {
   const { id } = await params;
   const session = await getServerSession(authOptions);

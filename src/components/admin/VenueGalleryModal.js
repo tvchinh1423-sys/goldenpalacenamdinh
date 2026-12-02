@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react';
 
 // Cross-Platform Canvas Image Auto-Compressor & HEIC/PNG/JPEG Normalizer
-function compressImageToJpeg(file, maxWidth = 1600, maxHeight = 1600, quality = 0.85) {
+function compressImageToJpeg(file, maxWidth = 1280, maxHeight = 1280, quality = 0.78) {
   return new Promise((resolve, reject) => {
     if (!file) return reject(new Error('Không có tệp nào được chọn'));
 
@@ -58,6 +58,7 @@ export default function VenueGalleryModal({ venue, isOpen, onClose, onSave }) {
   const [loadingDrive, setLoadingDrive] = useState(false);
   const [uploadingLocal, setUploadingLocal] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savingText, setSavingText] = useState('');
   const [draggedIdx, setDraggedIdx] = useState(null);
   const [statusMsg, setStatusMsg] = useState('');
 
@@ -171,28 +172,62 @@ export default function VenueGalleryModal({ venue, isOpen, onClose, onSave }) {
 
   const handleSave = async () => {
     setSaving(true);
+    setSavingText('Đang lưu...');
     try {
-      const payload = JSON.stringify({
-        images: JSON.stringify(images)
-      });
-      const res = await fetch(`/api/admin/venues/${venue.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: payload
-      });
-      if (res.ok) {
-        onSave(images);
-        onClose();
-      } else if (res.status === 413) {
-        alert('Dung lượng ảnh quá lớn để lưu cùng lúc (vượt giới hạn 4.5MB). Vui lòng giảm bớt số lượng ảnh tải lên từ máy tính hoặc dùng link Google Drive.');
-      } else {
-        alert('Cập nhật bộ ảnh thất bại');
+      // Split images into chunks <= 2MB each to stay safely under Vercel's 4.5MB payload limit
+      const MAX_CHUNK_BYTES = 2 * 1024 * 1024;
+      const batches = [];
+      let currentBatch = [];
+      let currentBytes = 0;
+
+      for (const img of images) {
+        const imgBytes = img.length + 10;
+        if (currentBatch.length > 0 && currentBytes + imgBytes > MAX_CHUNK_BYTES) {
+          batches.push(currentBatch);
+          currentBatch = [img];
+          currentBytes = imgBytes;
+        } else {
+          currentBatch.push(img);
+          currentBytes += imgBytes;
+        }
       }
+      if (currentBatch.length > 0 || batches.length === 0) {
+        batches.push(currentBatch);
+      }
+
+      for (let i = 0; i < batches.length; i++) {
+        if (batches.length > 1) {
+          setSavingText(`Đang lưu (${i + 1}/${batches.length})...`);
+        }
+        const isFirst = i === 0;
+        const res = await fetch(`/api/admin/venues/${venue.id}`, {
+          method: isFirst ? 'PUT' : 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(
+            isFirst
+              ? { images: JSON.stringify(batches[i]) }
+              : { appendImages: batches[i] }
+          )
+        });
+
+        if (!res.ok) {
+          if (res.status === 413) {
+            alert('Một ảnh có dung lượng quá lớn (vượt giới hạn 4.5MB). Vui lòng giảm kích thước ảnh trước khi tải lên.');
+          } else {
+            alert('Cập nhật bộ ảnh thất bại');
+          }
+          return;
+        }
+      }
+
+      onSave(images);
+      onClose();
     } catch (err) {
       console.error(err);
       alert('Không thể kết nối đến máy chủ');
     } finally {
       setSaving(false);
+      setSavingText('');
     }
   };
 
@@ -349,7 +384,7 @@ export default function VenueGalleryModal({ venue, isOpen, onClose, onSave }) {
               disabled={saving}
               className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white text-xs font-bold uppercase tracking-wider shadow-md hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
             >
-              {saving ? 'Đang lưu...' : 'Lưu Thay Đổi Thư Viện Ảnh'}
+              {saving ? (savingText || 'Đang lưu...') : 'Lưu Thay Đổi Thư Viện Ảnh'}
             </button>
           </div>
         </div>
