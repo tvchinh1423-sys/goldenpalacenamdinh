@@ -1135,7 +1135,7 @@ async function main() {
   if (existingOverviewRule) {
     await prisma.aiRule.update({
       where: { id: existingOverviewRule.id },
-      data: { answer: overviewAnswer, category: 'DICH_VU', isActive: true }
+      data: { answer: overviewAnswer, category: 'DICH_VU', displayOrder: 1, isActive: true }
     });
   } else {
     await prisma.aiRule.create({
@@ -1143,7 +1143,7 @@ async function main() {
         keywords: addOnOverviewKw,
         answer: overviewAnswer,
         category: 'DICH_VU',
-        displayOrder: 19,
+        displayOrder: 1,
         isActive: true
       }
     });
