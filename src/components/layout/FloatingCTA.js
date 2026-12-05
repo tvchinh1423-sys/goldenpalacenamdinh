@@ -1,14 +1,11 @@
 "use client";
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import AIChatModal from './AIChatModal';
 import BookingConsultationModal from './BookingConsultationModal';
 import { FeedbackModal } from './FeedbackWidget';
 
 export default function FloatingCTA() {
-  const pathname = usePathname();
-  const isBrochure = pathname === '/brochure-online';
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [isAIChatOpen, setIsAIChatOpen] = useState(false);
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
@@ -38,7 +35,7 @@ export default function FloatingCTA() {
       {/* Floating Action Container with Auto-Collapse on Idle */}
       <aside 
         aria-label="Kênh hỗ trợ & Liên hệ cao cấp" 
-        className={`fixed right-3 sm:right-4 ${isBrochure ? 'bottom-20 sm:bottom-6' : 'bottom-4 sm:bottom-6'} z-40 flex flex-col items-end gap-2.5 sm:gap-3 font-montserrat`}
+        className="fixed right-3 sm:right-4 bottom-4 sm:bottom-6 z-40 flex flex-col items-end gap-2.5 sm:gap-3 font-montserrat"
         onMouseEnter={() => { if (typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches) setIsExpanded(true); }}
         onMouseLeave={() => { if (typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches) setIsExpanded(false); }}
       >

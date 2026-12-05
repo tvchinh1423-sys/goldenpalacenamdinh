@@ -188,10 +188,10 @@ export default async function KhongGianPage({ params }) {
                 Tính dự toán cho sảnh này
               </Link>
               <Link
-                href="/brochure-online"
+                href="/catalogue-tiec-cuoi"
                 className="inline-block w-full py-3 border border-[#e3a638] text-[#a66a3a] font-semibold uppercase text-xs tracking-wider rounded-lg hover:bg-amber-50 transition-colors"
               >
-                Xem E-Brochure Trình Chiếu
+                Xem Catalogue Tiệc Cưới
               </Link>
             </div>
           </div>

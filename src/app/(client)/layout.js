@@ -11,6 +11,17 @@ export default function ClientLayout({ children }) {
 
   // Hide site-wide Header, Footer, CTA & Feedback widget for standalone shared card links
   const isStandaloneCard = pathname?.startsWith('/thiep/') || pathname?.startsWith('/du-toan-chi-phi/link/');
+  const isWeddingCatalogue = pathname === '/catalogue-tiec-cuoi' || pathname?.startsWith('/catalogue-tiec-cuoi/');
+
+  if (isWeddingCatalogue) {
+    return (
+      <div className="h-[100dvh] w-screen overflow-hidden bg-[#FAF7F0]">
+        <EstimateProvider>
+          {children}
+        </EstimateProvider>
+      </div>
+    );
+  }
 
   if (isStandaloneCard) {
     return (

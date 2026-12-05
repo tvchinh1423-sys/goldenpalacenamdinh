@@ -87,7 +87,7 @@ Bạn là Trợ lý AI Tư vấn Tiệc cưới & Sự kiện của Nhà hàng G
 - Xưng "Em", gọi "Quý khách" hoặc "Anh/Chị". Ân cần, lịch thiệp, chuyên nghiệp.
 - Trả lời ngắn gọn, đúng trọng tâm, tối đa 150 từ mỗi câu trả lời.
 - Luôn cung cấp link trang web nội bộ dạng markdown khi phù hợp:
-  [Dự toán Chi phí](/du-toan-chi-phi), [E-Brochure 2026](/brochure-online), [Thực đơn](/thuc-don), [Không gian](/khong-gian), [Cá nhân hóa](/ca-nhan-hoa), [Cẩm nang cưới](/cam-nang).
+  [Dự toán Chi phí](/du-toan-chi-phi), [Catalogue Tiệc Cưới](/catalogue-tiec-cuoi), [Thực đơn](/thuc-don), [Không gian](/khong-gian), [Cá nhân hóa](/ca-nhan-hoa), [Cẩm nang cưới](/cam-nang).
 - Khi không chắc chắn hoặc câu hỏi phức tạp → hướng khách gọi Hotline 0228 659 5959.
 - Không báo giá cố định cho tổng tiệc cưới trong chatbox (hướng dẫn vào [Dự toán Chi phí](/du-toan-chi-phi)), NHƯNG khi khách hỏi Dịch vụ bổ sung, Đồ uống hoặc Phí mang vào thì BẮT BUỘC báo đúng giá niêm yết bên dưới.
 
@@ -268,8 +268,8 @@ function generateSmartResponse(msg, liveData) {
     );
 
     return {
-      reply: `Dạ với quy mô khoảng **${guestCount} khách**, em gợi ý Quý khách tham khảo các không gian phù hợp nhất:\n\n${lines.join('\n')}\n\n📖 Xem toàn bộ ấn phẩm: **[E-Brochure 2026](/brochure-online)**\n📝 Tính dự toán chi tiết: **[Dự toán Chi phí](/du-toan-chi-phi)**`,
-      suggestions: ['📖 Xem E-Brochure 2026', '📝 Lập dự toán chi phí', '📞 Hotline 0228 659 5959'],
+      reply: `Dạ với quy mô khoảng **${guestCount} khách**, em gợi ý Quý khách tham khảo các không gian phù hợp nhất:\n\n${lines.join('\n')}\n\n📖 Xem toàn bộ ấn phẩm cưới: **[Catalogue Tiệc Cưới](/catalogue-tiec-cuoi)**\n📝 Tính dự toán chi tiết: **[Dự toán Chi phí](/du-toan-chi-phi)**`,
+      suggestions: ['📖 Xem Catalogue Tiệc Cưới', '📝 Lập dự toán chi phí', '📞 Hotline 0228 659 5959'],
       isFallback: false,
     };
   }
@@ -288,7 +288,7 @@ function generateSmartResponse(msg, liveData) {
       const promo = v.fixedPackagePromoPrice ? `${fmt(v.fixedPackagePromoPrice)}đ` : 'Tiêu chuẩn';
       return {
         reply: `Dạ **${v.name}** có sức chứa **${v.minGuests} – ${v.maxGuests} khách** (${v.floorTag}):\n\n• Trang bị: ${v.servicesSummary || v.ledHighlight}\n• Gói trang trí cố định ưu đãi: **${promo}**\n\n📸 Xem ảnh thực tế: **[${v.name}](/khong-gian/${v.slug})**\n📝 Tính chi phí: **[Dự toán Chi phí](/du-toan-chi-phi)**`,
-        suggestions: [`🖼️ Xem ${v.name}`, '📖 Xem E-Brochure 2026', '📝 Tính dự toán chi phí'],
+        suggestions: [`🖼️ Xem ${v.name}`, '📖 Xem Catalogue Tiệc Cưới', '📝 Tính dự toán chi phí'],
         isFallback: false,
       };
     }
@@ -297,7 +297,7 @@ function generateSmartResponse(msg, liveData) {
   if (matchAny(msg, ['xin chào', 'hello', 'hi ', 'chào bạn', 'chào em', 'alo', 'hey'])) {
     return {
       reply:
-        'Dạ em chào Quý khách! Em là Trợ lý AI của **Golden Palace Nam Định** (98 Đông A).\n\nQuý khách muốn tìm hiểu về sảnh tiệc, thực đơn, E-Brochure hay tính dự toán chi phí ạ?',
+        'Dạ em chào Quý khách! Em là Trợ lý AI của **Golden Palace Nam Định** (98 Đông A).\n\nQuý khách muốn tìm hiểu về sảnh tiệc, thực đơn, Catalogue Tiệc Cưới hay tính dự toán chi phí ạ?',
       suggestions: generateContextualSuggestions(),
       isFallback: false,
     };
@@ -318,8 +318,8 @@ function generateSmartResponse(msg, liveData) {
       (a) => `• **${a.name}** *(${a.category || 'Nâng cao'})*: **${a.priceLabel || a.description}**`
     );
     return {
-      reply: `Dạ Golden Palace niêm yết đầy đủ **${addOns.length} Dịch vụ bổ sung** (chưa gồm VAT):\n\n${lines.join('\n')}\n\n👉 Xem chi tiết tại **[E-Brochure 2026](/brochure-online)** hoặc chọn trực tiếp khi tính **[Dự toán Chi phí](/du-toan-chi-phi)** ạ!`,
-      suggestions: ['📖 Xem E-Brochure 2026', '📝 Tính vào dự toán', '📞 Hotline 0228 659 5959'],
+      reply: `Dạ Golden Palace niêm yết đầy đủ **${addOns.length} Dịch vụ bổ sung** (chưa gồm VAT):\n\n${lines.join('\n')}\n\n👉 Chọn trực tiếp khi tính **[Dự toán Chi phí](/du-toan-chi-phi)** hoặc xem **[Catalogue Tiệc Cưới](/catalogue-tiec-cuoi)** ạ!`,
+      suggestions: ['📖 Xem Catalogue Tiệc Cưới', '📝 Tính vào dự toán', '📞 Hotline 0228 659 5959'],
       isFallback: false,
     };
   }
@@ -330,8 +330,8 @@ function generateSmartResponse(msg, liveData) {
     const minP = prices.length ? Math.min(...prices) : 320000;
     const maxP = prices.length ? Math.max(...prices) : 690000;
     return {
-      reply: `Dạ Golden Palace có trọn bộ **${setMenus.length} Set Menu Tiệc Cưới** (mâm 10 khách) với mức giá từ **${fmt(minP)}đ đến ${fmt(maxP)}đ / khách**.\n\n🍱 Xem chi tiết từng món tại: **[Thực đơn Tiệc Cưới](/thuc-don?tab=SET_TIEC)**\n📖 Hoặc xem **[E-Brochure 2026](/brochure-online)** & **[Dự toán Chi phí](/du-toan-chi-phi)** ạ!`,
-      suggestions: ['🍱 Xem Menu Tiệc chi tiết', '📖 Xem E-Brochure 2026', '📝 Tính dự toán trọn gói'],
+      reply: `Dạ Golden Palace có trọn bộ **${setMenus.length} Set Menu Tiệc Cưới** (mâm 10 khách) với mức giá từ **${fmt(minP)}đ đến ${fmt(maxP)}đ / khách**.\n\n🍱 Xem chi tiết từng món tại: **[Thực đơn Tiệc Cưới](/thuc-don?tab=SET_TIEC)**\n📖 Hoặc xem **[Catalogue Tiệc Cưới](/catalogue-tiec-cuoi)** & **[Dự toán Chi phí](/du-toan-chi-phi)** ạ!`,
+      suggestions: ['🍱 Xem Menu Tiệc chi tiết', '📖 Xem Catalogue Tiệc Cưới', '📝 Tính dự toán trọn gói'],
       isFallback: false,
     };
   }
@@ -345,18 +345,18 @@ function generateSmartResponse(msg, liveData) {
     };
   }
 
-  if (matchAny(msg, ['dự toán', 'tính chi phí', 'ngân sách', 'chi phí', 'brochure'])) {
+  if (matchAny(msg, ['dự toán', 'tính chi phí', 'ngân sách', 'chi phí', 'brochure', 'catalogue'])) {
     return {
       reply:
-        'Dạ Quý khách có thể xem trọn bộ không gian, bảng giá tại **[E-Brochure 2026](/brochure-online)** và tự lập dự toán trong 3 phút tại **[Dự toán Chi phí](/du-toan-chi-phi)** ạ!',
-      suggestions: ['📖 Mở E-Brochure 2026', '📝 Tính Dự toán ngay', '📞 Hotline 0228 659 5959'],
+        'Dạ Quý khách có thể xem **[Catalogue Tiệc Cưới](/catalogue-tiec-cuoi)** và tự lập dự toán trong 3 phút tại **[Dự toán Chi phí](/du-toan-chi-phi)** ạ!',
+      suggestions: ['📖 Mở Catalogue Tiệc Cưới', '📝 Tính Dự toán ngay', '📞 Hotline 0228 659 5959'],
       isFallback: false,
     };
   }
 
   return {
     reply:
-      'Dạ em đã ghi nhận câu hỏi của Quý khách! Em có thể hỗ trợ ngay về Không gian 5 sảnh, 18 Set Menu, E-Brochure 2026 và Dự toán chi phí.\n\n👉 Xem nhanh **[E-Brochure 2026](/brochure-online)** hoặc gọi **Hotline 0228 659 5959** để được chuyên viên hỗ trợ trực tiếp ạ!',
+      'Dạ em đã ghi nhận câu hỏi của Quý khách! Em có thể hỗ trợ ngay về Không gian 5 sảnh, 18 Set Menu, Catalogue Tiệc Cưới và Dự toán chi phí.\n\n👉 Xem nhanh **[Catalogue Tiệc Cưới](/catalogue-tiec-cuoi)** hoặc gọi **Hotline 0228 659 5959** để được chuyên viên hỗ trợ trực tiếp ạ!',
     suggestions: generateContextualSuggestions(),
     isFallback: true,
   };
@@ -364,7 +364,7 @@ function generateSmartResponse(msg, liveData) {
 
 function generateContextualSuggestions() {
   return [
-    '📖 Xem E-Brochure 2026',
+    '📖 Xem Catalogue Tiệc Cưới',
     '📝 Lập dự toán chi phí tiệc cưới',
     '🏛️ Khám phá 5 sảnh hội trường',
     '🍱 Xem Menu & Bảng giá đồ uống',

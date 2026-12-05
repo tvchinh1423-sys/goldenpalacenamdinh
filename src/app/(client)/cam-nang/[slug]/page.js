@@ -219,7 +219,7 @@ export default async function CamNangDetailPage({ params }) {
               Lập Dự Toán Tiệc Cưới Trong 3 Phút
             </h3>
             <p className="text-xs text-gray-300 mt-1">
-              Hoặc mở E-Brochure 2026 để xem trọn bộ 5 sảnh, 18 Set Menu & gói quà tặng mới nhất.
+              Hoặc mở Catalogue Tiệc Cưới 2026 để xem trọn bộ sảnh cưới, thực đơn &amp; đặc quyền ngày chung đôi.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
@@ -230,10 +230,10 @@ export default async function CamNangDetailPage({ params }) {
               Dự Toán Ngay
             </Link>
             <Link
-              href="/brochure-online"
+              href="/catalogue-tiec-cuoi"
               className="px-5 py-3 border border-[#e3a638] text-[#e3a638] text-xs font-bold uppercase tracking-wider rounded-xl"
             >
-              Xem E-Brochure
+              Catalogue Tiệc Cưới
             </Link>
           </div>
         </div>

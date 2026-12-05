@@ -12,7 +12,7 @@ export default async function sitemap() {
     '/thuc-don',
     '/du-toan-chi-phi',
     '/ca-nhan-hoa',
-    '/brochure-online',
+    '/catalogue-tiec-cuoi',
     '/cam-nang',
     '/thiep',
   ];

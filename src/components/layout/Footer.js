@@ -61,8 +61,8 @@ export default function Footer() {
             </h4>
             <ul className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs sm:text-sm">
               <li>
-                <Link href="/brochure-online" className="font-semibold text-[#a66a3a] hover:text-[#e3a638] transition-colors inline-flex items-center gap-1">
-                  <span>E-Brochure trực tuyến</span>
+                <Link href="/catalogue-tiec-cuoi" className="font-semibold text-[#a66a3a] hover:text-[#e3a638] transition-colors inline-flex items-center gap-1">
+                  <span>Catalogue Tiệc Cưới</span>
                 </Link>
               </li>
               <li>

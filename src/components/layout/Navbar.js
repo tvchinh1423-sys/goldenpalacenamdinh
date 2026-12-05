@@ -344,15 +344,15 @@ export default function Navbar() {
               </div>
             </div>
 
-            {/* Secondary subtle E-Brochure link */}
+            {/* Secondary subtle Catalogue Tiệc Cưới link */}
             <Link
-              href="/brochure-online"
+              href="/catalogue-tiec-cuoi"
               onClick={() => setMobileMenuOpen(false)}
               className="w-full text-xs text-[#a66a3a] bg-amber-50/70 border border-amber-200/70 rounded-xl py-2.5 px-3.5 flex items-center justify-between font-semibold hover:bg-amber-100/70 transition-colors"
             >
               <span className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-base text-[#e3a638]">auto_stories</span>
-                <span>E-Brochure trực tuyến 2026</span>
+                <span>Catalogue Tiệc Cưới</span>
               </span>
               <span className="material-symbols-outlined text-sm">arrow_forward</span>
             </Link>

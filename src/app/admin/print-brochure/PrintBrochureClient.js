@@ -37,7 +37,7 @@ export default function PrintBrochureClient({
     setSections((prev) => ({ ...prev, [key]: !prev[key] }));
 
   const handleCopyBrochureLink = async () => {
-    const url = `${typeof window !== 'undefined' ? window.location.origin : 'https://goldenpalacenamdinh.com'}/brochure-online`;
+    const url = `${typeof window !== 'undefined' ? window.location.origin : 'https://goldenpalacenamdinh.com'}/catalogue-tiec-cuoi`;
     try {
       if (navigator?.clipboard?.writeText) {
         await navigator.clipboard.writeText(url);
@@ -79,10 +79,10 @@ export default function PrintBrochureClient({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-stone-800 pb-4">
           <div>
             <span className="text-[11px] uppercase tracking-widest text-amber-400 font-bold">
-              Ấn phẩm nội bộ cho Sale & Phụ huynh
+              Ấn phẩm Tiệc Cưới nội bộ cho Sale &amp; Phụ huynh
             </span>
             <h2 className="text-xl sm:text-2xl font-playfair font-bold text-amber-300">
-              Bản In Động Chính Thức (Thay Thế PowerPoint)
+              Bản In Thông Tin Tiệc Cưới (Dành cho Phụ huynh)
             </h2>
             <p className="text-xs text-stone-300 mt-0.5">
               Dữ liệu lấy trực tiếp từ Database — Chữ to, tương phản cao, tối giản ảnh nền để phụ huynh dễ đọc.
@@ -103,7 +103,7 @@ export default function PrintBrochureClient({
                 {copiedBrochureLink ? 'check_circle' : 'content_copy'}
               </span>
               <span>
-                {copiedBrochureLink ? 'Đã copy link Zalo!' : 'Copy nhanh link Brochure gửi Zalo'}
+                {copiedBrochureLink ? 'Đã copy link Catalogue Tiệc Cưới!' : 'Copy nhanh link Catalogue Tiệc Cưới gửi Zalo'}
               </span>
             </button>
 
@@ -198,7 +198,7 @@ export default function PrintBrochureClient({
                   GOLDEN PALACE NAM ĐỊNH
                 </h1>
                 <p className="text-xs font-semibold uppercase tracking-widest text-gray-700 mt-1">
-                  Trung tâm Hội nghị, Tiệc cưới & Nhà hàng
+                  Trung tâm Tiệc Cưới Hoàng Gia • 98 Đông A, Nam Định
                 </p>
               </div>
               <div className="text-right text-xs font-bold">
@@ -230,9 +230,14 @@ export default function PrintBrochureClient({
               </div>
             </div>
 
-            <div className="border-t-2 border-black pt-3 flex justify-between items-center text-xs font-semibold">
-              <span>goldenpalacenamdinh.com | 02286 595959</span>
-              <span>Ngày phát hành: {releaseDate}</span>
+            <div>
+              <div className="border-t-2 border-black pt-3 flex justify-between items-center text-xs font-semibold">
+                <span>goldenpalacenamdinh.com | 02286 595959</span>
+                <span>Ngày phát hành: {releaseDate}</span>
+              </div>
+              <p className="mt-2 pt-2 border-t border-gray-300 text-[10px] italic text-gray-600 text-center">
+                Chính sách và thực đơn trong tài liệu này áp dụng riêng cho Tiệc Cưới.
+              </p>
             </div>
           </section>
         )}
@@ -272,6 +277,9 @@ export default function PrintBrochureClient({
                 ))}
               </tbody>
             </table>
+            <p className="mt-4 pt-2 border-t border-gray-300 text-[10px] italic text-gray-600 text-center">
+              Chính sách và thực đơn trong tài liệu này áp dụng riêng cho Tiệc Cưới.
+            </p>
           </section>
         )}
 
@@ -338,6 +346,9 @@ export default function PrintBrochureClient({
                 <span>goldenpalacenamdinh.com | 02286 595959</span>
                 <span>Ngày phát hành: {releaseDate}</span>
               </div>
+              <p className="mt-2 pt-2 border-t border-gray-300 text-[10px] italic text-gray-600 text-center">
+                Chính sách và thực đơn trong tài liệu này áp dụng riêng cho Tiệc Cưới.
+              </p>
             </section>
           ))}
 
@@ -374,6 +385,9 @@ export default function PrintBrochureClient({
                 ))}
               </tbody>
             </table>
+            <p className="mt-4 pt-2 border-t border-gray-300 text-[10px] italic text-gray-600 text-center">
+              Chính sách và thực đơn trong tài liệu này áp dụng riêng cho Tiệc Cưới.
+            </p>
           </section>
         )}
 
@@ -414,6 +428,9 @@ export default function PrintBrochureClient({
                   </div>
                 ))}
               </div>
+              <p className="mt-4 pt-2 border-t border-gray-300 text-[10px] italic text-gray-600 text-center">
+                Chính sách và thực đơn trong tài liệu này áp dụng riêng cho Tiệc Cưới.
+              </p>
             </section>
           ))}
 
@@ -474,6 +491,9 @@ export default function PrintBrochureClient({
                 </div>
               </div>
             </div>
+            <p className="mt-4 pt-2 border-t border-gray-300 text-[10px] italic text-gray-600 text-center">
+              Chính sách và thực đơn trong tài liệu này áp dụng riêng cho Tiệc Cưới.
+            </p>
           </section>
         )}
       </div>

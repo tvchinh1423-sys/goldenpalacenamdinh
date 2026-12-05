@@ -33,7 +33,7 @@ function AdminLayoutContent({ children }) {
   const allNavItems = [
     { name: 'Bảng điều khiển', href: '/admin', icon: 'dashboard' },
     { name: 'Quản lý Khách hàng', href: '/admin/leads', icon: 'group' },
-    { name: 'In Brochure Phụ Huynh', href: '/admin/print-brochure', icon: 'print' },
+    { name: 'Catalogue Tiệc Cưới', href: '/admin/print-brochure', icon: 'print' },
     { name: 'Huấn Luyện AI Chat', href: '/admin/ai-training', icon: 'psychology' },
     { name: 'Hội trường & Gói cố định', href: '/admin/venues', icon: 'apartment' },
     { name: 'Dịch vụ Bổ sung', href: '/admin/addons', icon: 'extension' },
@@ -52,7 +52,7 @@ function AdminLayoutContent({ children }) {
   } else if (isStaff) {
     navItems = [
       { name: 'Quản lý Khách hàng', href: '/admin/leads', icon: 'group' },
-      { name: 'In Brochure Phụ Huynh', href: '/admin/print-brochure', icon: 'print' },
+      { name: 'Catalogue Tiệc Cưới', href: '/admin/print-brochure', icon: 'print' },
       { name: 'Kỹ Thuật & Cá Nhân Hóa', href: '/admin/personalize', icon: 'auto_awesome' }
     ];
   }
