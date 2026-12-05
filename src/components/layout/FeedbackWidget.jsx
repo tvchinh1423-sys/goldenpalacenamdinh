@@ -142,10 +142,10 @@ export default function FeedbackWidget() {
 
   return (
     <>
-      {/* Floating Button ONLY on Desktop (hidden on mobile md:flex) */}
+      {/* Floating Button ONLY on Desktop (hidden on mobile/tablet lg:flex) */}
       <button
         onClick={() => setOpen(true)}
-        className="hidden md:flex fixed bottom-6 left-6 z-40 px-4 py-3 bg-stone-900/90 text-[#e3a638] border border-[#e3a638]/40 hover:bg-stone-900 rounded-full shadow-2xl backdrop-blur-md items-center gap-2 text-xs font-bold uppercase tracking-wider transition-all hover:scale-105 cursor-pointer font-montserrat"
+        className="hidden lg:flex fixed bottom-6 left-6 z-40 px-4 py-3 bg-stone-900/90 text-[#e3a638] border border-[#e3a638]/40 hover:bg-stone-900 rounded-full shadow-2xl backdrop-blur-md items-center gap-2 text-xs font-bold uppercase tracking-wider transition-all hover:scale-105 cursor-pointer font-montserrat"
       >
         <span className="material-symbols-outlined text-base text-[#e3a638]">rate_review</span>
         <span>Góp Ý & Báo Lỗi</span>

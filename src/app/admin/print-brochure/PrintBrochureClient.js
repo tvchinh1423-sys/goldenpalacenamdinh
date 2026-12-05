@@ -14,6 +14,7 @@ export default function PrintBrochureClient({
   const [paperSize, setPaperSize] = useState('A4'); // A4 | A5
   const [promoPeriod, setPromoPeriod] = useState('01/09/2026 - 31/12/2026');
   const [releaseDate, setReleaseDate] = useState('05/12/2026');
+  const [copiedBrochureLink, setCopiedBrochureLink] = useState(false);
 
   const [sections, setSections] = useState({
     cover: true,
@@ -34,6 +35,32 @@ export default function PrintBrochureClient({
 
   const toggleSection = (key) =>
     setSections((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const handleCopyBrochureLink = async () => {
+    const url = `${typeof window !== 'undefined' ? window.location.origin : 'https://goldenpalacenamdinh.com'}/brochure-online`;
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        throw new Error('Clipboard API unavailable');
+      }
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.top = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+    setCopiedBrochureLink(true);
+    setTimeout(() => setCopiedBrochureLink(false), 3000);
+  };
 
   return (
     <div className="space-y-6 print:space-y-0 font-montserrat">
@@ -62,13 +89,33 @@ export default function PrintBrochureClient({
             </p>
           </div>
 
-          <button
-            onClick={() => window.print()}
-            className="px-6 py-3 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-lg hover:opacity-90 cursor-pointer flex items-center gap-2 shrink-0"
-          >
-            <span className="material-symbols-outlined text-base">print</span>
-            <span>In Bản Cứng / Lưu PDF ({paperSize})</span>
-          </button>
+          <div className="flex flex-col sm:flex-row gap-2.5 w-full md:w-auto shrink-0">
+            <button
+              type="button"
+              onClick={handleCopyBrochureLink}
+              className={`min-h-[44px] px-5 py-3 font-bold text-xs uppercase tracking-wider rounded-xl shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0 touch-manipulation ${
+                copiedBrochureLink
+                  ? 'bg-emerald-600 text-white border border-emerald-400'
+                  : 'bg-[#0068FF] hover:bg-[#0055d4] text-white border border-sky-400/50'
+              }`}
+            >
+              <span className="material-symbols-outlined text-base">
+                {copiedBrochureLink ? 'check_circle' : 'content_copy'}
+              </span>
+              <span>
+                {copiedBrochureLink ? 'Đã copy link Zalo!' : 'Copy nhanh link Brochure gửi Zalo'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="min-h-[44px] px-6 py-3 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-lg hover:opacity-90 cursor-pointer flex items-center justify-center gap-2 shrink-0 touch-manipulation"
+            >
+              <span className="material-symbols-outlined text-base">print</span>
+              <span>In Bản Cứng / Lưu PDF ({paperSize})</span>
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-stone-900">

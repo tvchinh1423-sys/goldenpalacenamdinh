@@ -67,22 +67,22 @@ export default function Step2Venues() {
   const compareObjects = venues.filter(v => compareVenues.includes(v.id));
 
   return (
-    <div className="bg-[#fcf9f2] text-gray-900 font-montserrat min-h-screen pt-24 pb-40">
+    <div className="bg-[#fcf9f2] text-gray-900 font-montserrat min-h-screen pt-6 sm:pt-12 pb-28 sm:pb-40 overflow-x-hidden">
       
       {/* Context Navigation Bar */}
-      <div className="bg-white border-b border-gray-200 shadow-xs py-3 px-6 mb-8">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-3">
-          <div className="flex items-center gap-4 text-xs font-semibold text-gray-700">
-            <Link href="/du-toan-chi-phi" className="text-[#a66a3a] hover:underline flex items-center gap-1">
+      <div className="bg-white border-b border-gray-200 shadow-xs py-3 px-3.5 sm:px-6 mb-6 sm:mb-8">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs font-semibold text-gray-700">
+            <Link href="/du-toan-chi-phi" className="text-[#a66a3a] hover:underline flex items-center gap-1 min-h-[36px]">
               <span className="material-symbols-outlined text-sm">arrow_back</span>
               <span>Đổi thông tin quy mô</span>
             </Link>
-            <span>•</span>
+            <span className="hidden sm:inline">•</span>
             <span>Quy mô tiệc cưới: <strong className="text-[#a66a3a]">{guestCount} khách ({Math.ceil(guestCount / 10)} mâm)</strong></span>
           </div>
 
           <Link href="/du-toan-chi-phi">
-            <button className="text-xs text-[#a66a3a] font-bold hover:underline flex items-center gap-1">
+            <button className="text-xs text-[#a66a3a] font-bold hover:underline flex items-center gap-1 min-h-[36px]">
               <span className="material-symbols-outlined text-sm">edit</span>
               Sửa số khách ({guestCount} khách)
             </button>
@@ -90,7 +90,7 @@ export default function Step2Venues() {
         </div>
       </div>
 
-      <main className="max-w-7xl mx-auto px-6 space-y-12">
+      <main className="max-w-7xl mx-auto px-3.5 sm:px-6 space-y-8 sm:space-y-12">
         <div className="text-center mb-8">
           <span className="text-[#a66a3a] uppercase tracking-[0.2em] text-xs font-bold block mb-1">Bước 2 / 4</span>
           <h2 className="text-3xl sm:text-4xl font-playfair font-bold text-gray-900">
@@ -214,10 +214,10 @@ export default function Step2Venues() {
 
             {/* BẢNG SO SÁNH 2 HỘI TRƯỜNG (CẬP NHẬT THEO THÔNG SỐ CHUẨN) */}
             {compareObjects.length >= 2 && (
-              <div className="bg-white rounded-3xl border border-[#e3a638]/40 shadow-2xl p-6 sm:p-10 space-y-6">
+              <div className="bg-white rounded-3xl border border-[#e3a638]/40 shadow-2xl p-4 sm:p-10 space-y-5 sm:space-y-6">
                 <div className="text-center max-w-2xl mx-auto">
                   <span className="text-[#a66a3a] uppercase tracking-[0.2em] text-xs font-bold block mb-1">Đối sánh trực quan</span>
-                  <h3 className="text-2xl sm:text-3xl font-playfair font-bold text-gray-900">
+                  <h3 className="text-xl sm:text-3xl font-playfair font-bold text-gray-900">
                     Bảng So Sánh Chi Tiết 2 Hội Trường
                   </h3>
                   <p className="text-gray-500 text-xs font-light mt-1">
@@ -225,7 +225,68 @@ export default function Step2Venues() {
                   </p>
                 </div>
 
-                <div className="overflow-x-auto">
+                {/* Mobile Stacked Side-by-Side Comparison */}
+                <div className="md:hidden space-y-3">
+                  {[
+                    {
+                      label: 'Sức chứa (Khách)',
+                      render: (v) => `${v.minGuests}–${v.maxGuests} khách (${Math.ceil((v.minGuests || 10) / 10)}–${Math.ceil((v.maxGuests || 50) / 10)} mâm)`
+                    },
+                    {
+                      label: 'Vị trí',
+                      render: (v) => v.floorTag || 'Tầng 1'
+                    },
+                    {
+                      label: 'Thiết bị & LED',
+                      render: (v) => v.ledHighlight || v.servicesSummary || 'Âm thanh, ánh sáng, màn LED'
+                    },
+                    {
+                      label: 'Gói trang trí',
+                      render: (v) => v.decorPolicy || 'Sử dụng gói cố định, phát sinh ngoài tính phụ phí'
+                    },
+                    {
+                      label: `Phí hội trường (${guestCount} khách)`,
+                      render: (v) => {
+                        const feeInfo = getVenueFeeFromPricings(v, guestCount);
+                        return feeInfo.eligible ? feeInfo.label : feeInfo.reason;
+                      }
+                    }
+                  ].map((row, idx) => (
+                    <div key={idx} className="rounded-2xl bg-[#fcf9f2] border border-amber-200/80 p-3.5 space-y-2">
+                      <div className="text-[11px] uppercase tracking-wider font-bold text-[#a66a3a]">{row.label}</div>
+                      <div className="grid grid-cols-2 gap-2.5 text-xs">
+                        {compareObjects.map((v) => (
+                          <div key={v.id} className="bg-white rounded-xl p-2.5 border border-gray-200/80">
+                            <div className="font-playfair font-bold text-gray-900 mb-1">{v.name}</div>
+                            <div className="text-gray-700 font-medium leading-snug">{row.render(v)}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
+                    {compareObjects.map((v) => {
+                      const feeInfo = getVenueFeeFromPricings(v, guestCount);
+                      return feeInfo.eligible ? (
+                        <Link key={v.id} href="/du-toan-chi-phi/services">
+                          <button
+                            onClick={() => selectMainVenue(v.id)}
+                            className="w-full min-h-[44px] px-3 py-2.5 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-bold text-[11px] uppercase tracking-wider rounded-xl shadow-md"
+                          >
+                            Chọn {v.name}
+                          </button>
+                        </Link>
+                      ) : (
+                        <button key={v.id} disabled className="w-full min-h-[44px] px-3 py-2.5 bg-gray-200 text-gray-500 font-bold text-[11px] rounded-xl">
+                          Không khả dụng
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-xs text-left border-collapse min-w-[650px]">
                     <thead>
                       <tr className="border-b-2 border-[#e3a638]/30 bg-[#fcf9f2]">
@@ -336,12 +397,12 @@ export default function Step2Venues() {
             )}
 
             {/* BẢNG TỔNG HỢP QUY ĐỊNH HỘI TRƯỜNG & KHÔNG GIAN (THEO QUY CHUẨN GOLDEN PALACE) */}
-            <div className="bg-white rounded-3xl border border-[#c59a3f]/40 shadow-2xl p-6 sm:p-10 space-y-6">
+            <div className="bg-white rounded-3xl border border-[#c59a3f]/40 shadow-2xl p-4 sm:p-10 space-y-5 sm:space-y-6">
               <div className="text-center max-w-3xl mx-auto">
                 <span className="text-[#a66a3a] uppercase tracking-[0.2em] text-xs font-bold block mb-1">
                   Quy định & Bảng giá
                 </span>
-                <h3 className="text-2xl sm:text-3xl font-playfair font-bold text-gray-900">
+                <h3 className="text-xl sm:text-3xl font-playfair font-bold text-gray-900">
                   Bảng Thông Tin Quy Định Hội Trường & Không Gian
                 </h3>
                 <p className="text-gray-500 text-xs font-light mt-1">
@@ -349,7 +410,22 @@ export default function Step2Venues() {
                 </p>
               </div>
 
-              <div className="overflow-x-auto rounded-2xl border-2 border-[#b8862d]/60 shadow-md">
+              {/* Mobile Vertical Cards for Overview */}
+              <div className="md:hidden space-y-2.5">
+                {venues.map((v) => (
+                  <div key={v.id} className="rounded-2xl bg-[#fcf9f2] border border-[#b8862d]/40 p-3.5 space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-playfair font-bold text-sm text-[#a66a3a]">{v.name}</span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-[#a66a3a] font-bold text-[11px]">{v.floorTag}</span>
+                    </div>
+                    <p className="text-gray-800"><strong>Sức chứa:</strong> {v.minGuests} – {v.maxGuests} khách</p>
+                    <p className="text-gray-700"><strong>Thiết bị:</strong> {v.ledHighlight || v.servicesSummary}</p>
+                    <p className="text-gray-600"><strong>Decor:</strong> {v.decorPolicy}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto rounded-2xl border-2 border-[#b8862d]/60 shadow-md">
                 <table className="w-full text-xs text-left border-collapse min-w-[720px]">
                   <thead>
                     <tr className="bg-[#c59a3f] text-[#2c1d0c] font-bold text-center border-b-2 border-[#b8862d]">

@@ -1,11 +1,14 @@
 "use client";
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import AIChatModal from './AIChatModal';
 import BookingConsultationModal from './BookingConsultationModal';
 import { FeedbackModal } from './FeedbackWidget';
 
 export default function FloatingCTA() {
+  const pathname = usePathname();
+  const isBrochure = pathname === '/brochure-online';
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [isAIChatOpen, setIsAIChatOpen] = useState(false);
   const [isBookingModalOpen, setIsBookingModalOpen] = useState(false);
@@ -35,9 +38,9 @@ export default function FloatingCTA() {
       {/* Floating Action Container with Auto-Collapse on Idle */}
       <aside 
         aria-label="Kênh hỗ trợ & Liên hệ cao cấp" 
-        className="fixed right-3 sm:right-4 bottom-20 sm:bottom-6 z-45 flex flex-col items-end gap-2.5 sm:gap-3 font-montserrat"
-        onMouseEnter={() => setIsExpanded(true)}
-        onMouseLeave={() => setIsExpanded(false)}
+        className={`fixed right-3 sm:right-4 ${isBrochure ? 'bottom-20 sm:bottom-6' : 'bottom-4 sm:bottom-6'} z-40 flex flex-col items-end gap-2.5 sm:gap-3 font-montserrat`}
+        onMouseEnter={() => { if (typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches) setIsExpanded(true); }}
+        onMouseLeave={() => { if (typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches) setIsExpanded(false); }}
       >
         
         {/* EXPANDED ACTION BUTTONS (Shown when hovered on PC or toggled open on Mobile) */}
@@ -171,28 +174,33 @@ export default function FloatingCTA() {
 
         {/* COMPACT MAIN TRIGGER BUTTON */}
         <button
+          type="button"
           onClick={() => setIsExpanded(!isExpanded)}
-          className={`group/main relative flex items-center gap-2 px-3.5 py-2.5 rounded-full shadow-2xl border transition-all duration-300 cursor-pointer ${
+          aria-label={isExpanded ? 'Đóng kênh hỗ trợ 24/7' : 'Mở kênh hỗ trợ 24/7'}
+          className={`group/main relative flex items-center justify-center sm:justify-start gap-2 w-12 h-12 sm:w-auto sm:h-auto p-0 sm:px-3.5 sm:py-2.5 rounded-full shadow-2xl border transition-all duration-300 cursor-pointer touch-manipulation ${
             isExpanded 
               ? 'bg-gray-900 text-amber-300 border-[#e3a638]' 
-              : 'bg-gradient-to-r from-[#1c1917] via-[#2a2419] to-[#0d0d0d] text-white border-[#e3a638]/70 opacity-90 hover:opacity-100 hover:scale-105'
+              : 'bg-gradient-to-r from-[#1c1917] via-[#2a2419] to-[#0d0d0d] text-white border-[#e3a638]/70 opacity-95 hover:opacity-100 hover:scale-105'
           }`}
           title="Bấm để xem/ẩn Kênh Hỗ Trợ Golden Palace"
         >
-          <div className="w-6 h-6 rounded-full bg-amber-400/20 border border-[#e3a638] flex items-center justify-center">
-            <img src="/logo-icon.png" alt="Golden Palace" className="w-4 h-4 object-contain" />
+          <div className="w-7 h-7 sm:w-6 sm:h-6 rounded-full bg-amber-400/20 border border-[#e3a638] flex items-center justify-center shrink-0">
+            {isExpanded ? (
+              <span className="material-symbols-outlined text-base text-[#e3a638] sm:hidden">close</span>
+            ) : null}
+            <img src="/logo-icon.png" alt="Golden Palace" className={`w-4 h-4 object-contain ${isExpanded ? 'hidden sm:block' : 'block'}`} />
           </div>
           
-          <span className="text-xs font-bold uppercase tracking-wider text-amber-200 whitespace-nowrap">
+          <span className="hidden sm:inline text-xs font-bold uppercase tracking-wider text-amber-200 whitespace-nowrap">
             {isExpanded ? 'Đóng Menu' : 'Hỗ Trợ 24/7'}
           </span>
 
-          <span className="material-symbols-outlined text-base text-[#e3a638] transition-transform duration-300">
+          <span className="hidden sm:inline material-symbols-outlined text-base text-[#e3a638] transition-transform duration-300">
             {isExpanded ? 'expand_more' : 'unfold_more'}
           </span>
 
           {!isExpanded && (
-            <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-red-500 border-2 border-white animate-pulse"></span>
+            <span className="absolute -top-0.5 -right-0.5 sm:-top-1 sm:-right-1 w-3 h-3 rounded-full bg-red-500 border-2 border-white animate-pulse"></span>
           )}
         </button>
 

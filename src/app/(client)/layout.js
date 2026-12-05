@@ -23,7 +23,7 @@ export default function ClientLayout({ children }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex flex-col">
+    <div className="min-h-dvh bg-[#0a0a0a] flex flex-col overflow-x-clip">
       <Navbar />
       <main className="flex-grow pt-20">
         <EstimateProvider>

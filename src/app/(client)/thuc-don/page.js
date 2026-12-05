@@ -33,7 +33,7 @@ function MenuContent() {
 
   const [setMenuIndex, setSetMenuIndex] = useState(0);
   const [activeAlacarteSec, setActiveAlacarteSec] = useState('ALL');
-  const [touchStartX, setTouchStartX] = useState(null);
+  const [touchStart, setTouchStart] = useState(null);
   const [isFlipping, setIsFlipping] = useState(false);
 
   useEffect(() => {
@@ -151,13 +151,20 @@ function MenuContent() {
     }
   };
 
-  const handleTouchStart = (e) => setTouchStartX(e.touches[0].clientX);
+  const handleTouchStart = (e) => {
+    const t = e.touches[0];
+    setTouchStart({ x: t.clientX, y: t.clientY });
+  };
   const handleTouchEnd = (e) => {
-    if (touchStartX === null) return;
-    const diff = touchStartX - e.changedTouches[0].clientX;
-    if (diff > 40) handleNextPage();
-    else if (diff < -40) handlePrevPage();
-    setTouchStartX(null);
+    if (!touchStart) return;
+    const t = e.changedTouches[0];
+    const dx = touchStart.x - t.clientX;
+    const dy = touchStart.y - t.clientY;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      if (dx > 0) handleNextPage();
+      else handlePrevPage();
+    }
+    setTouchStart(null);
   };
 
   useEffect(() => {
@@ -187,7 +194,7 @@ function MenuContent() {
   const activeSet = setMenus[setMenuIndex];
 
   return (
-    <div className="bg-[#fcf9f2] text-gray-900 font-montserrat min-h-screen flex flex-col pt-20 sm:pt-24 pb-28 w-full overflow-x-hidden">
+    <div className="bg-[#fcf9f2] text-gray-900 font-montserrat min-h-screen flex flex-col pt-6 sm:pt-12 pb-28 w-full overflow-x-hidden">
       {/* Banner Title */}
       <section className="max-w-7xl mx-auto px-3.5 sm:px-6 mb-6 sm:mb-8 text-center">
         <span className="text-[#a66a3a] uppercase tracking-[0.2em] sm:tracking-[0.25em] text-[10px] sm:text-xs font-bold inline-block">
@@ -250,7 +257,7 @@ function MenuContent() {
                   <button
                     onClick={handlePrevPage}
                     disabled={setMenuIndex === 0}
-                    className="flex items-center gap-1 text-[11px] sm:text-xs font-bold uppercase px-3 py-2 rounded-xl bg-amber-50 text-[#a66a3a] border border-[#e3a638]/40 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[#e3a638] hover:text-white transition-all cursor-pointer whitespace-nowrap shrink-0"
+                    className="min-h-[44px] flex items-center gap-1 text-xs font-bold uppercase px-3 py-2 rounded-xl bg-amber-50 text-[#a66a3a] border border-[#e3a638]/40 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-[#e3a638] hover:text-white transition-all cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <span className="material-symbols-outlined text-sm">arrow_back</span>
                     <span className="hidden xs:inline">Trang</span> trước
@@ -263,7 +270,7 @@ function MenuContent() {
                   <button
                     onClick={handleNextPage}
                     disabled={setMenuIndex === setMenus.length - 1}
-                    className="flex items-center gap-1 text-[11px] sm:text-xs font-bold uppercase px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white shadow-md disabled:opacity-30 disabled:cursor-not-allowed hover:opacity-90 transition-all cursor-pointer whitespace-nowrap shrink-0"
+                    className="min-h-[44px] flex items-center gap-1 text-xs font-bold uppercase px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white shadow-md disabled:opacity-30 disabled:cursor-not-allowed hover:opacity-90 transition-all cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <span>Trang tiếp</span>
                     <span className="material-symbols-outlined text-sm">arrow_forward</span>
@@ -343,7 +350,7 @@ function MenuContent() {
                         <button
                           onClick={handlePrevPage}
                           disabled={setMenuIndex === 0}
-                          className="flex items-center gap-1 text-[11px] sm:text-xs font-bold px-3 py-2 rounded-xl bg-gray-900 text-amber-300 border border-[#e3a638]/40 disabled:opacity-30 cursor-pointer whitespace-nowrap"
+                          className="min-h-[44px] flex items-center gap-1 text-xs font-bold px-3 py-2 rounded-xl bg-gray-900 text-amber-300 border border-[#e3a638]/40 disabled:opacity-30 cursor-pointer whitespace-nowrap"
                         >
                           <span className="material-symbols-outlined text-xs sm:text-sm">arrow_back_ios_new</span>
                           <span>Trang trước</span>
@@ -354,7 +361,7 @@ function MenuContent() {
                         <button
                           onClick={handleNextPage}
                           disabled={setMenuIndex === setMenus.length - 1}
-                          className="flex items-center gap-1 text-[11px] sm:text-xs font-bold px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#e3a638] via-amber-500 to-[#a66a3a] text-white shadow-md disabled:opacity-30 cursor-pointer whitespace-nowrap"
+                          className="min-h-[44px] flex items-center gap-1 text-xs font-bold px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#e3a638] via-amber-500 to-[#a66a3a] text-white shadow-md disabled:opacity-30 cursor-pointer whitespace-nowrap"
                         >
                           <span>Trang tiếp</span>
                           <span className="material-symbols-outlined text-xs sm:text-sm">arrow_forward_ios</span>
@@ -584,22 +591,22 @@ function MenuContent() {
                                     <div
                                       key={dIdx}
                                       onClick={() => toggleSelectDish(dish)}
-                                      className={`p-2 sm:p-2.5 rounded-xl border text-xs flex items-center justify-between cursor-pointer transition-all ${
+                                      className={`min-h-[44px] p-3 rounded-xl border text-[13px] sm:text-xs flex items-center justify-between cursor-pointer transition-all ${
                                         isChecked
                                           ? 'bg-amber-100/80 border-[#e3a638] font-semibold text-gray-900 shadow-xs'
                                           : 'bg-white border-gray-200/80 text-gray-700 hover:border-amber-300'
                                       }`}
                                     >
-                                      <div className="flex items-center gap-2 pr-2 leading-snug">
+                                      <div className="flex items-center gap-2.5 pr-2 leading-snug">
                                         <input
                                           type="checkbox"
                                           checked={isChecked}
                                           onChange={() => {}}
-                                          className="accent-[#e3a638] w-4 h-4 cursor-pointer shrink-0"
+                                          className="accent-[#e3a638] w-5 h-5 cursor-pointer shrink-0"
                                         />
                                         <span>{dish}</span>
                                       </div>
-                                      <span className={`text-[9px] sm:text-[10px] px-2 py-0.5 rounded-full shrink-0 whitespace-nowrap ${isChecked ? 'bg-[#e3a638] text-white font-bold' : 'bg-gray-100 text-gray-500'}`}>
+                                      <span className={`text-[10px] px-2.5 py-1 rounded-full shrink-0 whitespace-nowrap ${isChecked ? 'bg-[#e3a638] text-white font-bold' : 'bg-gray-100 text-gray-500'}`}>
                                         {isChecked ? 'Đã chọn' : '+ Chọn món'}
                                       </span>
                                     </div>
@@ -615,7 +622,7 @@ function MenuContent() {
               </div>
 
               {selectedDishes.length > 0 && (
-                <div className="fixed bottom-3 left-2.5 right-2.5 sm:left-1/2 sm:-translate-x-1/2 z-40 bg-[#1c1917] border-2 border-[#e3a638] text-white px-3.5 sm:px-6 py-2.5 sm:py-3.5 rounded-2xl shadow-2xl flex items-center justify-between gap-2.5 sm:gap-6 max-w-xl">
+                <div className="fixed bottom-4 left-3 right-16 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 z-40 bg-[#1c1917] border-2 border-[#e3a638] text-white px-3.5 sm:px-6 py-2.5 sm:py-3.5 rounded-2xl shadow-2xl flex items-center justify-between gap-2.5 sm:gap-6 max-w-xl">
                   <div className="flex-grow min-w-0">
                     <span className="text-[9px] sm:text-[10px] uppercase tracking-widest text-[#e3a638] font-bold block truncate">
                       Bản Nháp Thực Đơn
@@ -647,13 +654,30 @@ function MenuContent() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                <div className="lg:col-span-7 bg-white rounded-2xl border border-gray-200 p-6 shadow-xl">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
+                <div className="lg:col-span-7 bg-white rounded-2xl border border-gray-200 p-4 sm:p-6 shadow-xl">
                   <div className="flex items-center gap-2 mb-4 pb-3 border-b border-[#e3a638]/40">
                     <span className="material-symbols-outlined text-[#e3a638]">local_bar</span>
-                    <h3 className="text-xl font-playfair font-bold text-gray-900">Đồ Uống Bán Tại Nhà Hàng</h3>
+                    <h3 className="text-lg sm:text-xl font-playfair font-bold text-gray-900">Đồ Uống Bán Tại Nhà Hàng</h3>
                   </div>
-                  <div className="overflow-x-auto">
+
+                  {/* Mobile Stacked Cards */}
+                  <div className="sm:hidden space-y-2">
+                    {drinksList.map((row) => (
+                      <div key={row.stt} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#fcf9f2] border border-amber-200/70">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-6 h-6 rounded-full bg-gray-900 text-amber-300 text-[11px] font-bold flex items-center justify-center shrink-0">
+                            {row.stt}
+                          </span>
+                          <span className="text-[13px] font-semibold text-gray-900 leading-snug">{row.name}</span>
+                        </div>
+                        <span className="text-xs font-bold text-[#a66a3a] whitespace-nowrap shrink-0">{row.unitPrice}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table */}
+                  <div className="hidden sm:block overflow-x-auto">
                     <table className="w-full text-left text-xs font-medium">
                       <thead className="bg-gray-900 text-amber-200 uppercase text-[11px] tracking-wider">
                         <tr>
@@ -675,33 +699,47 @@ function MenuContent() {
                   </div>
                 </div>
 
-                <div className="lg:col-span-5 bg-gradient-to-b from-amber-950 via-gray-900 to-black text-white rounded-2xl border-2 border-[#e3a638]/60 p-6 shadow-2xl flex flex-col justify-between">
+                <div className="lg:col-span-5 bg-gradient-to-b from-amber-950 via-gray-900 to-black text-white rounded-2xl border-2 border-[#e3a638]/60 p-4 sm:p-6 shadow-2xl flex flex-col justify-between">
                   <div>
                     <div className="flex items-center gap-2 mb-4 pb-3 border-b border-[#e3a638]/40">
                       <span className="material-symbols-outlined text-[#e3a638]">warning</span>
-                      <h3 className="text-xl font-playfair font-bold text-[#e3a638]">Phí Mang Đồ Uống Vào Nhà Hàng</h3>
+                      <h3 className="text-lg sm:text-xl font-playfair font-bold text-[#e3a638]">Phí Mang Đồ Uống Vào Nhà Hàng</h3>
                     </div>
                     <p className="text-xs text-amber-200/80 font-light mb-4 leading-relaxed">
                       Quy định áp dụng đối với quý khách mang đồ uống từ bên ngoài vào sử dụng tại sảnh nhà hàng:
                     </p>
-                    <table className="w-full text-left text-xs font-medium">
-                      <thead className="bg-[#e3a638]/20 text-[#e3a638] uppercase text-[11px] tracking-wider">
-                        <tr>
-                          <th className="p-3 rounded-l-lg">Loại Đồ Uống</th>
-                          <th className="p-3 text-right rounded-r-lg">Mức Phí Quy Định</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-white/10">
-                        {bringFees.map((feeRow, fIdx) => (
-                          <tr key={fIdx} className="hover:bg-white/5 transition-colors">
-                            <td className="p-3 text-gray-200 font-medium">{feeRow.item}</td>
-                            <td className="p-3 text-right font-bold text-amber-300 whitespace-nowrap">{feeRow.fee}</td>
+
+                    {/* Mobile Stacked Cards */}
+                    <div className="sm:hidden space-y-2">
+                      {bringFees.map((feeRow, fIdx) => (
+                        <div key={fIdx} className="flex items-center justify-between gap-2 p-3 rounded-xl bg-white/10 border border-white/10">
+                          <span className="text-[13px] text-gray-100 font-medium leading-snug">{feeRow.item}</span>
+                          <span className="text-xs font-bold text-amber-300 whitespace-nowrap shrink-0">{feeRow.fee}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Desktop Table */}
+                    <div className="hidden sm:block">
+                      <table className="w-full text-left text-xs font-medium">
+                        <thead className="bg-[#e3a638]/20 text-[#e3a638] uppercase text-[11px] tracking-wider">
+                          <tr>
+                            <th className="p-3 rounded-l-lg">Loại Đồ Uống</th>
+                            <th className="p-3 text-right rounded-r-lg">Mức Phí Quy Định</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody className="divide-y divide-white/10">
+                          {bringFees.map((feeRow, fIdx) => (
+                            <tr key={fIdx} className="hover:bg-white/5 transition-colors">
+                              <td className="p-3 text-gray-200 font-medium">{feeRow.item}</td>
+                              <td className="p-3 text-right font-bold text-amber-300 whitespace-nowrap">{feeRow.fee}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
-                  <div className="mt-6 p-4 rounded-xl bg-white/10 border border-[#e3a638]/40 text-xs text-amber-100 leading-relaxed font-light">
+                  <div className="mt-5 sm:mt-6 p-4 rounded-xl bg-white/10 border border-[#e3a638]/40 text-xs text-amber-100 leading-relaxed font-light">
                     <em>Ghi chú: Phí đã bao gồm đá lạnh, ly, cốc, nậm sứ đựng rượu mạnh cao cấp, nhân viên phục vụ.</em>
                   </div>
                 </div>

@@ -23,14 +23,14 @@ export default function CostEstimateStep1() {
   };
 
   return (
-    <div className="bg-[#fcf9f2] text-gray-900 font-montserrat min-h-screen pt-24 pb-28">
+    <div className="bg-[#fcf9f2] text-gray-900 font-montserrat min-h-screen pt-6 sm:pt-12 pb-24 sm:pb-28 overflow-x-hidden">
       
       {/* Header Progress Indicator */}
-      <div className="max-w-5xl mx-auto px-6 mb-8 text-center">
-        <div className="inline-flex items-center gap-2 bg-amber-100/90 border border-amber-300 text-[#a66a3a] px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mb-3 shadow-xs">
+      <div className="max-w-5xl mx-auto px-3.5 sm:px-6 mb-6 sm:mb-8 text-center">
+        <div className="inline-flex items-center gap-2 bg-amber-100/90 border border-amber-300 text-[#a66a3a] px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider mb-3 shadow-xs">
           <span>Bước 1 / 4: Thông Tin Đặt Tiệc Cưới & Quy Mô</span>
         </div>
-        <h1 className="text-3xl sm:text-5xl font-playfair font-bold text-gray-900 leading-tight">
+        <h1 className="text-2xl sm:text-5xl font-playfair font-bold text-gray-900 leading-tight">
           Dự Toán Chi Phí Tiệc Cưới Trọn Gói
         </h1>
         <p className="text-gray-600 font-light text-xs sm:text-sm mt-2 max-w-2xl mx-auto">
@@ -38,14 +38,14 @@ export default function CostEstimateStep1() {
         </p>
       </div>
 
-      <main className="max-w-5xl mx-auto px-6 space-y-12">
+      <main className="max-w-5xl mx-auto px-3.5 sm:px-6 space-y-8 sm:space-y-12">
         
         {/* FORM THÔNG TIN CƠ BẢN */}
-        <div className="bg-white border border-[#e3a638]/40 rounded-3xl shadow-2xl p-6 sm:p-10 space-y-8">
+        <div className="bg-white border border-[#e3a638]/40 rounded-3xl shadow-2xl p-4 sm:p-10 space-y-6 sm:space-y-8">
           
           <div className="border-b border-gray-100 pb-4">
             <span className="text-xs text-[#a66a3a] uppercase tracking-widest font-bold block mb-1">Thông tin ban đầu</span>
-            <h2 className="text-2xl font-playfair font-bold text-gray-900">Thông Tin Khách Hàng & Quy Mô Tiệc</h2>
+            <h2 className="text-xl sm:text-2xl font-playfair font-bold text-gray-900">Thông Tin Khách Hàng & Quy Mô Tiệc</h2>
           </div>
 
           {/* 1. HỌ TÊN CÔ DÂU CHÚ RỂ & SĐT */}
@@ -59,7 +59,7 @@ export default function CostEstimateStep1() {
                 value={groomName}
                 onChange={(e) => setGroomName(e.target.value)}
                 placeholder="VD: Văn Chinh"
-                className="w-full bg-[#fcf9f2] border border-gray-300 rounded-xl p-3 text-xs font-semibold focus:border-[#e3a638] focus:outline-none"
+                className="w-full min-h-[44px] bg-[#fcf9f2] border border-gray-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm font-semibold focus:border-[#e3a638] focus:outline-none"
               />
             </div>
 
@@ -72,7 +72,7 @@ export default function CostEstimateStep1() {
                 value={brideName}
                 onChange={(e) => setBrideName(e.target.value)}
                 placeholder="VD: Thu Hà"
-                className="w-full bg-[#fcf9f2] border border-gray-300 rounded-xl p-3 text-xs font-semibold focus:border-[#e3a638] focus:outline-none"
+                className="w-full min-h-[44px] bg-[#fcf9f2] border border-gray-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm font-semibold focus:border-[#e3a638] focus:outline-none"
               />
             </div>
 
@@ -86,7 +86,7 @@ export default function CostEstimateStep1() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="VD: 0945857996"
-                className="w-full bg-[#fcf9f2] border border-gray-300 rounded-xl p-3 text-xs font-semibold focus:border-[#e3a638] focus:outline-none"
+                className="w-full min-h-[44px] bg-[#fcf9f2] border border-gray-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm font-semibold focus:border-[#e3a638] focus:outline-none"
               />
             </div>
           </div>
@@ -101,7 +101,7 @@ export default function CostEstimateStep1() {
                 type="date" 
                 value={date}
                 onChange={(e) => updateEstimate({ date: e.target.value })}
-                className="w-full bg-white border border-gray-300 rounded-xl p-3 text-xs font-semibold focus:border-[#e3a638] outline-none" 
+                className="w-full min-h-[44px] bg-white border border-gray-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm font-semibold focus:border-[#e3a638] outline-none" 
               />
             </div>
 
@@ -115,7 +115,7 @@ export default function CostEstimateStep1() {
                     key={s}
                     type="button"
                     onClick={() => updateEstimate({ session: s })}
-                    className={`py-2 text-center rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`min-h-[40px] py-2 text-center rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       session === s 
                         ? 'bg-white shadow-md text-[#a66a3a]' 
                         : 'text-gray-600 hover:text-gray-900'
@@ -129,30 +129,60 @@ export default function CostEstimateStep1() {
           </div>
 
           {/* 3. QUY MÔ TIỆC & SỐ LƯỢNG KHÁCH / MÂM */}
-          <div className="bg-[#fcf9f2] p-6 rounded-2xl border border-gray-200/80 space-y-4">
-            <div className="flex justify-between items-end">
+          <div className="bg-[#fcf9f2] p-4 sm:p-6 rounded-2xl border border-gray-200/80 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-3">
               <div>
                 <label className="block text-xs uppercase font-bold tracking-wider text-gray-800">Quy Mô Tiệc Cưới Dự Kiến *</label>
-                <span className="text-[11px] text-gray-500 font-light">Kéo thanh trượt để chọn số lượng khách tham dự</span>
+                <span className="text-[11px] text-gray-500 font-light">Bấm nút +/-, nhập trực tiếp hoặc kéo thanh trượt</span>
               </div>
-              <div className="text-right">
-                <span className="text-3xl font-playfair font-bold text-[#a66a3a]">{guestCount}</span>
-                <span className="text-xs font-semibold text-gray-600"> khách</span>
+              <div className="flex items-center justify-between sm:justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => updateEstimate({ guestCount: Math.max(20, guestCount - 10) })}
+                  className="w-11 h-11 rounded-xl border border-amber-300 bg-white text-[#a66a3a] font-bold text-sm hover:bg-amber-50 active:bg-amber-100 cursor-pointer flex items-center justify-center shrink-0"
+                  aria-label="Giảm 10 khách"
+                >
+                  −10
+                </button>
+                <div className="flex items-center gap-1.5 bg-white border border-amber-300 rounded-xl px-2.5 min-h-[44px]">
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="20"
+                    max="800"
+                    step="10"
+                    value={guestCount}
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      if (!isNaN(v)) updateEstimate({ guestCount: Math.min(800, Math.max(20, v)) });
+                    }}
+                    className="w-16 text-center text-base sm:text-lg font-playfair font-bold text-[#a66a3a] focus:outline-none bg-transparent"
+                  />
+                  <span className="text-xs font-semibold text-gray-600">khách</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => updateEstimate({ guestCount: Math.min(800, guestCount + 10) })}
+                  className="w-11 h-11 rounded-xl border border-amber-300 bg-white text-[#a66a3a] font-bold text-sm hover:bg-amber-50 active:bg-amber-100 cursor-pointer flex items-center justify-center shrink-0"
+                  aria-label="Tăng 10 khách"
+                >
+                  +10
+                </button>
               </div>
             </div>
 
             <div>
               <input 
                 type="range" 
-                min="50" max="800" step="10" 
+                min="20" max="800" step="10" 
                 value={guestCount}
                 onChange={(e) => updateEstimate({ guestCount: Number(e.target.value) })}
                 className="w-full accent-[#e3a638] h-2 bg-gray-200 rounded-lg cursor-pointer"
               />
-              <div className="flex justify-between text-gray-500 text-[11px] font-medium mt-1">
-                <span>50 khách (Quầy Bar / Tiệc nhỏ)</span>
-                <span>100-300 (Tầng 4)</span>
-                <span>300-750 (Tầng 2 & 3 Hoàng gia)</span>
+              <div className="flex justify-between text-gray-500 text-[10px] sm:text-[11px] font-medium mt-1.5 gap-2">
+                <span>50 khách</span>
+                <span>100–300</span>
+                <span>300–750</span>
               </div>
             </div>
 
@@ -164,10 +194,10 @@ export default function CostEstimateStep1() {
 
           {/* CHUYỂN BƯỚC 2 */}
           <div className="pt-2 flex justify-center">
-            <Link href="/du-toan-chi-phi/venues" onClick={handleNextStep}>
+            <Link href="/du-toan-chi-phi/venues" onClick={handleNextStep} className="w-full sm:w-auto">
               <button 
                 type="button" 
-                className="bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-bold text-xs uppercase tracking-wider py-4 px-10 rounded-full shadow-xl hover:scale-105 transition-transform flex items-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto min-h-[48px] bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-bold text-xs uppercase tracking-wider py-3.5 px-8 rounded-full shadow-xl hover:scale-105 transition-transform flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>Xem & So Sánh Hội Trường Phù Hợp</span>
                 <span className="material-symbols-outlined text-sm">arrow_forward</span>
@@ -178,7 +208,7 @@ export default function CostEstimateStep1() {
         </div>
 
         {/* GIỚI THIỆU QUY TRÌNH LÀM VIỆC & DỊCH VỤ CƯỚI GOLDEN PALACE */}
-        <div className="bg-white rounded-3xl border border-[#e3a638]/30 shadow-xl p-8 sm:p-10 space-y-10">
+        <div className="bg-white rounded-3xl border border-[#e3a638]/30 shadow-xl p-5 sm:p-10 space-y-8 sm:space-y-10">
           
           <div className="text-center max-w-2xl mx-auto">
             <span className="text-[#a66a3a] uppercase tracking-[0.2em] text-xs font-bold block mb-1">Quy trình chuẩn 5 sao</span>

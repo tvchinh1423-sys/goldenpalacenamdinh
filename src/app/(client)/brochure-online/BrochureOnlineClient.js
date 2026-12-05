@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 
 const fmt = (n) => new Intl.NumberFormat('vi-VN').format(Number(n) || 0);
@@ -45,7 +45,8 @@ export default function BrochureOnlineClient({
   const [viewMode, setViewMode] = useState('SLIDE'); // 'SLIDE' | 'SCROLL'
   const [slideIndex, setSlideIndex] = useState(0);
   const [priceFilter, setPriceFilter] = useState('ALL'); // ALL | UNDER_400 | 400_550 | OVER_550
-  const [touchStartX, setTouchStartX] = useState(null);
+  const [touchStart, setTouchStart] = useState(null);
+  const slideStageRef = useRef(null);
 
   const filteredMenus = useMemo(() => {
     if (priceFilter === 'UNDER_400') return setMenus.filter((m) => m.pricePerGuest < 400000);
@@ -93,6 +94,12 @@ export default function BrochureOnlineClient({
   }, [slides.length, slideIndex]);
 
   useEffect(() => {
+    if (viewMode === 'SLIDE' && slideStageRef.current) {
+      slideStageRef.current.scrollTop = 0;
+    }
+  }, [slideIndex, viewMode]);
+
+  useEffect(() => {
     if (viewMode !== 'SLIDE') return;
     const onKeyDown = (e) => {
       if (e.key === 'ArrowRight') setSlideIndex((i) => Math.min(slides.length - 1, i + 1));
@@ -102,27 +109,34 @@ export default function BrochureOnlineClient({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [viewMode, slides.length]);
 
-  const handleTouchStart = (e) => setTouchStartX(e.touches[0].clientX);
+  const handleTouchStart = (e) => {
+    const t = e.touches[0];
+    setTouchStart({ x: t.clientX, y: t.clientY });
+  };
   const handleTouchEnd = (e) => {
-    if (touchStartX === null || viewMode !== 'SLIDE') return;
-    const diff = touchStartX - e.changedTouches[0].clientX;
-    if (diff > 45) setSlideIndex((i) => Math.min(slides.length - 1, i + 1));
-    if (diff < -45) setSlideIndex((i) => Math.max(0, i - 1));
-    setTouchStartX(null);
+    if (!touchStart || viewMode !== 'SLIDE') return;
+    const t = e.changedTouches[0];
+    const dx = touchStart.x - t.clientX;
+    const dy = touchStart.y - t.clientY;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      if (dx > 0) setSlideIndex((i) => Math.min(slides.length - 1, i + 1));
+      else setSlideIndex((i) => Math.max(0, i - 1));
+    }
+    setTouchStart(null);
   };
 
   const renderQuickActionButtons = () => (
-    <div className="flex flex-wrap items-center gap-2.5 pt-2">
+    <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 pt-1 sm:pt-2 w-full sm:w-auto">
       <Link
         href="/du-toan-chi-phi"
-        className="px-4 py-2.5 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-md hover:opacity-90 transition-opacity flex items-center gap-1.5"
+        className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-md hover:opacity-90 transition-opacity flex items-center justify-center gap-1.5 whitespace-nowrap"
       >
         <span className="material-symbols-outlined text-sm">calculate</span>
         <span>Tính Dự Toán Ngay</span>
       </Link>
       <Link
         href="/ca-nhan-hoa"
-        className="px-4 py-2.5 bg-[#1c1917] text-[#e3a638] border border-[#e3a638]/50 text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-black transition-colors flex items-center gap-1.5"
+        className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 bg-[#1c1917] text-[#e3a638] border border-[#e3a638]/50 text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-black transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
       >
         <span className="material-symbols-outlined text-sm">auto_awesome</span>
         <span>Cá Nhân Hóa Miễn Phí</span>
@@ -135,41 +149,41 @@ export default function BrochureOnlineClient({
 
     if (slide.id === 'cover') {
       return (
-        <div className="relative rounded-3xl overflow-hidden bg-[#1c1917] text-white border-2 border-[#e3a638]/60 shadow-2xl min-h-[520px] flex flex-col justify-between p-6 sm:p-12">
+        <div className="relative rounded-2xl sm:rounded-3xl overflow-hidden bg-[#1c1917] text-white border-2 border-[#e3a638]/60 shadow-2xl min-h-[380px] sm:min-h-[520px] flex flex-col justify-between p-5 sm:p-12">
           <div
             className="absolute inset-0 bg-cover bg-center opacity-35"
             style={{ backgroundImage: `url('${venues[0]?.images?.[0] || '/images/hd-venues/tang-2-hd-15.jpg'}')` }}
           />
           <div className="absolute inset-0 bg-gradient-to-br from-black/85 via-[#1c1917]/75 to-amber-950/75" />
 
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-4 border-b border-amber-400/30 pb-4">
-            <div className="flex items-center gap-3">
-              <img src="/logo-icon.png" alt="Golden Palace" className="h-10 w-auto" />
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-amber-400/30 pb-3.5 sm:pb-4">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <img src="/logo-icon.png" alt="Golden Palace" className="h-9 sm:h-10 w-auto shrink-0" />
               <div>
-                <div className="text-xs uppercase tracking-[0.25em] text-[#e3a638] font-bold">E-Brochure 2026</div>
+                <div className="text-[11px] sm:text-xs uppercase tracking-[0.2em] text-[#e3a638] font-bold">E-Brochure 2026</div>
                 <div className="text-sm font-playfair font-bold">Golden Palace Nam Định</div>
               </div>
             </div>
-            <span className="px-3.5 py-1.5 rounded-full bg-[#e3a638]/20 border border-[#e3a638] text-amber-200 text-xs font-semibold">
+            <span className="px-3 py-1 rounded-full bg-[#e3a638]/20 border border-[#e3a638] text-amber-200 text-[11px] sm:text-xs font-semibold">
               Dữ liệu cập nhật trực tiếp
             </span>
           </div>
 
-          <div className="relative z-10 my-auto py-8 max-w-3xl space-y-5">
-            <span className="inline-block text-xs uppercase tracking-[0.3em] text-[#e3a638] font-bold">
+          <div className="relative z-10 my-auto py-5 sm:py-8 max-w-3xl space-y-4 sm:space-y-5">
+            <span className="inline-block text-[11px] sm:text-xs uppercase tracking-[0.22em] sm:tracking-[0.3em] text-[#e3a638] font-bold">
               Chương Trình Quà Tặng Tiệc Cưới 2026
             </span>
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-playfair font-bold leading-tight">
+            <h1 className="text-2xl sm:text-5xl lg:text-6xl font-playfair font-bold leading-tight">
               Cẩm Nang Đặt Tiệc Cưới Dành Cho Dâu Rể
             </h1>
             <p className="text-sm sm:text-base text-gray-200 font-light leading-relaxed">
               Khám phá trọn bộ 5 không gian sảnh tiệc hoàng gia, gói ưu đãi trang trí cố định giảm tới 85%, bộ {setMenus.length} Set Menu tiệc cưới và dịch vụ cá nhân hóa sân khấu LED độc quyền tại 98 Đông A, KĐT Hòa Vượng, TP Nam Định.
             </p>
-            <div className="flex flex-wrap gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 sm:gap-3 pt-1">
               {viewMode === 'SLIDE' && (
                 <button
                   onClick={() => setSlideIndex(1)}
-                  className="px-6 py-3 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-xl hover:opacity-90 cursor-pointer flex items-center gap-2"
+                  className="w-full sm:w-auto min-h-[44px] px-6 py-3 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-xl hover:opacity-90 cursor-pointer flex items-center justify-center gap-2"
                 >
                   <span>Bắt đầu lật trang</span>
                   <span className="material-symbols-outlined text-base">arrow_forward</span>
@@ -177,22 +191,22 @@ export default function BrochureOnlineClient({
               )}
               <Link
                 href="/du-toan-chi-phi"
-                className="px-5 py-3 bg-white/10 backdrop-blur-md border border-white/30 text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-white/20"
+                className="w-full sm:w-auto min-h-[44px] px-5 py-3 bg-white/10 backdrop-blur-md border border-white/30 text-white text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-white/20 flex items-center justify-center"
               >
                 Tính Dự Toán 3 Phút
               </Link>
               <Link
                 href="/ca-nhan-hoa"
-                className="px-5 py-3 bg-white/10 backdrop-blur-md border border-amber-400/50 text-amber-200 text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-white/20"
+                className="w-full sm:w-auto min-h-[44px] px-5 py-3 bg-white/10 backdrop-blur-md border border-amber-400/50 text-amber-200 text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-white/20 flex items-center justify-center"
               >
                 Cá Nhân Hóa LED & Nhạc
               </Link>
             </div>
           </div>
 
-          <div className="relative z-10 flex flex-wrap justify-between items-center gap-3 text-xs text-amber-200/90 border-t border-amber-400/30 pt-4">
-            <span>Áp dụng: 01/09/2026 – 31/12/2026 • Báo giá chưa bao gồm VAT</span>
-            <span className="font-bold">Hotline: 0228 659 5959 • goldenpalacenamdinh.com</span>
+          <div className="relative z-10 flex flex-wrap justify-between items-center gap-2 text-[11px] sm:text-xs text-amber-200/90 border-t border-amber-400/30 pt-3.5">
+            <span>Áp dụng: 01/09/2026 – 31/12/2026 • Giá chưa gồm VAT</span>
+            <span className="font-bold">Hotline: 0228 659 5959</span>
           </div>
         </div>
       );
@@ -200,18 +214,44 @@ export default function BrochureOnlineClient({
 
     if (slide.id === 'matrix') {
       return (
-        <div className="bg-white rounded-3xl border border-[#e3a638]/40 shadow-xl p-5 sm:p-8 space-y-6">
+        <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#e3a638]/40 shadow-xl p-4 sm:p-8 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-gray-100 pb-4">
             <div>
-              <span className="text-xs uppercase tracking-widest text-[#a66a3a] font-bold">Tổng quan hệ thống sảnh</span>
-              <h2 className="text-2xl sm:text-3xl font-playfair font-bold text-gray-900">
+              <span className="text-[11px] sm:text-xs uppercase tracking-widest text-[#a66a3a] font-bold">Tổng quan hệ thống sảnh</span>
+              <h2 className="text-xl sm:text-3xl font-playfair font-bold text-gray-900">
                 Bảng Tiêu Chuẩn Chọn Phòng ({venues.length} Không Gian)
               </h2>
             </div>
             {renderQuickActionButtons()}
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Vertical Cards (no horizontal scroll or zoom required) */}
+          <div className="md:hidden space-y-3">
+            {venues.map((v) => (
+              <div key={v.id} className="rounded-2xl bg-[#fcf9f2] border border-amber-200/80 p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-[#a66a3a] text-[10px] font-bold uppercase">
+                      {v.floorTag} • {v.minGuests} – {v.maxGuests} khách
+                    </span>
+                    <Link href={`/khong-gian/${v.slug}`} className="block font-playfair font-bold text-base text-gray-900 mt-1 hover:text-[#a66a3a]">
+                      {v.name} →
+                    </Link>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-lg bg-[#1c1917] text-[#e3a638] text-xs font-bold whitespace-nowrap shrink-0">
+                    {v.fixedPackagePromoPrice > 0 ? `${fmt(v.fixedPackagePromoPrice)}đ` : 'Tiêu chuẩn'}
+                  </span>
+                </div>
+                <div className="text-xs text-gray-700 leading-relaxed space-y-1 border-t border-amber-200/60 pt-2">
+                  <p><strong className="text-gray-900">Thiết bị & LED:</strong> {v.servicesSummary || v.ledHighlight}</p>
+                  <p><strong className="text-gray-900">Decor:</strong> {v.decorPolicy}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Comparison Table */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs min-w-[700px] border-collapse">
               <thead className="bg-[#1c1917] text-[#e3a638] uppercase">
                 <tr>
@@ -253,8 +293,8 @@ export default function BrochureOnlineClient({
       const v = slide.venue;
       const gallery = (v.images || []).slice(0, 4);
       return (
-        <div className="bg-white rounded-3xl border border-[#e3a638]/40 shadow-xl p-5 sm:p-8 space-y-6">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-gray-100 pb-4">
+        <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#e3a638]/40 shadow-xl p-4 sm:p-8 space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 border-b border-gray-100 pb-4">
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <span className="px-3 py-0.5 bg-amber-100 text-[#a66a3a] rounded-full text-[11px] font-bold uppercase">
@@ -266,13 +306,13 @@ export default function BrochureOnlineClient({
                   </span>
                 )}
               </div>
-              <h2 className="text-2xl sm:text-3xl font-playfair font-bold text-gray-900">{v.name}</h2>
-              <p className="text-xs text-gray-500 mt-1">{v.description}</p>
+              <h2 className="text-xl sm:text-3xl font-playfair font-bold text-gray-900">{v.name}</h2>
+              <p className="text-xs sm:text-sm text-gray-600 mt-1 leading-relaxed">{v.description}</p>
             </div>
             {renderQuickActionButtons()}
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Ảnh thực tế */}
             <div className="lg:col-span-5 grid grid-cols-2 gap-2.5">
               {gallery.map((img, i) => (
@@ -288,7 +328,7 @@ export default function BrochureOnlineClient({
             </div>
 
             {/* Bảng Gói cố định */}
-            <div className="lg:col-span-7 bg-[#fcf9f2] rounded-2xl border border-amber-200/80 p-4 sm:p-5 space-y-4">
+            <div className="lg:col-span-7 bg-[#fcf9f2] rounded-2xl border border-amber-200/80 p-4 sm:p-5 space-y-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-3">
                 <div>
                   <span className="text-[10px] uppercase tracking-widest font-bold text-[#a66a3a]">
@@ -298,9 +338,9 @@ export default function BrochureOnlineClient({
                     {v.fixedPackageName}
                   </h3>
                 </div>
-                <div className="text-right">
+                <div className="text-left sm:text-right">
                   {v.fixedPackageListedTotal > v.fixedPackagePromoPrice && (
-                    <div className="text-[11px] text-gray-400 line-through">
+                    <div className="text-[11px] text-gray-500 line-through">
                       Niêm yết: {fmt(v.fixedPackageListedTotal)}đ
                     </div>
                   )}
@@ -310,7 +350,21 @@ export default function BrochureOnlineClient({
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Mobile 2-line Card List */}
+              <div className="sm:hidden divide-y divide-amber-200/70">
+                {(v.fixedPackageItems || []).map((it, idx) => (
+                  <div key={idx} className="py-2.5 space-y-1">
+                    <div className="text-[13px] font-semibold text-gray-900 leading-snug">{it.name}</div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-gray-600">{it.qty} {it.unit}</span>
+                      <span className="font-bold text-[#a66a3a]">{fmt(it.totalPrice)}đ</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden sm:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="text-[11px] uppercase text-[#a66a3a] border-b border-amber-200">
                     <tr>
@@ -417,13 +471,13 @@ export default function BrochureOnlineClient({
 
     if (slide.chunk) {
       return (
-        <div className="bg-white rounded-3xl border border-[#e3a638]/40 shadow-xl p-5 sm:p-8 space-y-6">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-gray-100 pb-4">
+        <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#e3a638]/40 shadow-xl p-4 sm:p-8 space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 border-b border-gray-100 pb-4">
             <div>
-              <span className="text-xs uppercase tracking-widest text-[#a66a3a] font-bold">
+              <span className="text-[11px] sm:text-xs uppercase tracking-widest text-[#a66a3a] font-bold">
                 Bộ {setMenus.length} Set Menu Tiệc Cưới (Mâm 10 Khách)
               </span>
-              <h2 className="text-2xl sm:text-3xl font-playfair font-bold text-gray-900">
+              <h2 className="text-xl sm:text-3xl font-playfair font-bold text-gray-900">
                 Thực Đơn Tiệc Cưới Chính Thức
               </h2>
             </div>
@@ -437,10 +491,10 @@ export default function BrochureOnlineClient({
                 <button
                   key={f.id}
                   onClick={() => setPriceFilter(f.id)}
-                  className={`px-3 py-1.5 rounded-full text-[11px] font-bold cursor-pointer ${
+                  className={`min-h-[36px] px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
                     priceFilter === f.id
                       ? 'bg-[#1c1917] text-[#e3a638]'
-                      : 'bg-stone-100 text-gray-600 hover:bg-amber-50'
+                      : 'bg-stone-100 text-gray-700 hover:bg-amber-50'
                   }`}
                 >
                   {f.label}
@@ -449,7 +503,7 @@ export default function BrochureOnlineClient({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
             {slide.chunk.map((menu) => (
               <div key={menu.id} className="rounded-2xl border-2 border-[#e3a638]/40 bg-[#fffdfa] overflow-hidden flex flex-col justify-between shadow-sm">
                 <div>
@@ -460,10 +514,10 @@ export default function BrochureOnlineClient({
                       Tương đương {fmt(menu.pricePerTable)}đ / mâm 10 khách
                     </div>
                   </div>
-                  <div className="p-4 space-y-1.5 text-xs">
+                  <div className="p-4 space-y-2 text-[13px] sm:text-xs">
                     {menu.dishes.map((d, idx) => (
-                      <div key={idx} className="flex justify-between gap-2 border-b border-amber-100/70 pb-1 last:border-0">
-                        <span className="text-gray-800 font-medium">
+                      <div key={idx} className="flex justify-between gap-2 border-b border-amber-100/70 pb-1.5 last:border-0">
+                        <span className="text-gray-800 font-medium leading-snug">
                           {idx + 1}. {typeof d === 'string' ? d : d.name}
                         </span>
                       </div>
@@ -474,7 +528,7 @@ export default function BrochureOnlineClient({
             ))}
           </div>
 
-          <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
+          <div className="pt-2 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span className="text-xs text-gray-500">
               Giá chưa bao gồm VAT (8% đồ ăn & phí sảnh; 10% đồ uống). Thực phẩm có thể điều chỉnh theo thời giá.
             </span>
@@ -486,41 +540,41 @@ export default function BrochureOnlineClient({
 
     if (slide.id === 'beverages') {
       return (
-        <div className="bg-white rounded-3xl border border-[#e3a638]/40 shadow-xl p-5 sm:p-8 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-gray-100 pb-4">
+        <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#e3a638]/40 shadow-xl p-4 sm:p-8 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3.5 border-b border-gray-100 pb-4">
             <div>
-              <span className="text-xs uppercase tracking-widest text-[#a66a3a] font-bold">Bảng giá đồ uống</span>
-              <h2 className="text-2xl sm:text-3xl font-playfair font-bold text-gray-900">
+              <span className="text-[11px] sm:text-xs uppercase tracking-widest text-[#a66a3a] font-bold">Bảng giá đồ uống</span>
+              <h2 className="text-xl sm:text-3xl font-playfair font-bold text-gray-900">
                 Đồ Uống Nhà Hàng & Phí Mang Vào
               </h2>
             </div>
             {renderQuickActionButtons()}
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-7 bg-[#fcf9f2] rounded-2xl p-5 border border-amber-200/70">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className="lg:col-span-7 bg-[#fcf9f2] rounded-2xl p-4 sm:p-5 border border-amber-200/70">
               <h3 className="font-playfair font-bold text-lg text-gray-900 mb-3">Đồ Uống Bán Tại Nhà Hàng</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[13px] sm:text-xs">
                 {drinks.map((d) => (
-                  <div key={d.id} className="flex justify-between items-center bg-white p-2.5 rounded-xl border border-gray-200/80">
-                    <span className="font-semibold text-gray-800">{d.name}</span>
-                    <span className="font-bold text-[#a66a3a] whitespace-nowrap">{d.priceLabel}</span>
+                  <div key={d.id} className="flex justify-between items-center gap-2 bg-white p-3 rounded-xl border border-gray-200/80">
+                    <span className="font-semibold text-gray-800 leading-snug">{d.name}</span>
+                    <span className="font-bold text-[#a66a3a] whitespace-nowrap shrink-0">{d.priceLabel}</span>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-[#1c1917] text-white rounded-2xl p-5 border border-[#e3a638]/50 space-y-4">
+            <div className="lg:col-span-5 bg-[#1c1917] text-white rounded-2xl p-4 sm:p-5 border border-[#e3a638]/50 space-y-4">
               <h3 className="font-playfair font-bold text-lg text-[#e3a638]">Phí Mang Đồ Uống Vào</h3>
-              <div className="space-y-2.5 text-xs">
+              <div className="space-y-2.5 text-[13px] sm:text-xs">
                 {corkageFees.map((f) => (
-                  <div key={f.id} className="flex justify-between items-center border-b border-white/10 pb-2">
-                    <span className="text-gray-200">{f.name}</span>
-                    <span className="font-bold text-amber-300">{f.priceLabel}</span>
+                  <div key={f.id} className="flex justify-between items-center gap-2 border-b border-white/10 pb-2">
+                    <span className="text-gray-200 leading-snug">{f.name}</span>
+                    <span className="font-bold text-amber-300 whitespace-nowrap shrink-0">{f.priceLabel}</span>
                   </div>
                 ))}
               </div>
-              <p className="text-[11px] text-amber-100/90 bg-white/10 p-3 rounded-xl leading-relaxed">
+              <p className="text-xs sm:text-[11px] text-amber-100/90 bg-white/10 p-3 rounded-xl leading-relaxed">
                 Phí đã bao gồm đá lạnh, ly cốc, nậm sứ và nhân viên phục vụ. Đồ uống tính theo thực tế sử dụng sau tiệc.
               </p>
             </div>
@@ -531,33 +585,33 @@ export default function BrochureOnlineClient({
 
     // Closing slide
     return (
-      <div className="bg-gradient-to-br from-[#1c1917] via-[#2a2419] to-black text-white rounded-3xl border-2 border-[#e3a638] shadow-2xl p-8 sm:p-14 text-center space-y-6">
-        <img src="/logo-icon.png" alt="Golden Palace" className="h-14 w-auto mx-auto" />
-        <span className="text-xs uppercase tracking-[0.3em] text-[#e3a638] font-bold block">
+      <div className="bg-gradient-to-br from-[#1c1917] via-[#2a2419] to-black text-white rounded-2xl sm:rounded-3xl border-2 border-[#e3a638] shadow-2xl p-6 sm:p-14 text-center space-y-5 sm:space-y-6">
+        <img src="/logo-icon.png" alt="Golden Palace" className="h-12 sm:h-14 w-auto mx-auto" />
+        <span className="text-[11px] sm:text-xs uppercase tracking-[0.25em] sm:tracking-[0.3em] text-[#e3a638] font-bold block">
           Thank You • Golden Palace Nam Định
         </span>
-        <h2 className="text-3xl sm:text-5xl font-playfair font-bold">
+        <h2 className="text-2xl sm:text-5xl font-playfair font-bold leading-tight">
           Sẵn Sàng Cho Ngày Trọng Đại Của Hai Bạn
         </h2>
         <p className="text-sm text-gray-300 max-w-2xl mx-auto font-light leading-relaxed">
           98 Đông A, KĐT Hòa Vượng, TP Nam Định • Mở cửa đón khách tham quan: 8h00 – 21h00 hàng ngày • Hotline / Zalo: <strong className="text-[#e3a638]">0228 659 5959</strong>
         </p>
-        <div className="flex flex-wrap justify-center gap-3 pt-2">
+        <div className="flex flex-col sm:flex-row flex-wrap justify-center gap-3 pt-2">
           <Link
             href="/du-toan-chi-phi"
-            className="px-7 py-3.5 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-lg hover:opacity-90"
+            className="w-full sm:w-auto min-h-[44px] px-7 py-3.5 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-lg hover:opacity-90 flex items-center justify-center"
           >
             Lập Dự Toán Chi Phí Ngay
           </Link>
           <Link
             href="/ca-nhan-hoa"
-            className="px-7 py-3.5 bg-white text-gray-900 text-xs font-bold uppercase tracking-wider rounded-xl shadow-lg hover:bg-amber-50"
+            className="w-full sm:w-auto min-h-[44px] px-7 py-3.5 bg-white text-gray-900 text-xs font-bold uppercase tracking-wider rounded-xl shadow-lg hover:bg-amber-50 flex items-center justify-center"
           >
             Thiết Kế LED & Chọn Nhạc
           </Link>
           <a
             href="tel:02286595959"
-            className="px-6 py-3.5 border border-[#e3a638] text-[#e3a638] text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-[#e3a638]/10"
+            className="w-full sm:w-auto min-h-[44px] px-6 py-3.5 border border-[#e3a638] text-[#e3a638] text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-[#e3a638]/10 flex items-center justify-center"
           >
             Gọi Hotline 0228 659 5959
           </a>
@@ -567,42 +621,48 @@ export default function BrochureOnlineClient({
   };
 
   return (
-    <div className="min-h-screen bg-[#fcf9f2] text-gray-900 font-montserrat pt-24 pb-28">
+    <div
+      className={`w-full max-w-full overflow-x-hidden bg-[#fcf9f2] text-gray-900 font-montserrat pt-4 sm:pt-8 ${
+        viewMode === 'SLIDE'
+          ? 'h-[calc(100dvh-80px)] sm:h-auto sm:min-h-[calc(100dvh-96px)] flex flex-col justify-between pb-2 sm:pb-12'
+          : 'min-h-screen pb-20 sm:pb-28'
+      }`}
+    >
       {/* Top Interactive Bar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 mb-5 space-y-3">
-        <div className="bg-white rounded-2xl border border-[#e3a638]/30 shadow-md p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-[#a66a3a]">auto_stories</span>
-            <div>
-              <h2 className="text-sm sm:text-base font-playfair font-bold text-gray-900">
+      <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 mb-2.5 sm:mb-4 space-y-2 shrink-0">
+        <div className="bg-white rounded-2xl border border-[#e3a638]/30 shadow-sm p-2.5 sm:p-4 flex items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="material-symbols-outlined text-[#a66a3a] shrink-0">auto_stories</span>
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-playfair font-bold text-gray-900 truncate">
                 E-Brochure Golden Palace 2026
               </h2>
-              <p className="text-[11px] text-gray-500">
+              <p className="text-[11px] text-gray-500 truncate">
                 {viewMode === 'SLIDE'
-                  ? `Trang ${slideIndex + 1} / ${slides.length} • Vuốt ngang hoặc dùng phím ◄ ► để lật`
+                  ? `Trang ${slideIndex + 1}/${slides.length} • Vuốt ngang để lật`
                   : `Chế độ xem cuộn dọc (${slides.length} phần)`}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setViewMode(viewMode === 'SLIDE' ? 'SCROLL' : 'SLIDE')}
-              className="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 text-[#a66a3a] text-xs font-bold hover:bg-amber-100 cursor-pointer flex items-center gap-1.5"
-            >
-              <span className="material-symbols-outlined text-sm">
-                {viewMode === 'SLIDE' ? 'view_agenda' : 'auto_stories'}
-              </span>
-              <span>{viewMode === 'SLIDE' ? 'Xem cuộn dọc' : 'Xem lật trang'}</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setViewMode(viewMode === 'SLIDE' ? 'SCROLL' : 'SLIDE')}
+            className="min-h-[38px] px-3 py-1.5 rounded-xl border border-amber-300 bg-amber-50 text-[#a66a3a] text-[11px] sm:text-xs font-bold hover:bg-amber-100 cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap touch-manipulation"
+          >
+            <span className="material-symbols-outlined text-sm">
+              {viewMode === 'SLIDE' ? 'view_agenda' : 'auto_stories'}
+            </span>
+            <span>{viewMode === 'SLIDE' ? 'Cuộn dọc' : 'Lật trang'}</span>
+          </button>
         </div>
 
         {/* Jump Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar touch-pan-x pb-0.5">
           {slides.map((s, idx) => (
             <button
               key={s.id}
+              type="button"
               onClick={() => {
                 if (viewMode === 'SLIDE') {
                   setSlideIndex(idx);
@@ -610,7 +670,7 @@ export default function BrochureOnlineClient({
                   document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
               }}
-              className={`px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all ${
+              className={`min-h-[34px] px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-all touch-manipulation ${
                 viewMode === 'SLIDE' && slideIndex === idx
                   ? 'bg-[#1c1917] text-[#e3a638] shadow-sm font-bold'
                   : 'bg-white text-gray-700 border border-gray-200 hover:border-amber-400'
@@ -623,46 +683,60 @@ export default function BrochureOnlineClient({
       </div>
 
       {/* Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6">
-        {viewMode === 'SLIDE' ? (
-          <div onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd} className="space-y-5">
+      {viewMode === 'SLIDE' ? (
+        <div
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+          className="max-w-7xl w-full mx-auto px-3 sm:px-6 flex-1 min-h-0 flex flex-col justify-between gap-2.5 sm:gap-5"
+        >
+          <div
+            ref={slideStageRef}
+            className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain sm:overflow-visible pr-0.5 sm:pr-0 rounded-2xl sm:rounded-3xl"
+          >
             {renderSlideBody(slides[slideIndex])}
+          </div>
 
-            {/* Bottom Flip Controls */}
-            <div className="bg-white rounded-2xl border border-[#e3a638]/30 shadow-md p-3 sm:p-4 flex items-center justify-between gap-3">
-              <button
-                onClick={() => setSlideIndex((i) => Math.max(0, i - 1))}
-                disabled={slideIndex === 0}
-                className="px-4 py-2.5 rounded-xl bg-stone-100 text-gray-800 font-bold text-xs disabled:opacity-30 hover:bg-amber-100 cursor-pointer flex items-center gap-1.5"
-              >
-                <span className="material-symbols-outlined text-sm">arrow_back</span>
-                <span>Trang trước</span>
-              </button>
+          {/* Bottom Flip Controls (pinned cleanly inside 100dvh on mobile) */}
+          <div className="shrink-0 z-20 bg-white rounded-2xl border border-[#e3a638]/30 shadow-md px-2.5 py-2 sm:p-4 flex items-center justify-between gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setSlideIndex((i) => Math.max(0, i - 1))}
+              disabled={slideIndex === 0}
+              className="min-h-[44px] px-3 sm:px-4 py-2 rounded-xl bg-stone-100 text-gray-800 font-bold text-xs disabled:opacity-30 hover:bg-amber-100 cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap touch-manipulation"
+            >
+              <span className="material-symbols-outlined text-sm">arrow_back</span>
+              <span>Trước</span>
+            </button>
 
-              <span className="text-xs font-bold text-[#a66a3a] font-playfair text-center">
-                {slides[slideIndex]?.title} ({slideIndex + 1}/{slides.length})
+            <div className="min-w-0 text-center px-1">
+              <span className="text-xs font-bold text-[#a66a3a] font-playfair block truncate">
+                {slides[slideIndex]?.title}
               </span>
-
-              <button
-                onClick={() => setSlideIndex((i) => Math.min(slides.length - 1, i + 1))}
-                disabled={slideIndex === slides.length - 1}
-                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-bold text-xs disabled:opacity-30 hover:opacity-90 cursor-pointer flex items-center gap-1.5"
-              >
-                <span>Trang tiếp</span>
-                <span className="material-symbols-outlined text-sm">arrow_forward</span>
-              </button>
+              <span className="text-[10px] text-gray-500 font-semibold">
+                {slideIndex + 1} / {slides.length}
+              </span>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setSlideIndex((i) => Math.min(slides.length - 1, i + 1))}
+              disabled={slideIndex === slides.length - 1}
+              className="min-h-[44px] px-3.5 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-bold text-xs disabled:opacity-30 hover:opacity-90 cursor-pointer flex items-center gap-1 shrink-0 whitespace-nowrap touch-manipulation"
+            >
+              <span>Tiếp</span>
+              <span className="material-symbols-outlined text-sm">arrow_forward</span>
+            </button>
           </div>
-        ) : (
-          <div className="space-y-10">
-            {slides.map((s) => (
-              <section key={s.id} id={s.id} className="scroll-mt-28">
-                {renderSlideBody(s)}
-              </section>
-            ))}
-          </div>
-        )}
-      </main>
+        </div>
+      ) : (
+        <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 space-y-6 sm:space-y-10">
+          {slides.map((s) => (
+            <section key={s.id} id={s.id} className="scroll-mt-28">
+              {renderSlideBody(s)}
+            </section>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

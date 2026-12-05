@@ -108,22 +108,22 @@ export default function Step3Services() {
   };
 
   return (
-    <div className="bg-[#fcf9f2] text-gray-900 font-montserrat min-h-screen pt-24 pb-40">
+    <div className="bg-[#fcf9f2] text-gray-900 font-montserrat min-h-screen pt-6 sm:pt-12 pb-28 sm:pb-40 overflow-x-hidden">
       
       {/* Context Bar */}
-      <div className="bg-white border-b border-gray-200 shadow-xs py-3 px-6 mb-8">
-        <div className="max-w-7xl mx-auto flex justify-between items-center">
-          <Link href="/du-toan-chi-phi/venues" className="flex items-center gap-1 text-[#a66a3a] hover:underline text-xs uppercase font-bold">
+      <div className="bg-white border-b border-gray-200 shadow-xs py-3 px-3.5 sm:px-6 mb-6 sm:mb-8">
+        <div className="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
+          <Link href="/du-toan-chi-phi/venues" className="flex items-center gap-1 text-[#a66a3a] hover:underline text-xs uppercase font-bold min-h-[36px]">
             <span className="material-symbols-outlined text-sm">arrow_back</span>
             <span>Đổi chọn sảnh</span>
           </Link>
-          <span className="text-xs uppercase tracking-wider font-bold text-[#a66a3a]">
+          <span className="text-[11px] sm:text-xs uppercase tracking-wider font-bold text-[#a66a3a]">
             Bước 3 / 5: Dịch Vụ Cơ Bản & Dịch Vụ Nâng Cao
           </span>
         </div>
       </div>
 
-      <main className="max-w-7xl mx-auto px-6 space-y-12">
+      <main className="max-w-7xl mx-auto px-3.5 sm:px-6 space-y-8 sm:space-y-12">
         <div className="text-center mb-8">
           <span className="text-[#a66a3a] uppercase tracking-[0.2em] text-xs font-bold block mb-1">Bước 3 / 5</span>
           <h2 className="text-3xl sm:text-4xl font-playfair font-bold text-gray-900">
@@ -212,9 +212,9 @@ export default function Step3Services() {
                           className="accent-[#e3a638] w-5 h-5 rounded-md mt-1 cursor-pointer shrink-0"
                         />
 
-                        <div className="flex-grow space-y-1">
-                          <div className="flex justify-between items-start gap-2">
-                            <h4 className="font-bold text-sm text-gray-900 font-playfair">{addon.name}</h4>
+                        <div className="flex-grow min-w-0 space-y-1">
+                          <div className="flex flex-wrap justify-between items-start gap-1.5">
+                            <h4 className="font-bold text-sm text-gray-900 font-playfair leading-snug">{addon.name}</h4>
                             <span className="text-xs font-bold text-[#a66a3a] whitespace-nowrap bg-amber-100/80 px-2.5 py-0.5 rounded-full">
                               {details.mainPrice}
                             </span>
@@ -240,18 +240,18 @@ export default function Step3Services() {
         )}
 
         {/* NAVIGATION BOTTOM BAR */}
-        <div className="flex justify-between items-center bg-white p-6 rounded-3xl border border-[#e3a638]/40 shadow-xl">
-          <Link href="/du-toan-chi-phi/venues">
-            <button type="button" className="text-xs font-bold text-gray-600 hover:text-gray-900 flex items-center gap-1">
+        <div className="flex flex-col-reverse sm:flex-row justify-between items-stretch sm:items-center gap-3 bg-white p-4 sm:p-6 rounded-3xl border border-[#e3a638]/40 shadow-xl">
+          <Link href="/du-toan-chi-phi/venues" className="w-full sm:w-auto">
+            <button type="button" className="w-full sm:w-auto min-h-[44px] text-xs font-bold text-gray-600 hover:text-gray-900 flex items-center justify-center sm:justify-start gap-1 cursor-pointer">
               <span className="material-symbols-outlined text-base">arrow_back</span>
               Quay lại chọn sảnh
             </button>
           </Link>
 
-          <Link href="/du-toan-chi-phi/menu">
+          <Link href="/du-toan-chi-phi/menu" className="w-full sm:w-auto">
             <button 
               type="button"
-              className="bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-bold text-xs uppercase tracking-wider py-4 px-10 rounded-full shadow-xl hover:scale-105 transition-transform flex items-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto min-h-[48px] bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-bold text-xs uppercase tracking-wider py-3.5 px-6 sm:px-10 rounded-full shadow-xl hover:scale-105 transition-transform flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Sang Bước 4: Xem Thực Đơn & Đồ Uống</span>
               <span className="material-symbols-outlined text-sm">arrow_forward</span>

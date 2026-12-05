@@ -97,20 +97,20 @@ export default function Step4Menu() {
   const activeSet = setMenus[setMenuIndex];
 
   return (
-    <div className="bg-[#fcf9f2] text-gray-900 font-montserrat min-h-screen pt-24 pb-40">
-      <div className="bg-white border-b border-gray-200 shadow-xs py-3 px-6 mb-8">
-        <div className="max-w-7xl mx-auto flex justify-between items-center">
-          <Link href="/du-toan-chi-phi/services" className="flex items-center gap-1 text-[#a66a3a] hover:underline text-xs uppercase font-bold">
+    <div className="bg-[#fcf9f2] text-gray-900 font-montserrat min-h-screen pt-6 sm:pt-12 pb-28 sm:pb-40 overflow-x-hidden">
+      <div className="bg-white border-b border-gray-200 shadow-xs py-3 px-3.5 sm:px-6 mb-6 sm:mb-8">
+        <div className="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
+          <Link href="/du-toan-chi-phi/services" className="flex items-center gap-1 text-[#a66a3a] hover:underline text-xs uppercase font-bold min-h-[36px]">
             <span className="material-symbols-outlined text-sm">arrow_back</span>
             <span>Quay lại chọn dịch vụ</span>
           </Link>
-          <span className="text-xs uppercase tracking-wider font-bold text-[#a66a3a]">
+          <span className="text-[11px] sm:text-xs uppercase tracking-wider font-bold text-[#a66a3a]">
             Bước 4 / 5: Ngân Sách Mâm Cỗ & Tham Khảo Thực Đơn
           </span>
         </div>
       </div>
 
-      <main className="max-w-7xl mx-auto px-6 space-y-12">
+      <main className="max-w-7xl mx-auto px-3.5 sm:px-6 space-y-8 sm:space-y-12">
         <div className="text-center mb-8">
           <span className="text-[#a66a3a] uppercase tracking-[0.2em] text-xs font-bold block mb-1">Bước 4 / 5</span>
           <h2 className="text-3xl sm:text-4xl font-playfair font-bold text-gray-900">
@@ -171,14 +171,15 @@ export default function Step4Menu() {
               <div className="relative">
                 <input
                   type="number"
+                  inputMode="numeric"
                   min={MIN_BUDGET_PER_TABLE}
                   step="100000"
                   value={currentBudget}
                   onChange={(e) => handleBudgetChange(e.target.value)}
                   onBlur={handleBudgetBlur}
-                  className="w-full bg-white/10 border border-white/20 rounded-2xl py-3.5 px-4 text-xl font-bold text-white focus:border-[#e3a638] focus:outline-none"
+                  className="w-full min-h-[48px] bg-white/10 border border-white/20 rounded-2xl py-3 pl-4 pr-28 text-base sm:text-xl font-bold text-white focus:border-[#e3a638] focus:outline-none"
                 />
-                <span className="absolute right-4 top-4 text-xs font-bold text-[#e3a638]">VNĐ / mâm</span>
+                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-[#e3a638] pointer-events-none">VNĐ / mâm</span>
               </div>
 
               {currentBudget < MIN_BUDGET_PER_TABLE && (
@@ -198,12 +199,12 @@ export default function Step4Menu() {
         </div>
 
         {/* 2. THAM KHẢO SET MENU & BẢNG GIÁ ĐỒ UỐNG TỪ DB */}
-        <div className="bg-white rounded-3xl border border-[#e3a638]/40 shadow-xl p-6 sm:p-10 space-y-8">
+        <div className="bg-white rounded-3xl border border-[#e3a638]/40 shadow-xl p-4 sm:p-10 space-y-6 sm:space-y-8">
           <div className="flex justify-center border-b border-gray-200 pb-4">
-            <div className="inline-flex p-1.5 bg-gray-100 rounded-2xl gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 w-full sm:w-auto p-1.5 bg-gray-100 rounded-2xl gap-1.5">
               <button
                 onClick={() => setActiveMenuTab('SETS')}
-                className={`px-6 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`min-h-[44px] px-5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   activeMenuTab === 'SETS'
                     ? 'bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white shadow-md'
                     : 'text-gray-600 hover:text-gray-900'
@@ -213,7 +214,7 @@ export default function Step4Menu() {
               </button>
               <button
                 onClick={() => setActiveMenuTab('DRINKS')}
-                className={`px-6 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                className={`min-h-[44px] px-5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   activeMenuTab === 'DRINKS'
                     ? 'bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white shadow-md'
                     : 'text-gray-600 hover:text-gray-900'
@@ -305,9 +306,21 @@ export default function Step4Menu() {
               {activeMenuTab === 'DRINKS' && (
                 <div className="space-y-8">
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    <div className="lg:col-span-7 bg-[#fcf9f2] p-6 rounded-2xl border border-gray-200">
+                    <div className="lg:col-span-7 bg-[#fcf9f2] p-4 sm:p-6 rounded-2xl border border-gray-200">
                       <h4 className="font-playfair font-bold text-lg text-gray-900 mb-3">Đồ Uống Bán Tại Nhà Hàng</h4>
-                      <div className="overflow-x-auto">
+
+                      {/* Mobile Stacked Cards */}
+                      <div className="sm:hidden space-y-2">
+                        {drinkPrices.map((d) => (
+                          <div key={d.stt} className="flex items-center justify-between gap-2 bg-white p-3 rounded-xl border border-gray-200/80 text-xs">
+                            <span className="font-bold text-gray-900">{d.stt}. {d.name}</span>
+                            <span className="font-bold text-[#a66a3a] whitespace-nowrap shrink-0">{d.unitPrice}</span>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Desktop Table */}
+                      <div className="hidden sm:block overflow-x-auto">
                         <table className="w-full text-xs text-left">
                           <thead className="bg-gray-900 text-amber-200">
                             <tr>
@@ -360,17 +373,17 @@ export default function Step4Menu() {
           )}
         </div>
 
-        <div className="flex justify-between items-center bg-white p-6 rounded-3xl border border-[#e3a638]/40 shadow-xl">
-          <Link href="/du-toan-chi-phi/services">
-            <button type="button" className="text-xs font-bold text-gray-600 hover:text-gray-900 flex items-center gap-1 cursor-pointer">
+        <div className="flex flex-col-reverse sm:flex-row justify-between items-stretch sm:items-center gap-3 bg-white p-4 sm:p-6 rounded-3xl border border-[#e3a638]/40 shadow-xl">
+          <Link href="/du-toan-chi-phi/services" className="w-full sm:w-auto">
+            <button type="button" className="w-full sm:w-auto min-h-[44px] text-xs font-bold text-gray-600 hover:text-gray-900 flex items-center justify-center sm:justify-start gap-1 cursor-pointer">
               <span className="material-symbols-outlined text-base">arrow_back</span>
               Quay lại chọn dịch vụ
             </button>
           </Link>
-          <Link href="/du-toan-chi-phi/estimate">
+          <Link href="/du-toan-chi-phi/estimate" className="w-full sm:w-auto">
             <button
               type="button"
-              className="bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-bold text-xs uppercase tracking-wider py-4 px-10 rounded-full shadow-xl hover:scale-105 transition-transform flex items-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto min-h-[48px] bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-bold text-xs uppercase tracking-wider py-3.5 px-6 sm:px-10 rounded-full shadow-xl hover:scale-105 transition-transform flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Sang Bước 5: Xem Bảng Báo Giá Chi Tiết</span>
               <span className="material-symbols-outlined text-sm">arrow_forward</span>

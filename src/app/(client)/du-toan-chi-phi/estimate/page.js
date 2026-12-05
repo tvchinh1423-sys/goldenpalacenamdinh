@@ -149,22 +149,22 @@ export default function Step5Estimate() {
   const formatCurrency = (val) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val);
 
   return (
-    <div className="bg-[#fcf9f2] text-gray-900 font-montserrat min-h-screen pt-24 pb-32">
+    <div className="bg-[#fcf9f2] text-gray-900 font-montserrat min-h-screen pt-6 sm:pt-12 pb-28 sm:pb-32 overflow-x-hidden">
       
       {/* Sub-header Context */}
-      <div className="bg-white border-b border-gray-200 shadow-xs py-3 px-6 mb-8">
-        <div className="max-w-7xl mx-auto flex justify-between items-center">
-          <Link href="/du-toan-chi-phi/menu" className="flex items-center gap-1 text-[#a66a3a] hover:underline text-xs uppercase font-bold">
+      <div className="bg-white border-b border-gray-200 shadow-xs py-3 px-3.5 sm:px-6 mb-6 sm:mb-8">
+        <div className="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
+          <Link href="/du-toan-chi-phi/menu" className="flex items-center gap-1 text-[#a66a3a] hover:underline text-xs uppercase font-bold min-h-[36px]">
             <span className="material-symbols-outlined text-sm">arrow_back</span>
             <span>Quay lại chọn thực đơn & đồ uống</span>
           </Link>
-          <span className="text-xs uppercase tracking-wider font-bold text-[#a66a3a]">
+          <span className="text-[11px] sm:text-xs uppercase tracking-wider font-bold text-[#a66a3a]">
             Bước 5 / 5: Báo Giá Chi Tiết
           </span>
         </div>
       </div>
 
-      <main className="max-w-7xl mx-auto px-6">
+      <main className="max-w-7xl mx-auto px-3.5 sm:px-6">
         <div className="text-center mb-10">
           <span className="text-[#a66a3a] uppercase tracking-[0.2em] text-xs font-bold block mb-1">
             Minh bạch & Chi tiết
@@ -242,7 +242,7 @@ export default function Step5Estimate() {
                 </div>
 
                 {/* 4. TỔNG CỘNG */}
-                <div className="flex justify-between items-center pt-4 text-base sm:text-lg font-bold text-gray-900 border-t-2 border-[#e3a638]">
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 pt-4 text-base sm:text-lg font-bold text-gray-900 border-t-2 border-[#e3a638]">
                   <span>Tổng Chi Phí Dự Toán Trọn Gói:</span>
                   <span className="text-2xl sm:text-3xl font-playfair font-bold text-[#a66a3a]">
                     {formatCurrency(pricingBreakdown?.grandTotal || 0)}
@@ -289,7 +289,7 @@ export default function Step5Estimate() {
                         required 
                         value={contactName} 
                         onChange={e => setContactName(e.target.value)} 
-                        className="w-full bg-[#fcf9f2] border border-gray-300 rounded-xl py-3 px-4 text-xs font-medium focus:border-[#e3a638] focus:outline-none" 
+                        className="w-full min-h-[44px] bg-[#fcf9f2] border border-gray-300 rounded-xl py-2.5 px-4 text-base sm:text-sm font-medium focus:border-[#e3a638] focus:outline-none" 
                         placeholder="Nhập họ tên của bạn" 
                       />
                     </div>
@@ -300,7 +300,7 @@ export default function Step5Estimate() {
                         required 
                         value={phone} 
                         onChange={e => setPhone(e.target.value)} 
-                        className="w-full bg-[#fcf9f2] border border-gray-300 rounded-xl py-3 px-4 text-xs font-medium focus:border-[#e3a638] focus:outline-none" 
+                        className="w-full min-h-[44px] bg-[#fcf9f2] border border-gray-300 rounded-xl py-2.5 px-4 text-base sm:text-sm font-medium focus:border-[#e3a638] focus:outline-none" 
                         placeholder="Nhập số điện thoại Zalo" 
                       />
                     </div>
@@ -310,7 +310,7 @@ export default function Step5Estimate() {
                         type="text" 
                         value={notes} 
                         onChange={e => setNotes(e.target.value)} 
-                        className="w-full bg-[#fcf9f2] border border-gray-300 rounded-xl py-3 px-4 text-xs font-medium focus:border-[#e3a638] focus:outline-none" 
+                        className="w-full min-h-[44px] bg-[#fcf9f2] border border-gray-300 rounded-xl py-2.5 px-4 text-base sm:text-sm font-medium focus:border-[#e3a638] focus:outline-none" 
                         placeholder="Yêu cầu riêng về trang trí, ngày xem..." 
                       />
                     </div>
