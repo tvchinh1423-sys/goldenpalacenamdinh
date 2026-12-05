@@ -47,7 +47,7 @@ function PublicInvitationContent({ params }) {
   const eventDetails = {
     title: `Tiệc Cưới ${groomName} & ${brideName} - Golden Palace Nam Định`,
     description: customNote,
-    location: `Golden Palace Nam Định - ${venueObj.shortName}, 98 Đông A, KĐT Hòa Vượng, TP. Nam Định`,
+    location: `Golden Palace Nam Định - ${venueObj.shortName}, 98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình`,
     startDate: eventDateStr.replace(/-/g, '') + 'T040000Z',
     endDate: eventDateStr.replace(/-/g, '') + 'T070000Z'
   };
@@ -193,7 +193,7 @@ function PublicInvitationContent({ params }) {
             <div className="text-[#a66a3a] font-bold text-xs mt-0.5 uppercase">
               GOLDEN PALACE NAM ĐỊNH
             </div>
-            <div className="text-stone-600 text-[11px] mt-1">98 Đông A, KĐT Hòa Vượng, TP. Nam Định</div>
+            <div className="text-stone-600 text-[11px] mt-1">98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình</div>
 
             <a
               href="https://www.google.com/maps/search/?api=1&query=98+Đông+A,+KĐT+Hòa+Vượng,+Nam+Định"

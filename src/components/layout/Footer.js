@@ -100,7 +100,7 @@ export default function Footer() {
           <ul className="space-y-3 text-xs sm:text-sm font-light">
             <li>
               <span className="block text-[#a66a3a] text-[11px] mb-0.5 uppercase tracking-widest font-medium">Địa chỉ</span>
-              98 Đông A, KĐT Hòa Vượng, TP Nam Định
+              98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình
             </li>
             <li>
               <span className="block text-[#a66a3a] text-[11px] mb-0.5 uppercase tracking-widest font-medium">Hotline</span>

@@ -75,7 +75,7 @@ export default async function Home() {
             </span>
           </h1>
           <p className="text-gray-100 mb-10 text-lg md:text-xl font-montserrat font-light max-w-2xl drop-shadow-md">
-            Tọa lạc tại 98 Đông A, KĐT Hòa Vượng, TP Nam Định, Golden Palace mang đến trải nghiệm không gian sang trọng, dịch vụ chuyên nghiệp và ẩm thực tinh hoa.
+            Tọa lạc tại 98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình, Golden Palace mang đến trải nghiệm không gian sang trọng, dịch vụ chuyên nghiệp và ẩm thực tinh hoa.
           </p>
           <div className="flex flex-col sm:flex-row gap-4">
             <Link href="/du-toan-chi-phi" className="px-8 py-4 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-semibold rounded-none hover:shadow-[0_0_20px_rgba(227,166,56,0.4)] transition-all uppercase tracking-wider font-montserrat text-sm">

@@ -11,7 +11,7 @@ export const metadata = {
   openGraph: {
     title: 'Hệ Thống 5 Không Gian Sảnh Tiệc & Sự Kiện | Golden Palace Nam Định',
     description:
-      'Trần cao 7m không cột chắn, màn hình LED P2.5 30m², giàn đèn bướm pha lê hoàng gia. Khám phá 5 không gian tiệc đẳng cấp tại 98 Đông A, Nam Định.',
+      'Trần cao 7m không cột chắn, màn hình LED P2.5 30m², giàn đèn bướm pha lê hoàng gia. Khám phá 5 không gian tiệc đẳng cấp tại 98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình.',
     images: ['/images/hd-venues/tang-2-hd-15.jpg'],
   },
 };

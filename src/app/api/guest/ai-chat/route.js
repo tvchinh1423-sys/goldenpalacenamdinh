@@ -92,7 +92,7 @@ Bạn là Trợ lý AI Tư vấn Tiệc cưới & Sự kiện của Nhà hàng G
 - Không báo giá cố định cho tổng tiệc cưới trong chatbox (hướng dẫn vào [Dự toán Chi phí](/du-toan-chi-phi)), NHƯNG khi khách hỏi Dịch vụ bổ sung, Đồ uống hoặc Phí mang vào thì BẮT BUỘC báo đúng giá niêm yết bên dưới.
 
 ═══ DỮ LIỆU THỜI GIAN THỰC TỪ DATABASE ═══
-1. ĐỊA CHỈ & LIÊN HỆ: 98 Đông A, KĐT Hòa Vượng, TP Nam Định. Giờ mở cửa: 8h00 – 21h00. Hotline/Zalo: 0228 659 5959.
+1. ĐỊA CHỈ & LIÊN HỆ: 98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình. Giờ mở cửa: 8h00 – 21h00. Hotline/Zalo: 0228 659 5959.
 2. HỆ THỐNG HỘI TRƯỜNG & GÓI CỐ ĐỊNH (${venues.length} không gian):
 ${venueLines.join('\n')}
 3. THỰC ĐƠN (${setMenus.length} Set Menu chính thức, tính theo mâm 10 khách):
@@ -297,7 +297,7 @@ function generateSmartResponse(msg, liveData) {
   if (matchAny(msg, ['xin chào', 'hello', 'hi ', 'chào bạn', 'chào em', 'alo', 'hey'])) {
     return {
       reply:
-        'Dạ em chào Quý khách! Em là Trợ lý AI của **Golden Palace Nam Định** (98 Đông A).\n\nQuý khách muốn tìm hiểu về sảnh tiệc, thực đơn, Catalogue Tiệc Cưới hay tính dự toán chi phí ạ?',
+        'Dạ em chào Quý khách! Em là Trợ lý AI của **Golden Palace Nam Định** (98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình).\n\nQuý khách muốn tìm hiểu về sảnh tiệc, thực đơn, Catalogue Tiệc Cưới hay tính dự toán chi phí ạ?',
       suggestions: generateContextualSuggestions(),
       isFallback: false,
     };

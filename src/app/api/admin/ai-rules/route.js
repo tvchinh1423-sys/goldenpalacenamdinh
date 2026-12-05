@@ -12,7 +12,7 @@ const INITIAL_TRAINED_RULES = [
   },
   {
     keywords: "giờ mở cửa, tham quan sảnh, giờ đón khách, địa chỉ nhà hàng, đến xem sảnh",
-    answer: "Dạ Golden Palace tọa lạc tại 98 Đông A, KĐT Hòa Vượng, TP Nam Định. Giờ đón khách tham quan sảnh trực tiếp từ 8h00 – 21h00 tất cả các ngày trong tuần ạ.",
+    answer: "Dạ Golden Palace tọa lạc tại 98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình. Giờ đón khách tham quan sảnh trực tiếp từ 8h00 – 21h00 tất cả các ngày trong tuần ạ.",
     category: "CHUNG",
     displayOrder: 2
   },

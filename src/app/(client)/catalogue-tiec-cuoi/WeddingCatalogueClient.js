@@ -270,7 +270,7 @@ export default function WeddingCatalogueClient({
                       Bảng Tiêu Chuẩn {venues.length} Không Gian Tiệc Cưới
                     </h2>
                     <p className="text-xs sm:text-sm text-stone-600 font-light">
-                      Kiến trúc trần cao 7m không cột chắn tại 98 Đông A — chạm tên sảnh để xem thư viện ảnh HD.
+                      Kiến trúc trần cao 7m không cột chắn tại 98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình — chạm tên sảnh để xem thư viện ảnh HD.
                     </p>
                   </div>
 
@@ -858,7 +858,7 @@ export default function WeddingCatalogueClient({
                 <div className="w-12 h-[1px] bg-[#c59a3f] mx-auto" />
 
                 <div className="space-y-1.5 text-xs sm:text-sm text-stone-700">
-                  <p className="font-light">98 Đông A, KĐT Hòa Vượng, TP Nam Định</p>
+                  <p className="font-light">98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình</p>
                   <p className="text-[11px] text-stone-500">Đón khách tham quan sảnh cưới: 8h00 – 21h00 hàng ngày</p>
                   <p className="pt-1">
                     Hotline tư vấn Tiệc Cưới:{' '}

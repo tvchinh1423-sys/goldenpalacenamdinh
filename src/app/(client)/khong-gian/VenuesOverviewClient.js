@@ -122,7 +122,7 @@ export default function VenuesOverviewClient({ venues = [] }) {
               Cần tư vấn trực tiếp chọn sảnh tiệc?
             </h3>
             <p className="text-xs text-gray-500 mt-0.5">
-              Địa chỉ: 98 Đông A, TP Nam Định • Mở cửa 8h00 - 21h00
+              Địa chỉ: 98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình • Mở cửa 8h00 - 21h00
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">

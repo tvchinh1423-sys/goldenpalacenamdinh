@@ -41,7 +41,7 @@ export default function Navbar() {
             className="inline-flex items-center gap-1 text-gray-300 hover:text-amber-300 transition-colors text-[10px] sm:text-[11px] font-medium truncate"
           >
             <span className="material-symbols-outlined text-xs text-amber-400 shrink-0">location_on</span>
-            <span className="truncate">98 Đông A, KĐT Hòa Vượng, TP Nam Định</span>
+            <span className="truncate">98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình</span>
           </a>
         </div>
       </div>
@@ -364,7 +364,7 @@ export default function Navbar() {
                 📞 Hotline: 0228 659 5959
               </a>
               <p className="text-gray-300 text-[11px] font-light">
-                📍 98 Đông A, KĐT Hòa Vượng, TP Nam Định
+                📍 98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình
               </p>
             </div>
 

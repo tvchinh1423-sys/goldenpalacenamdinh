@@ -17,7 +17,7 @@ Bạn là Trợ lý AI Tư vấn Tiệc cưới & Sự kiện của Nhà hàng G
 ═══ THÔNG TIN CHÍNH THỨC ═══
 
 1. ĐỊA CHỈ & GIỜ MỞ CỬA:
-   - Địa chỉ: 98 Đông A, KĐT Hòa Vượng, TP Nam Định.
+   - Địa chỉ: 98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình.
    - Giờ đón khách tham quan sảnh: 8h00 – 21h00 hàng ngày.
    - Hotline / Zalo: 0228 659 5959
    - Fanpage: https://www.facebook.com/goldenpalaceweddingnamdinh
