@@ -1,11 +1,14 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
-export async function GET(request) {
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
+export async function GET() {
   try {
     const addons = await prisma.addOnService.findMany({
-      where: { status: 'PUBLISHED', isAvailable: true },
-      orderBy: { displayOrder: 'asc' }
+      where: { status: { in: ['PUBLISHED', 'ACTIVE'] }, isAvailable: true },
+      orderBy: { displayOrder: 'asc' },
     });
 
     return NextResponse.json(addons);

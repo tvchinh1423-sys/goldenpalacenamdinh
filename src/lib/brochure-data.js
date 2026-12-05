@@ -105,6 +105,10 @@ export async function getBrochureLiveData() {
   const addOns = addOnsRaw.map((a) => ({
     id: a.id,
     name: a.name,
+    category: a.category || 'Dịch vụ nâng cao',
+    price: Number(a.price) || 0,
+    unit: a.unit || '',
+    priceLabel: a.priceLabel || a.description || 'Liên hệ',
     description: a.description,
   }));
 

@@ -395,9 +395,19 @@ export default function BrochureOnlineClient({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
             {addOns.map((a) => (
-              <div key={a.id} className="p-4 rounded-2xl bg-[#fcf9f2] border border-amber-200/70 space-y-1">
-                <h3 className="font-playfair font-bold text-sm text-gray-900">{a.name}</h3>
-                <p className="text-xs font-semibold text-[#a66a3a]">{a.description}</p>
+              <div key={a.id} className="p-4 rounded-2xl bg-[#fcf9f2] border border-amber-200/70 space-y-1.5 flex flex-col justify-between">
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider font-bold text-[#a66a3a] block">
+                    {a.category}
+                  </span>
+                  <h3 className="font-playfair font-bold text-sm text-gray-900 mt-0.5">{a.name}</h3>
+                </div>
+                <div className="pt-2 border-t border-amber-200/50">
+                  <div className="text-xs font-bold text-rose-700">{a.priceLabel}</div>
+                  {a.description && a.description !== a.priceLabel && (
+                    <p className="text-[11px] text-gray-600 mt-0.5">{a.description}</p>
+                  )}
+                </div>
               </div>
             ))}
           </div>

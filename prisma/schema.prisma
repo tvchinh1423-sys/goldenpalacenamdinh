@@ -152,6 +152,10 @@ model ServicePackagePricing {
 model AddOnService {
   id                   String        @id @default(uuid())
   name                 String
+  category             String        @default("Dịch vụ nâng cao")
+  price                Decimal       @default(0)
+  unit                 String?
+  priceLabel           String?       @map("price_label")
   description          String
   images               String          @default("[]")
   videos               String          @default("[]")

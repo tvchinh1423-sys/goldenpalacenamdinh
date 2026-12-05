@@ -76,7 +76,9 @@ function buildDynamicSystemPrompt(liveData, adminExtraPrompt = '') {
     .map((c) => `${c.name}: ${c.priceLabel || fmt(c.price) + 'đ'}`)
     .join('; ');
 
-  const addOnLines = addOns.map((a) => `   - ${a.name}: ${a.description}`);
+  const addOnLines = addOns.map(
+    (a) => `   - [${a.category || 'Dịch vụ nâng cao'}] ${a.name}: ${a.priceLabel || a.description}${a.description && a.description !== a.priceLabel ? ` (${a.description})` : ''}`
+  );
 
   return `
 Bạn là Trợ lý AI Tư vấn Tiệc cưới & Sự kiện của Nhà hàng Golden Palace Nam Định.
@@ -311,10 +313,12 @@ function generateSmartResponse(msg, liveData) {
     };
   }
 
-  if (matchAny(msg, ['photobooth', 'mc', 'ca sĩ', 'ban nhạc', 'rót gạo', 'laser', 'flycam', 'bướm', 'tưới cây', 'dịch vụ'])) {
-    const lines = addOns.slice(0, 8).map((a) => `• **${a.name}:** ${a.description}`);
+  if (matchAny(msg, ['photobooth', 'mc', 'ca sĩ', 'ban nhạc', 'rót gạo', 'laser', 'flycam', 'bướm', 'tưới cây', 'dịch vụ', 'múa lân', 'bóng bay'])) {
+    const lines = addOns.map(
+      (a) => `• **${a.name}** *(${a.category || 'Nâng cao'})*: **${a.priceLabel || a.description}**`
+    );
     return {
-      reply: `Dạ Golden Palace cung cấp các dịch vụ bổ sung với giá niêm yết từ hệ thống:\n\n${lines.join('\n')}\n\n👉 Xem đầy đủ tại **[E-Brochure 2026](/brochure-online)** hoặc chọn trực tiếp tại **[Dự toán Chi phí](/du-toan-chi-phi)** ạ!`,
+      reply: `Dạ Golden Palace niêm yết đầy đủ **${addOns.length} Dịch vụ bổ sung** (chưa gồm VAT):\n\n${lines.join('\n')}\n\n👉 Xem chi tiết tại **[E-Brochure 2026](/brochure-online)** hoặc chọn trực tiếp khi tính **[Dự toán Chi phí](/du-toan-chi-phi)** ạ!`,
       suggestions: ['📖 Xem E-Brochure 2026', '📝 Tính vào dự toán', '📞 Hotline 0228 659 5959'],
       isFallback: false,
     };

@@ -736,6 +736,145 @@ const BEVERAGES_LIST = [
   { name: 'Bia, nước ngọt, nước lọc', category: 'Phí mang vào', price: 10000, unit: 'người', priceLabel: '10.000/người', isCorkageFee: true }
 ];
 
+const ADDONS_DATA = [
+  {
+    name: 'Thêm Trang Trí Theo Yêu Cầu',
+    category: 'Trang trí theo yêu cầu',
+    price: 0,
+    unit: 'Gói',
+    priceLabel: 'Liên hệ',
+    description: 'Liên hệ tư vấn concept & báo giá riêng'
+  },
+  {
+    name: 'Nhạc công Keyboard',
+    category: 'Giải trí nâng cao',
+    price: 800000,
+    unit: 'người',
+    priceLabel: '800.000 VNĐ / người',
+    description: '800.000 VNĐ / người'
+  },
+  {
+    name: 'Ca sĩ (Hát 3 bài)',
+    category: 'Giải trí nâng cao',
+    price: 800000,
+    unit: 'ca sĩ',
+    priceLabel: '800.000 VNĐ / ca sĩ',
+    description: '800.000 VNĐ / người (hát 3 bài)'
+  },
+  {
+    name: 'Người dẫn chương trình (MC)',
+    category: 'Giải trí nâng cao',
+    price: 800000,
+    unit: 'người',
+    priceLabel: '800.000 VNĐ / người',
+    description: '800.000 VNĐ / người'
+  },
+  {
+    name: 'Thiên thần (1 cặp)',
+    category: 'Giải trí nâng cao',
+    price: 1000000,
+    unit: 'cặp',
+    priceLabel: '1.000.000 VNĐ / cặp',
+    description: '1.000.000 VNĐ / cặp'
+  },
+  {
+    name: 'Ban nhạc Saxophone',
+    category: 'Giải trí nâng cao',
+    price: 5000000,
+    unit: 'ban',
+    priceLabel: '5.000.000 VNĐ / ban',
+    description: '5.000.000 VNĐ / ban'
+  },
+  {
+    name: 'Ban nhạc tứ tấu',
+    category: 'Giải trí nâng cao',
+    price: 14000000,
+    unit: 'ban',
+    priceLabel: '14.000.000 VNĐ / ban',
+    description: '14.000.000 VNĐ / ban'
+  },
+  {
+    name: 'Vòng ánh sáng laser trao nhẫn',
+    category: 'Phụ kiện & Hiệu ứng',
+    price: 700000,
+    unit: 'lần',
+    priceLabel: '700.000 VNĐ / lần',
+    description: '700.000 VNĐ / lần (Tặng miễn phí tiệc chốt > 400 khách)'
+  },
+  {
+    name: 'Bóng bay kích nổ (Làm từ 4 quả)',
+    category: 'Phụ kiện & Hiệu ứng',
+    price: 900000,
+    unit: 'quả',
+    priceLabel: '900.000 VNĐ / quả',
+    description: '900.000 VNĐ / quả (Làm từ 4 quả)'
+  },
+  {
+    name: 'Flycam trao nhẫn cưới',
+    category: 'Phụ kiện & Hiệu ứng',
+    price: 1000000,
+    unit: 'lần',
+    priceLabel: '1.000.000 VNĐ / lần',
+    description: '1.000.000 VNĐ / lần'
+  },
+  {
+    name: 'Bướm dẫn đường cô dâu',
+    category: 'Phụ kiện & Hiệu ứng',
+    price: 3000000,
+    unit: 'con',
+    priceLabel: '3.000.000 VNĐ / con',
+    description: '3.000.000 VNĐ / con'
+  },
+  {
+    name: 'Rót gạo / Tranh cát',
+    category: 'Phụ kiện & Hiệu ứng',
+    price: 800000,
+    unit: 'hộp',
+    priceLabel: '800.000 VNĐ / hộp',
+    description: '800.000 VNĐ / Hộp kỷ niệm'
+  },
+  {
+    name: 'Tưới cây hạnh phúc',
+    category: 'Phụ kiện & Hiệu ứng',
+    price: 500000,
+    unit: 'lần',
+    priceLabel: '500.000 VNĐ / lần',
+    description: '500.000 VNĐ / lần'
+  },
+  {
+    name: 'Múa lân sung hỷ',
+    category: 'Giải trí nâng cao',
+    price: 0,
+    unit: 'lần',
+    priceLabel: 'Liên hệ',
+    description: 'Liên hệ báo giá theo kịch bản & số lượng lân'
+  },
+  {
+    name: 'Photobooth Gói 1 (1.5 giờ, 200 ảnh nhỏ/100 ảnh to)',
+    category: 'Photobooth',
+    price: 3400000,
+    unit: 'máy',
+    priceLabel: '3.400.000 VNĐ / máy',
+    description: '3.400.000 VNĐ / máy (Gồm 1 nhân viên, file mềm, phụ kiện checkin, sổ lưu giữ)'
+  },
+  {
+    name: 'Photobooth Gói 2 (2 giờ, Không giới hạn ảnh)',
+    category: 'Photobooth',
+    price: 4000000,
+    unit: 'máy',
+    priceLabel: '4.000.000 VNĐ / máy',
+    description: '4.000.000 VNĐ / máy (Gồm 1 nhân viên, file mềm, phụ kiện checkin, sổ lưu giữ)'
+  },
+  {
+    name: 'Photobooth Gói 3 (3 giờ, Không giới hạn ảnh)',
+    category: 'Photobooth',
+    price: 5000000,
+    unit: 'máy',
+    priceLabel: '5.000.000 VNĐ / máy',
+    description: '5.000.000 VNĐ / máy (Gồm 1 nhân viên, file mềm, phụ kiện checkin, sổ lưu giữ)'
+  }
+];
+
 const SAMPLE_POSTS = [
   {
     title: 'Kinh nghiệm chọn sảnh tiệc cưới phù hợp quy mô khách tại Golden Palace Nam Định',
@@ -954,6 +1093,62 @@ async function main() {
     }
   }
   console.log(`✅ Synced ${BEVERAGES_LIST.length} Beverage Items & Corkage Fees`);
+
+  // 6b. Sync 17 AddOnService items with structured price, unit, category, priceLabel
+  for (let i = 0; i < ADDONS_DATA.length; i++) {
+    const a = ADDONS_DATA[i];
+    const existing = await prisma.addOnService.findFirst({
+      where: { name: a.name }
+    });
+    const aData = {
+      name: a.name,
+      category: a.category,
+      price: a.price,
+      unit: a.unit,
+      priceLabel: a.priceLabel,
+      description: a.description,
+      displayOrder: i + 1,
+      isAvailable: true,
+      status: 'PUBLISHED'
+    };
+    if (existing) {
+      await prisma.addOnService.update({ where: { id: existing.id }, data: aData });
+    } else {
+      await prisma.addOnService.create({ data: aData });
+    }
+  }
+  console.log(`✅ Synced ${ADDONS_DATA.length} Add-On Services with full pricing`);
+
+  // 6c. Ensure AiRule for full Add-on catalog exists/updated
+  const addOnOverviewKw = 'dịch vụ bổ sung, dịch vụ nâng cao, giá dịch vụ, bảng giá dịch vụ, thuê dịch vụ, múa lân';
+  const existingOverviewRule = await prisma.aiRule.findFirst({
+    where: { keywords: { contains: 'dịch vụ bổ sung' } }
+  });
+  const overviewAnswer = `Dạ Golden Palace có đầy đủ 17 Dịch vụ bổ sung niêm yết rõ ràng (chưa gồm VAT):
+
+📸 **Photobooth chụp in lấy ngay:** Gói 1 (1.5h): **3.400.000đ** | Gói 2 (2h không giới hạn): **4.000.000đ** | Gói 3 (3h không giới hạn): **5.000.000đ**
+🎤 **Giải trí nâng cao:** MC **800.000đ** | Ca sĩ (3 bài) **800.000đ** | Keyboard **800.000đ** | Thiên thần (1 cặp) **1.000.000đ** | Saxophone **5.000.000đ** | Tứ tấu **14.000.000đ** | Múa lân sung hỷ (Liên hệ)
+✨ **Hiệu ứng & Nghi thức:** Tưới cây **500.000đ** | Vòng laser trao nhẫn **700.000đ** *(Miễn phí tiệc ≥ 400 khách)* | Rót gạo/Tranh cát **800.000đ** | Bóng bay kích nổ **900.000đ/quả** (từ 4 quả) | Flycam trao nhẫn **1.000.000đ** | Bướm dẫn đường **3.000.000đ**
+
+👉 Chọn trực tiếp tại **[Dự toán Chi phí](/du-toan-chi-phi)** hoặc xem **[E-Brochure 2026](/brochure-online)** ạ!`;
+
+  if (existingOverviewRule) {
+    await prisma.aiRule.update({
+      where: { id: existingOverviewRule.id },
+      data: { answer: overviewAnswer, category: 'DICH_VU', isActive: true }
+    });
+  } else {
+    await prisma.aiRule.create({
+      data: {
+        keywords: addOnOverviewKw,
+        answer: overviewAnswer,
+        category: 'DICH_VU',
+        displayOrder: 19,
+        isActive: true
+      }
+    });
+  }
+  console.log(`✅ Synced Add-on AI Rule`);
 
   // 7. Migrate old Personalize Profiles from Lead.internalNotes -> PersonalizeProfile
   const leadsWithProfile = await prisma.lead.findMany({

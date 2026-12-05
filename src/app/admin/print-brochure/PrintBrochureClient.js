@@ -309,16 +309,20 @@ export default function PrintBrochureClient({
               <thead>
                 <tr className="bg-gray-100">
                   <th className="border border-black p-2 w-12 text-center">STT</th>
+                  <th className="border border-black p-2">Nhóm</th>
                   <th className="border border-black p-2">Tên dịch vụ bổ sung</th>
-                  <th className="border border-black p-2">Đơn giá & Quy định áp dụng</th>
+                  <th className="border border-black p-2 text-right">Đơn giá niêm yết</th>
+                  <th className="border border-black p-2">Ghi chú</th>
                 </tr>
               </thead>
               <tbody>
                 {addOns.map((a, idx) => (
                   <tr key={a.id}>
                     <td className="border border-black p-2 text-center">{idx + 1}</td>
+                    <td className="border border-black p-2 text-xs">{a.category}</td>
                     <td className="border border-black p-2 font-bold">{a.name}</td>
-                    <td className="border border-black p-2 font-medium">{a.description}</td>
+                    <td className="border border-black p-2 text-right font-bold whitespace-nowrap">{a.priceLabel}</td>
+                    <td className="border border-black p-2 text-xs">{a.description}</td>
                   </tr>
                 ))}
               </tbody>

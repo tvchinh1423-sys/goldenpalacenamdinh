@@ -69,7 +69,8 @@ export default function Step3Services() {
 
   const parseAddonDetails = (addon) => {
     const raw = addon.description || '';
-    
+    const numeric = Number(addon.price) || 0;
+
     if (addon.name.includes('Vòng ánh sáng laser')) {
       if (isEligibleForFreeLaserRing) {
         return {
@@ -78,51 +79,32 @@ export default function Step3Services() {
           numericPrice: 0,
           isFree: true
         };
-      } else {
-        return {
-          mainPrice: '700.000 VNĐ / lần',
-          note: '🎁 Tặng miễn phí cho tiệc từ 400 khách',
-          numericPrice: 700000,
-          isFree: false
-        };
       }
-    }
-
-    if (addon.name.includes('Tưới cây hạnh phúc')) {
       return {
-        mainPrice: '500.000 VNĐ / lần',
-        note: '1 Lần thực hiện nghi thức',
-        numericPrice: 500000,
+        mainPrice: addon.priceLabel || '700.000 VNĐ / lần',
+        note: '🎁 Tặng miễn phí cho tiệc từ 400 khách',
+        numericPrice: numeric || 700000,
         isFree: false
       };
     }
 
-    if (addon.name.includes('Múa lân sung hỷ')) {
+    if (numeric > 0) {
+      const parenIndex = raw.indexOf('(');
+      const note = parenIndex !== -1 ? raw.substring(parenIndex + 1, raw.lastIndexOf(')')).trim() : null;
       return {
-        mainPrice: 'Báo giá: Liên hệ',
-        note: '1 Lần biểu diễn chúc hỷ',
-        numericPrice: 0,
-        isContact: true
+        mainPrice: addon.priceLabel || `${new Intl.NumberFormat('vi-VN').format(numeric)} VNĐ / ${addon.unit || 'lần'}`,
+        note,
+        numericPrice: numeric,
+        isFree: false
       };
     }
 
-    if (addon.name.includes('Trang Trí') || raw.includes('Liên hệ')) {
-      return {
-        mainPrice: 'Báo giá: Liên hệ',
-        note: 'Trao đổi concept & trang trí riêng',
-        numericPrice: 0,
-        isContact: true
-      };
-    }
-
-    const parenIndex = raw.indexOf('(');
-    if (parenIndex !== -1) {
-      const mainPrice = raw.substring(0, parenIndex).trim();
-      const note = raw.substring(parenIndex + 1, raw.lastIndexOf(')')).trim();
-      return { mainPrice, note };
-    }
-
-    return { mainPrice: raw, note: null };
+    return {
+      mainPrice: addon.priceLabel ? `Báo giá: ${addon.priceLabel}` : 'Báo giá: Liên hệ',
+      note: raw && raw !== addon.priceLabel ? raw : 'Trao đổi kịch bản & báo giá riêng',
+      numericPrice: 0,
+      isContact: true
+    };
   };
 
   return (

@@ -6,26 +6,18 @@ import { format } from 'date-fns';
 import { getVenueFeeFromPricings } from '@/lib/venue-pricing';
 
 function parseAddonPrice(addon, guestCount) {
-  const raw = addon.description || '';
-  if (addon.name.includes('Vòng ánh sáng laser')) {
+  const numeric = Number(addon?.price) || 0;
+  if (addon?.name?.includes('Vòng ánh sáng laser')) {
     if (Number(guestCount) >= 400) return { price: 0, text: '0 VNĐ (Tặng miễn phí)' };
-    return { price: 700000, text: '700.000 VNĐ' };
+    return { price: numeric || 700000, text: addon.priceLabel || '700.000 VNĐ' };
   }
-  if (addon.name.includes('Tưới cây hạnh phúc') || raw.includes('500.000')) {
-    return { price: 500000, text: '500.000 VNĐ' };
+  if (numeric > 0) {
+    return {
+      price: numeric,
+      text: addon.priceLabel || `${new Intl.NumberFormat('vi-VN').format(numeric)} VNĐ`
+    };
   }
-  if (addon.name.includes('Múa lân sung hỷ')) {
-    return { price: 0, text: 'Báo giá: Liên hệ' };
-  }
-  if (raw.includes('800.000')) return { price: 800000, text: '800.000 VNĐ' };
-  if (raw.includes('1.000.000')) return { price: 1000000, text: '1.000.000 VNĐ' };
-  if (raw.includes('900.000')) return { price: 900000, text: '900.000 VNĐ' };
-  if (raw.includes('3.000.000')) return { price: 3000000, text: '3.000.000 VNĐ' };
-  if (raw.includes('3.400.000')) return { price: 3400000, text: '3.400.000 VNĐ' };
-  if (raw.includes('4.000.000')) return { price: 4000000, text: '4.000.000 VNĐ' };
-  if (raw.includes('5.000.000')) return { price: 5000000, text: '5.000.000 VNĐ' };
-  if (raw.includes('14.000.000')) return { price: 14000000, text: '14.000.000 VNĐ' };
-  return { price: 0, text: 'Báo giá: Liên hệ' };
+  return { price: 0, text: addon?.priceLabel || 'Báo giá: Liên hệ' };
 }
 
 export default function Step5Estimate() {

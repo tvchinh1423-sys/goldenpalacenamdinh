@@ -5,22 +5,12 @@ import { sendTelegramNotification } from '@/lib/telegram';
 import { getVenueFeeFromPricings } from '@/lib/venue-pricing';
 
 function parseAddonNumericPrice(addon, guestCount) {
-  const raw = addon.description || '';
-  if (addon.name.includes('Vòng ánh sáng laser')) {
+  const numeric = Number(addon?.price) || 0;
+  if (addon?.name?.includes('Vòng ánh sáng laser')) {
     if (Number(guestCount) >= 400) return 0;
-    return 700000;
+    return numeric || 700000;
   }
-  if (addon.name.includes('Tưới cây hạnh phúc') || raw.includes('500.000')) return 500000;
-  if (addon.name.includes('Múa lân sung hỷ')) return 0;
-  if (raw.includes('800.000')) return 800000;
-  if (raw.includes('1.000.000')) return 1000000;
-  if (raw.includes('900.000')) return 900000;
-  if (raw.includes('3.000.000')) return 3000000;
-  if (raw.includes('3.400.000')) return 3400000;
-  if (raw.includes('4.000.000')) return 4000000;
-  if (raw.includes('5.000.000')) return 5000000;
-  if (raw.includes('14.000.000')) return 14000000;
-  return 0;
+  return numeric;
 }
 
 function generateProposalDiff(prevProposal, nextData) {
