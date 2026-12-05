@@ -123,7 +123,10 @@ export default function AIChatModal({ isOpen, onClose }) {
   };
 
   return (
-    <div className="fixed bottom-24 right-4 z-50 w-[92vw] sm:w-[420px] max-h-[80vh] h-[580px] bg-white rounded-2xl shadow-2xl border border-[#e3a638]/30 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-300 font-montserrat">
+    <div
+      className="fixed left-4 right-4 sm:left-auto sm:right-5 z-50 sm:w-[420px] max-h-[75dvh] h-[540px] bg-white rounded-2xl shadow-2xl border border-[#e3a638]/30 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-300 font-montserrat"
+      style={{ bottom: 'calc(4.75rem + env(safe-area-inset-bottom, 0px))' }}
+    >
       
       {/* Header */}
       <div className="bg-gradient-to-r from-[#1a1a1a] via-[#2a2419] to-[#1a1a1a] p-4 text-white flex items-center justify-between border-b border-[#e3a638]/40">
@@ -226,7 +229,7 @@ export default function AIChatModal({ isOpen, onClose }) {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Nhập câu hỏi cho Trợ lý AI..."
-          className="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-full text-xs sm:text-sm focus:outline-none focus:border-[#e3a638] focus:bg-white text-gray-900 transition-colors"
+          className="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-full text-base sm:text-sm focus:outline-none focus:border-[#e3a638] focus:bg-white text-gray-900 transition-colors"
           disabled={loading}
         />
         <button

@@ -39,8 +39,10 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function KhongGianPage({ params }) {
+export default async function KhongGianPage({ params, searchParams }) {
   const { slug } = await params;
+  const sp = await searchParams;
+  const fromCatalogue = sp?.from === 'catalogue';
 
   const venueRecord = await prisma.venue.findFirst({
     where: {
@@ -75,6 +77,16 @@ export default async function KhongGianPage({ params }) {
 
   return (
     <div className="min-h-screen bg-[#fcf9f2] font-montserrat text-gray-900 pt-20 pb-28">
+      {fromCatalogue && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-2 relative z-30">
+          <Link
+            href="/catalogue-tiec-cuoi"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-full bg-white border border-[#c59a3f]/60 text-[#a66a3a] text-xs font-semibold shadow-sm hover:bg-amber-50 transition-colors"
+          >
+            <span>← Quay lại Catalogue Tiệc Cưới</span>
+          </Link>
+        </div>
+      )}
       {/* Hero Banner */}
       <section className="relative h-[70vh] flex items-center justify-center overflow-hidden">
         <div className="absolute inset-0 z-0">

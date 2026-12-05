@@ -35,7 +35,8 @@ export default function FloatingCTA() {
       {/* Floating Action Container with Auto-Collapse on Idle */}
       <aside 
         aria-label="Kênh hỗ trợ & Liên hệ cao cấp" 
-        className="fixed right-3 sm:right-4 bottom-4 sm:bottom-6 z-40 flex flex-col items-end gap-2.5 sm:gap-3 font-montserrat"
+        className="fixed right-4 sm:right-5 z-40 flex flex-col items-end gap-2.5 sm:gap-3 font-montserrat"
+        style={{ bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
         onMouseEnter={() => { if (typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches) setIsExpanded(true); }}
         onMouseLeave={() => { if (typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches) setIsExpanded(false); }}
       >
@@ -174,7 +175,7 @@ export default function FloatingCTA() {
           type="button"
           onClick={() => setIsExpanded(!isExpanded)}
           aria-label={isExpanded ? 'Đóng kênh hỗ trợ 24/7' : 'Mở kênh hỗ trợ 24/7'}
-          className={`group/main relative flex items-center justify-center sm:justify-start gap-2 w-12 h-12 sm:w-auto sm:h-auto p-0 sm:px-3.5 sm:py-2.5 rounded-full shadow-2xl border transition-all duration-300 cursor-pointer touch-manipulation ${
+          className={`group/main relative flex items-center justify-center sm:justify-start sm:gap-2 w-12 h-12 sm:w-auto sm:h-auto p-0 sm:px-3.5 sm:py-2.5 rounded-full shadow-2xl border transition-all duration-300 cursor-pointer touch-manipulation ${
             isExpanded 
               ? 'bg-gray-900 text-amber-300 border-[#e3a638]' 
               : 'bg-gradient-to-r from-[#1c1917] via-[#2a2419] to-[#0d0d0d] text-white border-[#e3a638]/70 opacity-95 hover:opacity-100 hover:scale-105'
@@ -183,7 +184,9 @@ export default function FloatingCTA() {
         >
           <div className="w-7 h-7 sm:w-6 sm:h-6 rounded-full bg-amber-400/20 border border-[#e3a638] flex items-center justify-center shrink-0">
             {isExpanded ? (
-              <span className="material-symbols-outlined text-base text-[#e3a638] sm:hidden">close</span>
+              <span className="inline-flex sm:hidden items-center justify-center">
+                <span className="material-symbols-outlined text-base text-[#e3a638]">close</span>
+              </span>
             ) : null}
             <img src="/logo-icon.png" alt="Golden Palace" className={`w-4 h-4 object-contain ${isExpanded ? 'hidden sm:block' : 'block'}`} />
           </div>
@@ -192,12 +195,14 @@ export default function FloatingCTA() {
             {isExpanded ? 'Đóng Menu' : 'Hỗ Trợ 24/7'}
           </span>
 
-          <span className="hidden sm:inline material-symbols-outlined text-base text-[#e3a638] transition-transform duration-300">
-            {isExpanded ? 'expand_more' : 'unfold_more'}
+          <span className="hidden sm:inline-flex items-center">
+            <span className="material-symbols-outlined text-base text-[#e3a638] transition-transform duration-300">
+              {isExpanded ? 'expand_more' : 'unfold_more'}
+            </span>
           </span>
 
           {!isExpanded && (
-            <span className="absolute -top-0.5 -right-0.5 sm:-top-1 sm:-right-1 w-3 h-3 rounded-full bg-red-500 border-2 border-white animate-pulse"></span>
+            <span className="absolute top-0 right-0 sm:-top-1 sm:-right-1 w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-red-500 border-2 border-white animate-pulse"></span>
           )}
         </button>
 

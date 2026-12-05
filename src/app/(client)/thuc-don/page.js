@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import BookingConsultationModal from '@/components/layout/BookingConsultationModal';
 
 function safeParseJson(str, fallback = []) {
@@ -17,6 +18,7 @@ const ALACARTE_ICONS = ['soup_kitchen', 'flatware', 'icecream'];
 function MenuContent() {
   const searchParams = useSearchParams();
   const tabParam = searchParams.get('tab');
+  const fromCatalogue = searchParams.get('from') === 'catalogue';
 
   const [activeTab, setActiveTab] = useState('SET_TIEC');
   const [selectedDishes, setSelectedDishes] = useState([]);
@@ -195,6 +197,16 @@ function MenuContent() {
 
   return (
     <div className="bg-[#fcf9f2] text-gray-900 font-montserrat min-h-screen flex flex-col pt-6 sm:pt-12 pb-28 w-full overflow-x-hidden">
+      {fromCatalogue && (
+        <div className="max-w-7xl w-full mx-auto px-3.5 sm:px-6 mb-4 flex justify-start">
+          <Link
+            href="/catalogue-tiec-cuoi"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-full bg-white border border-[#c59a3f]/60 text-[#a66a3a] text-xs font-semibold shadow-xs hover:bg-amber-50 transition-colors"
+          >
+            <span>← Quay lại Catalogue Tiệc Cưới</span>
+          </Link>
+        </div>
+      )}
       {/* Banner Title */}
       <section className="max-w-7xl mx-auto px-3.5 sm:px-6 mb-6 sm:mb-8 text-center">
         <span className="text-[#a66a3a] uppercase tracking-[0.2em] sm:tracking-[0.25em] text-[10px] sm:text-xs font-bold inline-block">

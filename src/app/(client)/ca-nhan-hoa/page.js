@@ -2,6 +2,7 @@
 
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import LedCustomizer from '@/components/personalize/LedCustomizer';
 import MusicSelector from '@/components/personalize/MusicSelector';
 import InvitationBuilder from '@/components/personalize/InvitationBuilder';
@@ -51,6 +52,7 @@ function getSessionFromTimeString(timeStr) {
 function PersonalizePageContent() {
   const searchParams = useSearchParams();
   const tabParam = searchParams.get('tab');
+  const fromCatalogue = searchParams.get('from') === 'catalogue';
 
   const [activeTab, setActiveTab] = useState('led'); // 'led' | 'music' | 'invitation'
 
@@ -329,6 +331,16 @@ function PersonalizePageContent() {
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[300px] bg-gradient-to-r from-amber-500/10 via-amber-300/15 to-amber-500/10 blur-3xl rounded-full pointer-events-none"></div>
         
         <div className="max-w-6xl mx-auto text-center relative z-10 flex flex-col items-center">
+          {fromCatalogue && (
+            <div className="w-full flex justify-start mb-4">
+              <Link
+                href="/catalogue-tiec-cuoi"
+                className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded-full bg-white/10 border border-[#e3a638]/60 text-amber-200 text-xs font-semibold hover:bg-white/20 transition-colors"
+              >
+                <span>← Quay lại Catalogue Tiệc Cưới</span>
+              </Link>
+            </div>
+          )}
           <img src="/logo-icon.png" alt="Golden Palace Logo" className="h-14 sm:h-16 w-auto object-contain mb-4 drop-shadow-[0_0_20px_rgba(227,166,56,0.5)]" />
           
           <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#e3a638]/10 border border-[#e3a638]/30 text-[#e3a638] text-xs uppercase font-bold tracking-[0.2em] mb-4">
