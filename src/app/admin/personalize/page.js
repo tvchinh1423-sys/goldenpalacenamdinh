@@ -25,6 +25,8 @@ export default function AdminPersonalizePage() {
   const isReadOnly = session?.user?.role === 'MEMBER';
 
   const [profiles, setProfiles] = useState([]);
+  const [feedbacks, setFeedbacks] = useState([]);
+  const [activeAdminTab, setActiveAdminTab] = useState('PROFILES'); // PROFILES | FEEDBACK
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedProfile, setSelectedProfile] = useState(null);
@@ -131,9 +133,37 @@ export default function AdminPersonalizePage() {
     } catch (e) {}
 
     fetchProfiles();
+    fetchFeedbacks();
     const timer = setInterval(fetchProfiles, 4000);
     return () => clearInterval(timer);
   }, []);
+
+  const fetchFeedbacks = async () => {
+    try {
+      const res = await fetch(`/api/feedback?t=${Date.now()}`, { cache: 'no-store' });
+      const data = await res.json();
+      if (data.success && Array.isArray(data.feedbacks)) {
+        setFeedbacks(data.feedbacks);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleToggleFeedbackRead = async (fb) => {
+    await fetch('/api/feedback', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: fb.id, isRead: !fb.isRead })
+    });
+    fetchFeedbacks();
+  };
+
+  const handleDeleteFeedback = async (id) => {
+    if (!confirm('Xóa góp ý này?')) return;
+    await fetch(`/api/feedback?id=${id}`, { method: 'DELETE' });
+    fetchFeedbacks();
+  };
 
   const fetchProfiles = async () => {
     try {
@@ -335,13 +365,100 @@ export default function AdminPersonalizePage() {
           </p>
         </div>
         <button
-          onClick={fetchProfiles}
+          onClick={() => { fetchProfiles(); fetchFeedbacks(); }}
           className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold uppercase rounded-xl transition-all flex items-center gap-1.5 shrink-0 cursor-pointer"
         >
           <span className="material-symbols-outlined text-base">refresh</span>
           Làm Mới Danh Sách
         </button>
       </div>
+
+      {/* Tabs: Hồ sơ Cá nhân hóa | Góp ý Website */}
+      <div className="flex gap-2 bg-white p-2 rounded-2xl border border-stone-200 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setActiveAdminTab('PROFILES')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all ${
+            activeAdminTab === 'PROFILES'
+              ? 'bg-stone-900 text-amber-300 shadow-sm'
+              : 'text-stone-600 hover:text-stone-900'
+          }`}
+        >
+          Hồ sơ Cá nhân hóa ({profiles.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveAdminTab('FEEDBACK')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all flex items-center gap-2 ${
+            activeAdminTab === 'FEEDBACK'
+              ? 'bg-stone-900 text-amber-300 shadow-sm'
+              : 'text-stone-600 hover:text-stone-900'
+          }`}
+        >
+          <span>Góp ý Website ({feedbacks.length})</span>
+          {feedbacks.filter(f => !f.isRead).length > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px]">
+              {feedbacks.filter(f => !f.isRead).length} mới
+            </span>
+          )}
+        </button>
+      </div>
+
+      {activeAdminTab === 'FEEDBACK' ? (
+        <div className="bg-white rounded-2xl border border-stone-200 shadow-sm p-6 space-y-4">
+          <h2 className="text-lg font-playfair font-bold text-stone-900">
+            Phản hồi & Góp ý từ Khách hàng (Lưu trữ PostgreSQL)
+          </h2>
+          {feedbacks.length === 0 ? (
+            <div className="py-12 text-center text-xs text-stone-500">Chưa có góp ý nào từ khách hàng.</div>
+          ) : (
+            <div className="space-y-3">
+              {feedbacks.map((fb) => (
+                <div
+                  key={fb.id}
+                  className={`p-4 rounded-xl border text-xs flex flex-col sm:flex-row justify-between gap-3 ${
+                    fb.isRead ? 'bg-stone-50 border-stone-200' : 'bg-amber-50/70 border-amber-300'
+                  }`}
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-stone-900 text-amber-300 text-[10px] font-bold">
+                        {fb.category}
+                      </span>
+                      <span className="font-bold text-stone-900">{fb.name}</span>
+                      <span className="text-stone-500 font-mono">({fb.phone})</span>
+                      {fb.email && <span className="text-stone-500">• {fb.email}</span>}
+                      <span className="text-stone-400">
+                        • {new Date(fb.createdAt).toLocaleString('vi-VN')}
+                      </span>
+                    </div>
+                    <p className="text-stone-800 text-sm leading-relaxed">{fb.content}</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleFeedbackRead(fb)}
+                      className="px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-stone-700 font-semibold cursor-pointer"
+                    >
+                      {fb.isRead ? 'Đánh dấu chưa đọc' : 'Đã đọc'}
+                    </button>
+                    {!isReadOnly && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteFeedback(fb.id)}
+                        className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 font-semibold cursor-pointer"
+                      >
+                        Xóa
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
 
       {/* AI Smart Input (MB Style) Section for Kỹ Thuật & Cá Nhân Hóa */}
       <AIPersonalizeInputSection onProfileCreated={fetchProfiles} />
@@ -1286,6 +1403,8 @@ export default function AdminPersonalizePage() {
           isOpen={!!menuModalProfile}
           onClose={() => setMenuModalProfile(null)}
         />
+      )}
+        </>
       )}
 
     </div>

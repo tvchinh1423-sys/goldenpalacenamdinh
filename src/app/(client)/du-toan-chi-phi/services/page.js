@@ -3,91 +3,19 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useEstimate } from '@/components/guest/EstimateContext';
 
-// EXACT ITEM BREAKDOWN FROM GOLDEN PALACE OFFICIAL PRICING TABLES
-const VENUE_INCLUDED_ITEMS = {
-  'Hội trường Tầng 2': {
-    name: 'Hạng mục Dịch vụ Cơ bản Tầng 2',
-    description: 'Bao gồm 13 hạng mục trang thiết bị & dịch vụ phục vụ tiệc tại Đại Cung Điện Tầng 2 (Sức chứa 350 - 750 khách)',
-    items: [
-      'Cổng hoa chào đón (1 Bộ)',
-      'Bàn trang trí, hộp tiền mừng (1 Bộ)',
-      'Bàn hoa cắt bánh cưới (1 Bộ)',
-      'Bàn hoa Tháp ly (1 Bộ)',
-      'Hoa lụa 2 bên đường dẫn (2 Bộ)',
-      'Đèn 2 bên đường dẫn (10 Cột)',
-      'Phông 2 bên sân khấu (2 Bộ)',
-      'Giàn đèn bướm (10 Bộ)',
-      'Phông chụp ảnh lưu niệm (1 Bộ)',
-      'Giá để ảnh cưới cỡ lớn (1 Cái)',
-      'Màn hình LED 30m² (1 Bộ)',
-      'Hệ thống Âm thanh, Ánh sáng biểu diễn (1 Bộ)',
-      'Bánh cưới, rượu Champagne, đá khói, pháo điện, bộ chữ lồng tên (1 Bộ)'
-    ]
-  },
-  'Hội trường Tầng 3': {
-    name: 'Hạng mục Dịch vụ Cơ bản Tầng 3',
-    description: 'Bao gồm 13 hạng mục trang thiết bị & dịch vụ phục vụ tiệc tại Hội trường Hoàng Gia Tầng 3 (Sức chứa 300 - 650 khách)',
-    items: [
-      'Cổng hoa chào đón (1 Bộ)',
-      'Bàn trang trí, hộp tiền mừng (1 Bộ)',
-      'Bàn hoa cắt bánh cưới (1 Bộ)',
-      'Bàn hoa Tháp ly (1 Bộ)',
-      'Hoa lụa 2 bên đường dẫn (2 Bộ)',
-      'Đèn 2 bên đường dẫn (10 Cột)',
-      'Phông 2 bên sân khấu (2 Bộ)',
-      'Giàn đèn bướm (10 Bộ)',
-      'Phông chụp ảnh lưu niệm (1 Bộ)',
-      'Giá để ảnh cưới cỡ lớn (1 Cái)',
-      'Màn hình LED 30m² (1 Bộ)',
-      'Hệ thống Âm thanh, Ánh sáng biểu diễn (1 Bộ)',
-      'Bánh cưới, rượu Champagne, đá khói, pháo điện, bộ chữ lồng tên (1 Bộ)'
-    ]
-  },
-  'Hội trường Tầng 4': {
-    name: 'Hạng mục Dịch vụ Cơ bản Tầng 4',
-    description: 'Bao gồm 11 hạng mục trang thiết bị & dịch vụ phục vụ tiệc tại Hội trường Tầng 4 (Sức chứa 100 - 300 khách)',
-    items: [
-      'Cổng chào đón (1 Bộ)',
-      'Bàn, trang trí, hộp tiền mừng (1 Bộ)',
-      'Bàn hoa đặt bánh cưới (1 Bộ)',
-      'Bàn hoa Tháp ly (1 Bộ)',
-      'Cột hoa 2 bên thảm đỏ (6 Cột)',
-      'Phông chụp ảnh lưu niệm (1 Bộ)',
-      'Hoa lụa 2 bên sân khấu (2 Bộ)',
-      'Giá để ảnh cưới cỡ lớn (1 Cái)',
-      'Màn hình LED 10m² (1 Màn)',
-      'Hệ thống Âm thanh, Ánh sáng (1 Bộ)',
-      'Bánh cưới, rượu Champagne, đá khói, pháo điện, bộ chữ lồng tên (1 Bộ)'
-    ]
-  },
-  'Quầy Bar Tầng 1': {
-    name: 'Hạng mục Dịch vụ Cơ bản Quầy Bar Tầng 1',
-    description: 'Bao gồm 10 hạng mục trang thiết bị & dịch vụ phục vụ tiệc tại Quầy Bar Tầng 1 (Sức chứa 50 - 100 khách)',
-    items: [
-      'Cổng chào đón hiện đại (1 Bộ)',
-      'Bàn, trang trí đón khách & hộp tiền mừng (1 Bộ)',
-      'Bàn hoa đặt bánh chúc mừng (1 Bộ)',
-      'Bàn hoa Tháp ly / Tháp rượu chúc mừng (1 Bộ)',
-      'Cột hoa 2 bên lối đi (6 Cột)',
-      'Phông chụp ảnh lưu niệm check-in (1 Bộ)',
-      'Hoa lụa trang trí không gian sân khấu (2 Bộ)',
-      'Giá để ảnh kỷ niệm / banner sự kiện (1 Cái)',
-      'Màn hình LED / Máy chiếu trình chiếu (1 Màn)',
-      'Hệ thống Âm thanh, Ánh sáng Lounge hiện đại (1 Bộ)'
-    ]
-  },
-  'Phòng VIP': {
-    name: 'Hạng mục Dịch vụ Cơ bản Phòng VIP',
-    description: 'Bao gồm các hạng mục trang thiết bị phục vụ tiệc riêng tư tại Phòng VIP Tầng 1 (Sức chứa 10 - 50 khách)',
-    items: [
-      'Bàn ghế đón tiếp & trang trí tiệc riêng tư sang trọng',
-      'Hoa lụa trang trí bàn tiệc cao cấp',
-      'Máy chiếu trình chiếu chất lượng cao (nếu yêu cầu)',
-      'Không gian máy lạnh 2 chiều riêng tư, đẳng cấp',
-      'Đội ngũ nhân viên phục vụ tận bàn chu đáo'
-    ]
+function parseFixedItems(str) {
+  try {
+    const arr = JSON.parse(str || '[]');
+    if (!Array.isArray(arr)) return [];
+    return arr.map((it) =>
+      typeof it === 'string'
+        ? it
+        : `${it.name}${it.qty && it.unit ? ` (${it.qty} ${it.unit})` : ''}`
+    );
+  } catch {
+    return [];
   }
-};
+}
 
 export default function Step3Services() {
   const { estimateData, updateEstimate } = useEstimate();
@@ -122,8 +50,12 @@ export default function Step3Services() {
   }, []);
 
   const currentVenue = allVenues.find(v => v.id === selectedVenueId) || allVenues[0];
-  const currentVenueName = currentVenue?.name || 'Hội trường Tầng 3';
-  const venueIncludedInfo = VENUE_INCLUDED_ITEMS[currentVenueName] || VENUE_INCLUDED_ITEMS['Hội trường Tầng 3'];
+  const currentVenueName = currentVenue?.name || 'Hội trường';
+  const venueIncludedInfo = {
+    name: currentVenue?.fixedPackageName || `Hạng mục Dịch vụ Cơ bản ${currentVenueName}`,
+    description: currentVenue?.fixedPackageDesc || currentVenue?.description || '',
+    items: parseFixedItems(currentVenue?.fixedPackageItems)
+  };
 
   const isEligibleForFreeLaserRing = Number(guestCount) >= 400;
 
@@ -254,7 +186,7 @@ export default function Step3Services() {
 
                 <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2.5">
                   <span className="material-symbols-outlined text-amber-700 text-base shrink-0 mt-0.5">verified</span>
-                  <span>Toàn bộ 13 hạng mục trang trí và thiết bị trên đã nằm trọn gói trong Phí dịch vụ hội trường ({currentVenueName}).</span>
+                  <span>Toàn bộ {venueIncludedInfo.items.length} hạng mục trang trí và thiết bị trên đã nằm trọn gói trong Phí dịch vụ hội trường ({currentVenueName}).</span>
                 </div>
 
               </div>

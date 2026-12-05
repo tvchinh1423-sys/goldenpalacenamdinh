@@ -52,6 +52,14 @@ export default function Footer() {
           <p className="text-sm font-light leading-relaxed mb-6">
             Nơi tôn vinh những khoảnh khắc trọn vẹn. Không gian hoàng gia, dịch vụ đẳng cấp 5 sao tại trung tâm thành phố Nam Định.
           </p>
+          <div className="flex flex-wrap gap-2 text-xs font-semibold">
+            <Link href="/brochure-online" className="px-3 py-1.5 rounded-lg bg-amber-100/70 text-[#a66a3a] hover:bg-amber-200/80 transition-colors">
+              E-Brochure 2026
+            </Link>
+            <Link href="/cam-nang" className="px-3 py-1.5 rounded-lg bg-stone-200/70 text-gray-800 hover:bg-stone-300/80 transition-colors">
+              Cẩm Nang Cưới
+            </Link>
+          </div>
         </div>
 
         {/* Contact */}

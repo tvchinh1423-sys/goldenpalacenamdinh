@@ -19,7 +19,7 @@ function AdminLayoutContent({ children }) {
     if (status === 'authenticated') {
       if (isMember && pathname !== '/admin/personalize' && !pathname.startsWith('/admin/menus/table-designer')) {
         router.replace('/admin/personalize');
-      } else if (isStaff && !pathname.startsWith('/admin/leads') && !pathname.startsWith('/admin/personalize') && !pathname.startsWith('/admin/menus/table-designer')) {
+      } else if (isStaff && !pathname.startsWith('/admin/leads') && !pathname.startsWith('/admin/personalize') && !pathname.startsWith('/admin/menus/table-designer') && !pathname.startsWith('/admin/print-brochure')) {
         router.replace('/admin/leads');
       }
     }
@@ -33,13 +33,12 @@ function AdminLayoutContent({ children }) {
   const allNavItems = [
     { name: 'Bảng điều khiển', href: '/admin', icon: 'dashboard' },
     { name: 'Quản lý Khách hàng', href: '/admin/leads', icon: 'group' },
+    { name: 'In Brochure Phụ Huynh', href: '/admin/print-brochure', icon: 'print' },
     { name: 'Menu Tiệc Để Bàn', href: '/admin/menus/table-designer', icon: 'restaurant_menu' },
     { name: 'Huấn Luyện AI Chat', href: '/admin/ai-training', icon: 'psychology' },
-    { name: 'Quản lý Hội trường', href: '/admin/venues', icon: 'apartment' },
-    { name: 'Gói Dịch vụ', href: '/admin/packages', icon: 'card_giftcard' },
+    { name: 'Hội trường & Gói cố định', href: '/admin/venues', icon: 'apartment' },
     { name: 'Dịch vụ Bổ sung', href: '/admin/addons', icon: 'extension' },
-    { name: 'Thực đơn Cỗ Tiệc', href: '/admin/menus', icon: 'menu_book' },
-    { name: 'Đồ uống', href: '/admin/beverages', icon: 'local_bar' },
+    { name: 'Thực đơn & Đồ uống', href: '/admin/menus', icon: 'menu_book' },
     { name: 'Bài viết & Ưu đãi', href: '/admin/posts', icon: 'article' },
     { name: 'Kỹ Thuật & Cá Nhân Hóa', href: '/admin/personalize', icon: 'auto_awesome' },
     { name: 'Quản Lý Tài Khoản', href: '/admin/users', icon: 'manage_accounts' },
@@ -54,6 +53,7 @@ function AdminLayoutContent({ children }) {
   } else if (isStaff) {
     navItems = [
       { name: 'Quản lý Khách hàng', href: '/admin/leads', icon: 'group' },
+      { name: 'In Brochure Phụ Huynh', href: '/admin/print-brochure', icon: 'print' },
       { name: 'Kỹ Thuật & Cá Nhân Hóa', href: '/admin/personalize', icon: 'auto_awesome' },
       { name: 'Menu Tiệc Để Bàn', href: '/admin/menus/table-designer', icon: 'restaurant_menu' }
     ];
@@ -75,20 +75,20 @@ function AdminLayoutContent({ children }) {
   }
 
   return (
-    <div className="min-h-screen bg-stone-950 text-stone-100 flex flex-col lg:flex-row font-inter">
+    <div className="min-h-screen bg-stone-950 text-stone-100 flex flex-col lg:flex-row font-inter print:block print:bg-white print:text-black">
       
       {/* Mobile Drawer Overlay Backdrop */}
       {isMobileOpen && (
         <div 
           onClick={() => setIsMobileOpen(false)} 
-          className="fixed inset-0 z-40 bg-black/80 backdrop-blur-xs lg:hidden transition-opacity"
+          className="fixed inset-0 z-40 bg-black/80 backdrop-blur-xs lg:hidden transition-opacity print:hidden"
         />
       )}
 
       {/* Sidebar (Responsive Overlay Drawer on Mobile, Fixed Sidebar on Desktop) */}
       <aside className={`
         fixed inset-y-0 left-0 z-50 w-72 bg-stone-900 border-r border-stone-800 flex flex-col transition-transform duration-300 transform shadow-2xl
-        lg:static lg:translate-x-0 lg:w-64 shrink-0
+        lg:static lg:translate-x-0 lg:w-64 shrink-0 print:hidden
         ${isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
       `}>
         <div className="h-16 flex items-center justify-between px-6 border-b border-stone-800 bg-stone-950">
@@ -135,10 +135,10 @@ function AdminLayoutContent({ children }) {
       </aside>
 
       {/* Main Content Viewport */}
-      <main className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden bg-stone-950">
+      <main className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden bg-stone-950 print:h-auto print:overflow-visible print:bg-white print:block">
         
         {/* Topbar */}
-        <header className="h-16 bg-stone-900 border-b border-stone-800 flex items-center justify-between px-4 sm:px-6 shrink-0 shadow-sm">
+        <header className="h-16 bg-stone-900 border-b border-stone-800 flex items-center justify-between px-4 sm:px-6 shrink-0 shadow-sm print:hidden">
           <div className="flex items-center gap-3">
             {/* Hamburger Button for Mobile */}
             <button 
@@ -169,7 +169,7 @@ function AdminLayoutContent({ children }) {
         </header>
 
         {/* Responsive Content Container */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-6 lg:p-8 space-y-6">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-6 lg:p-8 space-y-6 print:overflow-visible print:p-0 print:space-y-0">
           {children}
         </div>
       </main>

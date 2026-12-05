@@ -2,24 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { v4 as uuidv4 } from 'uuid';
 import { sendTelegramNotification } from '@/lib/telegram';
-
-// Business Rule Venue Fee Calculator
-function calculateVenueFee(venueName, guestCount) {
-  const name = venueName || '';
-  const count = Number(guestCount) || 100;
-
-  if (name.includes('Tầng 2')) {
-    if (count >= 350) return 10000000;
-    if (count >= 250) return 12000000;
-    return 0;
-  }
-  if (name.includes('Tầng 3')) {
-    if (count >= 300) return 10000000;
-    if (count >= 250) return 12000000;
-    return 0;
-  }
-  return 2000000; // Tầng 4, Quầy Bar, Phòng VIP
-}
+import { getVenueFeeFromPricings } from '@/lib/venue-pricing';
 
 function parseAddonNumericPrice(addon, guestCount) {
   const raw = addon.description || '';
@@ -111,11 +94,17 @@ export async function POST(request) {
 
     if (selectedVenues && selectedVenues.length > 0) {
       const venues = await prisma.venue.findMany({
-        where: { id: { in: selectedVenues } }
+        where: { id: { in: selectedVenues } },
+        include: {
+          pricings: {
+            where: { status: { in: ['PUBLISHED', 'ACTIVE'] } },
+            orderBy: { guestRangeMin: 'asc' }
+          }
+        }
       });
       
       venues.forEach((v, index) => {
-        const fee = calculateVenueFee(v.name, parsedGuestCount);
+        const fee = getVenueFeeFromPricings(v, parsedGuestCount).fee;
         if (index === 0) {
           venueTotal = Number(fee);
           preferredVenueName = v.name;

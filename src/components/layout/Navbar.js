@@ -190,6 +190,14 @@ export default function Navbar() {
               </Link>
             </div>
           </div>
+
+          <Link href="/brochure-online" className="hover:text-[#a66a3a] transition-colors py-2 whitespace-nowrap flex items-center gap-1">
+            <span>Brochure</span>
+          </Link>
+
+          <Link href="/cam-nang" className="hover:text-[#a66a3a] transition-colors py-2 whitespace-nowrap">
+            Cẩm nang
+          </Link>
         </div>
 
         {/* Desktop CTA Pill (Màn hình lớn >= 1024px) */}
@@ -343,6 +351,22 @@ export default function Navbar() {
                   </div>
                 )}
               </div>
+
+              <Link
+                href="/brochure-online"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block py-3 px-3 rounded-lg hover:bg-amber-50 hover:text-[#a66a3a] transition-colors border-b border-gray-100"
+              >
+                E-Brochure 2026
+              </Link>
+
+              <Link
+                href="/cam-nang"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block py-3 px-3 rounded-lg hover:bg-amber-50 hover:text-[#a66a3a] transition-colors border-b border-gray-100"
+              >
+                Cẩm Nang Tiệc Cưới
+              </Link>
             </div>
 
             {/* Hotline & Address Box in Mobile Menu */}

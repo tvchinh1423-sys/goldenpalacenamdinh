@@ -2,96 +2,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useEstimate } from '@/components/guest/EstimateContext';
-
-function getVenueFeeInfo(venueName, guestCount) {
-  const name = venueName || '';
-  const count = Number(guestCount) || 100;
-
-  if (name.includes('VIP')) {
-    return { eligible: true, fee: 1000000, label: '1.000.000 VNĐ (Phí dịch vụ phòng VIP)' };
-  }
-
-  if (name.includes('Tầng 2')) {
-    if (count < 250) return { eligible: false, fee: 0, reason: 'Tầng 2 chỉ áp dụng cho tiệc từ 250 khách trở lên' };
-    if (count >= 350) return { eligible: true, fee: 10000000, label: '10.000.000 VNĐ (Từ 350 khách trở lên)' };
-    return { eligible: true, fee: 12000000, label: '12.000.000 VNĐ (Từ 250 - 349 khách)' };
-  }
-
-  if (name.includes('Tầng 3')) {
-    if (count < 250) return { eligible: false, fee: 0, reason: 'Tầng 3 chỉ áp dụng cho tiệc từ 250 khách trở lên' };
-    if (count >= 300) return { eligible: true, fee: 10000000, label: '10.000.000 VNĐ (Từ 300 khách trở lên)' };
-    return { eligible: true, fee: 12000000, label: '12.000.000 VNĐ (Từ 250 - 299 khách)' };
-  }
-
-  // Tầng 4 & Quầy Bar
-  return { eligible: true, fee: 2000000, label: '2.000.000 VNĐ (Phí dịch vụ tiêu chuẩn)' };
-}
-
-const SPEC_TANG_2 = {
-  name: 'HỘI TRƯỜNG TẦNG 2',
-  capacity: '350 - 750 khách (35 - 75 mâm)',
-  capacityRaw: '350 - 750',
-  purpose: 'Tiệc',
-  location: 'Tầng 2',
-  services: 'Âm thanh, ánh sáng, màn led',
-  servicesDetail: 'Màn hình LED 30m² P2.5 + Giàn đèn bướm/pha lê biểu diễn',
-  decorPackage: 'Sử dụng gói cố định, Phát sinh ngoài có phụ phí tuỳ mức độ'
-};
-
-const SPEC_TANG_3 = {
-  name: 'HỘI TRƯỜNG TẦNG 3',
-  capacity: '300 - 650 khách (30 - 65 mâm)',
-  capacityRaw: '300 - 650',
-  purpose: 'Tiệc',
-  location: 'Tầng 3',
-  services: 'Âm thanh, ánh sáng, màn led',
-  servicesDetail: 'Màn hình LED 30m² P2.5 + Giàn đèn bướm/pha lê biểu diễn',
-  decorPackage: 'Sử dụng gói cố định, Phát sinh ngoài có phụ phí tuỳ mức độ'
-};
-
-const SPEC_TANG_4 = {
-  name: 'HỘI TRƯỜNG TẦNG 4',
-  capacity: '100 - 300 khách (10 - 30 mâm)',
-  capacityRaw: '100 - 300',
-  purpose: 'Tiệc',
-  location: 'Tầng 4',
-  services: 'Âm thanh, ánh sáng, màn led',
-  servicesDetail: 'Màn hình LED 10m² + Đèn LED tiệc cưới hiện đại',
-  decorPackage: 'Sử dụng gói cố định, Phát sinh ngoài có phụ phí tuỳ mức độ'
-};
-
-const SPEC_BAR = {
-  name: 'QUẦY BAR',
-  capacity: '40 - 100 khách (4 - 10 mâm)',
-  capacityRaw: '40 - 100',
-  purpose: 'Tiệc, Khách lẻ',
-  location: 'Tầng 1',
-  services: 'Âm thanh, ánh sáng, màn led',
-  servicesDetail: 'Âm thanh, ánh sáng Lounge, màn LED / Máy chiếu hiện đại',
-  decorPackage: 'Phát sinh ngoài không phụ phí'
-};
-
-const SPEC_VIP = {
-  name: 'PHÒNG VIP',
-  capacity: '10 - 50 khách (1 - 5 mâm)',
-  capacityRaw: '10 - 50',
-  purpose: 'Tiệc, Khách lẻ',
-  location: 'Tầng 1',
-  services: 'Không sử dụng loa đài',
-  servicesDetail: 'Máy chiếu nếu yêu cầu',
-  decorPackage: 'Phát sinh ngoài không phụ phí'
-};
-
-function getVenueSpec(venueName) {
-  if (!venueName) return null;
-  const n = String(venueName);
-  if (n.includes('Tầng 3')) return SPEC_TANG_3;
-  if (n.includes('Tầng 4')) return SPEC_TANG_4;
-  if (n.includes('Tầng 2')) return SPEC_TANG_2;
-  if (n.includes('Bar')) return SPEC_BAR;
-  if (n.includes('VIP')) return SPEC_VIP;
-  return null;
-}
+import { getVenueFeeFromPricings } from '@/lib/venue-pricing';
 
 export default function Step2Venues() {
   const { estimateData, updateEstimate } = useEstimate();
@@ -205,7 +116,7 @@ export default function Step2Venues() {
                 try { images = JSON.parse(v.images || '[]'); } catch(e) {}
                 const mainImage = images[0] || '/images/hd-venues/tang-3-hd-1.jpg';
 
-                const feeInfo = getVenueFeeInfo(v.name, guestCount);
+                const feeInfo = getVenueFeeFromPricings(v, guestCount);
 
                 return (
                   <div 
@@ -330,10 +241,11 @@ export default function Step2Venues() {
                       <tr>
                         <td className="p-4 font-semibold text-gray-700 bg-gray-50/50">Sức chứa (Khách)</td>
                         {compareObjects.map(v => {
-                          const spec = getVenueSpec(v.name);
+                          const minT = Math.ceil((v.minGuests || 10) / 10);
+                          const maxT = Math.ceil((v.maxGuests || 50) / 10);
                           return (
                             <td key={v.id} className="p-4 text-center font-bold text-gray-900 border-l border-gray-100">
-                              {spec?.capacity || `${v.minGuests} - ${v.maxGuests} khách`}
+                              {v.minGuests} - {v.maxGuests} khách ({minT} - {maxT} mâm)
                             </td>
                           );
                         })}
@@ -341,63 +253,51 @@ export default function Step2Venues() {
 
                       <tr>
                         <td className="p-4 font-semibold text-gray-700 bg-gray-50/50">Mục đích</td>
-                        {compareObjects.map(v => {
-                          const spec = getVenueSpec(v.name);
-                          return (
-                            <td key={v.id} className="p-4 text-center font-medium text-gray-800 border-l border-gray-100">
-                              {spec?.purpose || 'Tiệc'}
-                            </td>
-                          );
-                        })}
+                        {compareObjects.map(v => (
+                          <td key={v.id} className="p-4 text-center font-medium text-gray-800 border-l border-gray-100">
+                            {v.purpose || 'Tiệc'}
+                          </td>
+                        ))}
                       </tr>
 
                       <tr>
                         <td className="p-4 font-semibold text-gray-700 bg-gray-50/50">Vị trí</td>
-                        {compareObjects.map(v => {
-                          const spec = getVenueSpec(v.name);
-                          return (
-                            <td key={v.id} className="p-4 text-center font-medium text-gray-800 border-l border-gray-100">
-                              <span className="inline-block px-3 py-1 bg-amber-50 text-[#a66a3a] font-bold rounded-lg border border-amber-200">
-                                {spec?.location || 'Tầng 1'}
-                              </span>
-                            </td>
-                          );
-                        })}
+                        {compareObjects.map(v => (
+                          <td key={v.id} className="p-4 text-center font-medium text-gray-800 border-l border-gray-100">
+                            <span className="inline-block px-3 py-1 bg-amber-50 text-[#a66a3a] font-bold rounded-lg border border-amber-200">
+                              {v.floorTag || 'Tầng 1'}
+                            </span>
+                          </td>
+                        ))}
                       </tr>
 
                       <tr>
                         <td className="p-4 font-semibold text-gray-700 bg-gray-50/50">Dịch vụ (Tính phí nếu sử dụng)</td>
-                        {compareObjects.map(v => {
-                          const spec = getVenueSpec(v.name);
-                          return (
-                            <td key={v.id} className="p-4 text-center text-gray-700 border-l border-gray-100">
-                              <div className="font-bold text-gray-900">{spec?.services || 'Âm thanh, ánh sáng, màn led'}</div>
-                              {spec?.servicesDetail && spec.servicesDetail !== spec.services && (
-                                <div className="text-[11px] text-gray-500 font-light mt-1 italic">
-                                  ({spec.servicesDetail})
-                                </div>
-                              )}
-                            </td>
-                          );
-                        })}
+                        {compareObjects.map(v => (
+                          <td key={v.id} className="p-4 text-center text-gray-700 border-l border-gray-100">
+                            <div className="font-bold text-gray-900">{v.ledHighlight || 'Âm thanh, ánh sáng, màn LED'}</div>
+                            {v.servicesSummary && (
+                              <div className="text-[11px] text-gray-500 font-light mt-1 italic">
+                                ({v.servicesSummary})
+                              </div>
+                            )}
+                          </td>
+                        ))}
                       </tr>
 
                       <tr>
                         <td className="p-4 font-semibold text-gray-700 bg-gray-50/50">Gói trang trí</td>
-                        {compareObjects.map(v => {
-                          const spec = getVenueSpec(v.name);
-                          return (
-                            <td key={v.id} className="p-4 text-center text-gray-700 border-l border-gray-100 leading-relaxed font-medium">
-                              {spec?.decorPackage || 'Sử dụng gói cố định, Phát sinh ngoài có phụ phí tuỳ mức độ'}
-                            </td>
-                          );
-                        })}
+                        {compareObjects.map(v => (
+                          <td key={v.id} className="p-4 text-center text-gray-700 border-l border-gray-100 leading-relaxed font-medium">
+                            {v.decorPolicy || 'Sử dụng gói cố định, Phát sinh ngoài có phụ phí tuỳ mức độ'}
+                          </td>
+                        ))}
                       </tr>
 
                       <tr>
                         <td className="p-4 font-semibold text-gray-700 bg-gray-50/50">Phí dịch vụ hội trường ({guestCount} khách)</td>
                         {compareObjects.map(v => {
-                          const feeInfo = getVenueFeeInfo(v.name, guestCount);
+                          const feeInfo = getVenueFeeFromPricings(v, guestCount);
                           return (
                             <td key={v.id} className="p-4 text-center font-bold text-[#a66a3a] border-l border-gray-100">
                               {feeInfo.eligible ? feeInfo.label : <span className="text-red-600 font-semibold">{feeInfo.reason}</span>}
@@ -409,7 +309,7 @@ export default function Step2Venues() {
                       <tr className="bg-amber-50/30">
                         <td className="p-4 font-semibold text-gray-800">Hành động chọn sảnh</td>
                         {compareObjects.map(v => {
-                          const feeInfo = getVenueFeeInfo(v.name, guestCount);
+                          const feeInfo = getVenueFeeFromPricings(v, guestCount);
                           return (
                             <td key={v.id} className="p-4 text-center border-l border-amber-200/60">
                               {feeInfo.eligible ? (

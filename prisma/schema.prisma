@@ -36,16 +36,33 @@ model User {
 
 /// 2. Sảnh tiệc
 model Venue {
-  id           String        @id @default(uuid())
-  name         String
-  description  String
-  images       String          @default("[]")
-  minGuests    Int           @map("min_guests")
-  maxGuests    Int           @map("max_guests")
-  displayOrder Int           @default(0) @map("display_order")
-  status       String @default("DRAFT")
-  createdAt    DateTime      @default(now()) @map("created_at")
-  updatedAt    DateTime      @updatedAt @map("updated_at")
+  id                       String        @id @default(uuid())
+  name                     String
+  slug                     String?       @unique
+  subTitle                 String?       @map("sub_title")
+  floorTag                 String?       @map("floor_tag")
+  badgeTag                 String?       @map("badge_tag")
+  category                 String?       @default("LARGE")
+  purpose                  String?
+  ledHighlight             String?       @map("led_highlight")
+  servicesSummary          String?       @map("services_summary")
+  decorPolicy              String?       @map("decor_policy")
+  bestFor                  String?       @map("best_for")
+  description              String
+  features                 String        @default("[]")
+  images                   String        @default("[]")
+  minGuests                Int           @map("min_guests")
+  maxGuests                Int           @map("max_guests")
+  displayOrder             Int           @default(0) @map("display_order")
+  status                   String        @default("DRAFT")
+  fixedPackageName         String?       @map("fixed_package_name")
+  fixedPackageDesc         String?       @map("fixed_package_desc")
+  fixedPackageItems        String        @default("[]") @map("fixed_package_items")
+  fixedPackageListedTotal  Decimal?      @map("fixed_package_listed_total")
+  fixedPackagePromoPrice   Decimal?      @map("fixed_package_promo_price")
+  fixedPackageDiscountNote String?       @map("fixed_package_discount_note")
+  createdAt                DateTime      @default(now()) @map("created_at")
+  updatedAt                DateTime      @updatedAt @map("updated_at")
 
   pricings        VenuePricing[]
   proposalVenues  ProposalVenue[]
@@ -174,32 +191,39 @@ model AddOnServicePricing {
   @@map("add_on_service_pricings")
 }
 
-/// 9. Combo thực đơn mẫu
+/// 9. Combo thực đơn mẫu (Set Menu, Chuyên món, Trẻ em, A la carte)
 model MenuCombo {
   id             String        @id @default(uuid())
   name           String
-  dishes         String          @default("[]")
+  category       String        @default("SET_TIEC")
+  subtitle       String?
+  dishes         String        @default("[]")
   estimatedPrice Decimal       @map("estimated_price") 
-  images         String          @default("[]")
+  priceLabel     String?       @map("price_label")
+  images         String        @default("[]")
   displayOrder   Int           @default(0) @map("display_order")
-  status         String @default("DRAFT")
+  status         String        @default("DRAFT")
   createdAt      DateTime      @default(now()) @map("created_at")
   updatedAt      DateTime      @updatedAt @map("updated_at")
 
   proposalFavorites ProposalFavoriteMenu[]
 
   @@index([status])
+  @@index([status, category])
   @@map("menu_combos")
 }
 
-/// 10. Danh mục đồ uống
+/// 10. Danh mục đồ uống & Phí mang đồ vào
 model BeverageItem {
   id           String        @id @default(uuid())
   name         String
   category     String
   price        Decimal       
+  unit         String?
+  priceLabel   String?       @map("price_label")
+  isCorkageFee Boolean       @default(false) @map("is_corkage_fee")
   displayOrder Int           @default(0) @map("display_order")
-  status       String @default("DRAFT")
+  status       String        @default("DRAFT")
   createdAt    DateTime      @default(now()) @map("created_at")
   updatedAt    DateTime      @updatedAt @map("updated_at")
 
@@ -319,17 +343,22 @@ model SessionTracking {
   @@map("session_trackings")
 }
 
-/// 17. Tin tức và Ưu đãi (Blog / Promotions)
+/// 17. Tin tức và Ưu đãi (Blog / Promotions chuẩn SEO/GEO)
 model Post {
-  id        String   @id @default(uuid())
-  title     String
-  slug      String   @unique
-  content   String
-  image     String?
-  type      String @default("NEWS")
-  published Boolean  @default(true)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id              String   @id @default(uuid())
+  title           String
+  slug            String   @unique
+  category        String   @default("Cẩm nang cưới")
+  excerpt         String?
+  content         String
+  image           String?
+  metaTitle       String?  @map("meta_title")
+  metaDescription String?  @map("meta_description")
+  author          String?  @default("Golden Palace Nam Định")
+  type            String   @default("NEWS")
+  published       Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
 
   @@index([published, createdAt])
   @@map("posts")
@@ -392,4 +421,43 @@ model TableMenu {
 
   @@index([leadId])
   @@map("table_menus")
+}
+
+/// 22. Hồ sơ Cá nhân hóa Tiệc cưới (LED, Nhạc, Drive, Thiệp)
+model PersonalizeProfile {
+  id              String   @id @default(uuid())
+  leadId          String?  @map("lead_id")
+  phone           String
+  partyTitle      String   @default("Lễ Thành Hôn") @map("party_title")
+  groomName       String   @default("") @map("groom_name")
+  brideName       String   @default("") @map("bride_name")
+  eventDate       String   @default("") @map("event_date")
+  eventTime       String?  @map("event_time")
+  venueFloor      String?  @map("venue_floor")
+  driveLink       String?  @map("drive_link")
+  ledTemplate     String?  @map("led_template")
+  ledFont         String?  @map("led_font")
+  musicSelections String   @default("{}") @map("music_selections")
+  payload         String   @default("{}")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([phone])
+  @@index([leadId])
+  @@map("personalize_profiles")
+}
+
+/// 23. Góp ý Website từ khách hàng
+model WebsiteFeedback {
+  id        String   @id @default(uuid())
+  category  String   @default("Góp ý chung")
+  content   String
+  name      String   @default("Khách hàng ẩn danh")
+  phone     String   @default("Không cung cấp")
+  email     String?
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([isRead, createdAt])
+  @@map("website_feedbacks")
 }

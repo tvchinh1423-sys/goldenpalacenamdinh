@@ -151,9 +151,22 @@
     overflow: visible !important;
   }
 
-  /* Hide all elements on page except print mount point or printable card */
-  body > *:not(#print-mount-point):not(#printable-wedding-menu-container) {
+  /* Hide all elements on page except print mount point or printable card (only when NOT printing Brochure) */
+  body:not(:has(#printable-brochure)) > *:not(#print-mount-point):not(#printable-wedding-menu-container) {
     display: none !important;
+  }
+
+  body:has(#printable-brochure) {
+    background: #ffffff !important;
+    color: #000000 !important;
+    min-height: auto !important;
+  }
+
+  #printable-brochure,
+  #printable-brochure * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
   /* Print Mount Point (Cloned to document.body) */

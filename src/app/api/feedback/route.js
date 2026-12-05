@@ -1,36 +1,26 @@
 import { NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
+import { getServerSession } from 'next-auth/next';
+import { authOptions } from '@/lib/auth-options';
+import prisma from '@/lib/prisma';
 
-const FEEDBACK_FILE = path.join(process.cwd(), '.next', 'website-feedback.json');
-
-function readFeedbacks() {
-  try {
-    if (fs.existsSync(FEEDBACK_FILE)) {
-      const data = fs.readFileSync(FEEDBACK_FILE, 'utf8');
-      return JSON.parse(data);
-    }
-  } catch (e) {
-    console.error(e);
-  }
-  return [];
-}
-
-function saveFeedbacks(list) {
-  try {
-    const dir = path.dirname(FEEDBACK_FILE);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    fs.writeFileSync(FEEDBACK_FILE, JSON.stringify(list, null, 2), 'utf8');
-  } catch (e) {
-    console.error(e);
-  }
-}
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export async function GET() {
-  const feedbacks = readFeedbacks();
-  return NextResponse.json({ success: true, feedbacks });
+  const session = await getServerSession(authOptions);
+  if (!session) {
+    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const feedbacks = await prisma.websiteFeedback.findMany({
+      orderBy: { createdAt: 'desc' },
+    });
+    return NextResponse.json({ success: true, feedbacks });
+  } catch (e) {
+    console.error('Error fetching feedbacks:', e);
+    return NextResponse.json({ success: false, feedbacks: [] }, { status: 500 });
+  }
 }
 
 export async function POST(req) {
@@ -38,27 +28,70 @@ export async function POST(req) {
     const body = await req.json();
     const { category, content, name, phone, email } = body;
 
-    if (!content) {
-      return NextResponse.json({ success: false, message: 'Vui lòng nhập nội dung phản hồi' }, { status: 400 });
+    if (!content || !String(content).trim()) {
+      return NextResponse.json(
+        { success: false, message: 'Vui lòng nhập nội dung phản hồi' },
+        { status: 400 }
+      );
     }
 
-    const list = readFeedbacks();
-    const item = {
-      id: `fb-${Date.now()}`,
-      category: category || 'Góp ý chung',
-      content,
-      name: name || 'Khách hàng ẩn danh',
-      phone: phone || 'Không cung cấp',
-      email: email || '',
-      createdAt: new Date().toISOString()
-    };
+    const created = await prisma.websiteFeedback.create({
+      data: {
+        category: category || 'Góp ý chung',
+        content: String(content).trim(),
+        name: name?.trim() || 'Khách hàng ẩn danh',
+        phone: phone?.trim() || 'Không cung cấp',
+        email: email?.trim() || null,
+      },
+    });
 
-    list.unshift(item);
-    saveFeedbacks(list);
-
-    return NextResponse.json({ success: true, message: 'Cảm ơn quý khách đã gửi phản hồi cho Golden Palace!' });
+    return NextResponse.json({
+      success: true,
+      feedback: created,
+      message: 'Cảm ơn quý khách đã gửi phản hồi cho Golden Palace!',
+    });
   } catch (e) {
-    console.error(e);
+    console.error('Error creating feedback:', e);
+    return NextResponse.json({ success: false, message: 'Lỗi server' }, { status: 500 });
+  }
+}
+
+export async function PATCH(req) {
+  const session = await getServerSession(authOptions);
+  if (!session) {
+    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const { id, isRead } = await req.json();
+    if (!id) return NextResponse.json({ success: false, message: 'Missing id' }, { status: 400 });
+
+    const updated = await prisma.websiteFeedback.update({
+      where: { id },
+      data: { isRead: Boolean(isRead) },
+    });
+    return NextResponse.json({ success: true, feedback: updated });
+  } catch (e) {
+    console.error('Error updating feedback:', e);
+    return NextResponse.json({ success: false, message: 'Lỗi server' }, { status: 500 });
+  }
+}
+
+export async function DELETE(req) {
+  const session = await getServerSession(authOptions);
+  if (!session) {
+    return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
+  }
+
+  try {
+    const { searchParams } = new URL(req.url);
+    const id = searchParams.get('id');
+    if (!id) return NextResponse.json({ success: false, message: 'Missing id' }, { status: 400 });
+
+    await prisma.websiteFeedback.delete({ where: { id } });
+    return NextResponse.json({ success: true });
+  } catch (e) {
+    console.error('Error deleting feedback:', e);
     return NextResponse.json({ success: false, message: 'Lỗi server' }, { status: 500 });
   }
 }

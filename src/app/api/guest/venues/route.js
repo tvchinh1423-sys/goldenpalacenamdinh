@@ -1,19 +1,19 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 
-export async function GET(request) {
-  const { searchParams } = new URL(request.url);
-  const guests = parseInt(searchParams.get('guests'));
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
+export async function GET() {
   try {
     const venues = await prisma.venue.findMany({
       where: {
-        status: 'PUBLISHED'
+        status: { in: ['PUBLISHED', 'ACTIVE'] }
       },
       include: {
         pricings: {
           where: {
-            status: 'PUBLISHED'
+            status: { in: ['PUBLISHED', 'ACTIVE'] }
           },
           orderBy: { guestRangeMin: 'asc' }
         }
@@ -23,6 +23,7 @@ export async function GET(request) {
 
     return NextResponse.json(venues);
   } catch (error) {
+    console.error('Error fetching guest venues:', error);
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
 }

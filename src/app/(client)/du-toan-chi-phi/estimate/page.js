@@ -3,23 +3,7 @@ import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useEstimate } from '@/components/guest/EstimateContext';
 import { format } from 'date-fns';
-
-function calculateVenueFee(venueName, guestCount) {
-  const name = venueName || '';
-  const count = Number(guestCount) || 100;
-
-  if (name.includes('Tầng 2')) {
-    if (count >= 350) return 10000000;
-    if (count >= 250) return 12000000;
-    return 0;
-  }
-  if (name.includes('Tầng 3')) {
-    if (count >= 300) return 10000000;
-    if (count >= 250) return 12000000;
-    return 0;
-  }
-  return 2000000;
-}
+import { getVenueFeeFromPricings } from '@/lib/venue-pricing';
 
 function parseAddonPrice(addon, guestCount) {
   const raw = addon.description || '';
@@ -71,20 +55,19 @@ export default function Step5Estimate() {
       let venueName = 'Hội trường Tầng 3';
       let fee = 10000000;
 
-      // 1. Fetch Venue Info
-      if (selectedVenues && selectedVenues.length > 0) {
-        try {
-          const res = await fetch(`/api/guest/venues?guests=${guestCount}`);
-          const venues = await res.json();
-          const selected = venues.find(v => v.id === selectedVenues[0]);
-          if (selected) {
-            venueName = selected.name;
-            fee = calculateVenueFee(selected.name, guestCount);
-          }
-        } catch(e) {}
-      } else {
-        fee = calculateVenueFee('Tầng 3', guestCount);
-      }
+      // 1. Fetch Venue Info from DB
+      try {
+        const res = await fetch(`/api/guest/venues?guests=${guestCount}`);
+        const venues = await res.json();
+        const selected =
+          (selectedVenues && selectedVenues.length > 0
+            ? venues.find((v) => v.id === selectedVenues[0])
+            : null) || venues.find((v) => v.name.includes('Tầng 3')) || venues[0];
+        if (selected) {
+          venueName = selected.name;
+          fee = getVenueFeeFromPricings(selected, guestCount).fee;
+        }
+      } catch (e) {}
 
       setVenueInfo({ name: venueName, fee });
 

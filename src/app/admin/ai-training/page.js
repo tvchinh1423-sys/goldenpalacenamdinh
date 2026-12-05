@@ -174,13 +174,15 @@ export default function AiTrainingPage() {
   return (
     <div className="space-y-6 font-inter">
       {/* Header Banner */}
-      <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div className="bg-stone-900 p-6 rounded-2xl border border-amber-500/30 shadow-xl text-white flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-[#a66a3a] block mb-1">
-            🤖 Trợ Lý AI Automation
+          <span className="text-[10px] font-bold uppercase tracking-widest text-amber-400 block mb-1">
+            Trợ Lý AI Automation
           </span>
-          <h2 className="text-xl font-bold text-gray-900">Huấn Luyện & Quản Lý Trợ Lý AI Chatbot</h2>
-          <p className="text-xs text-gray-500 mt-1">
+          <h2 className="text-xl sm:text-2xl font-playfair font-bold text-amber-300">
+            Huấn Luyện & Quản Lý Trợ Lý AI Chatbot
+          </h2>
+          <p className="text-xs text-stone-300 mt-1">
             Thiết lập câu trả lời mẫu "Nếu khách hỏi... thì trả lời...", xem nhật ký câu hỏi khách hàng và huấn luyện AI.
           </p>
         </div>

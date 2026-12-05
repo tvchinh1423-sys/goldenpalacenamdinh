@@ -2,64 +2,35 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
-import fs from 'fs';
-import path from 'path';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-const DATA_FILE_TMP = path.join('/tmp', 'personalize-profiles.json');
-const DATA_FILE_LOCAL = path.join(process.cwd(), 'src', 'data', 'personalize-profiles.json');
-
-function getCachedProfiles() {
-  if (global.gpProfilesCache && Array.isArray(global.gpProfilesCache)) {
-    return global.gpProfilesCache;
-  }
-  try {
-    if (fs.existsSync(DATA_FILE_TMP)) {
-      return JSON.parse(fs.readFileSync(DATA_FILE_TMP, 'utf8'));
-    }
-    if (fs.existsSync(DATA_FILE_LOCAL)) {
-      return JSON.parse(fs.readFileSync(DATA_FILE_LOCAL, 'utf8'));
-    }
-  } catch (e) {}
-  return [];
-}
-
 async function getProfilesFromDb() {
-  if (global.gpProfilesCache && Array.isArray(global.gpProfilesCache) && global.gpProfilesCache.length > 0) {
-    return global.gpProfilesCache;
-  }
   try {
-    const leads = await prisma.lead.findMany({
-      where: {
-        internalNotes: {
-          contains: '[PERSONALIZE_PROFILE]'
-        }
-      },
+    const rows = await prisma.personalizeProfile.findMany({
       orderBy: { updatedAt: 'desc' }
     });
-
-    const dbProfiles = leads.map(l => {
+    return rows.map((row) => {
+      let parsed = {};
       try {
-        if (l.internalNotes && l.internalNotes.includes('[PERSONALIZE_PROFILE]')) {
-          const match = l.internalNotes.match(/\[PERSONALIZE_PROFILE\]([\s\S]*)/);
-          if (match && match[1]) {
-            const parsed = JSON.parse(match[1].trim());
-            return { ...parsed, dbLeadId: l.id };
-          }
-        }
-      } catch (err) {}
-      return null;
-    }).filter(Boolean);
-
-    if (dbProfiles.length > 0) {
-      global.gpProfilesCache = dbProfiles;
-      return dbProfiles;
-    }
-  } catch (e) {}
-
-  return getCachedProfiles();
+        parsed = JSON.parse(row.payload || '{}');
+      } catch {}
+      return {
+        ...parsed,
+        id: row.id,
+        dbLeadId: row.leadId || parsed.dbLeadId || null,
+        phone: row.phone || parsed.phone || '',
+        partyTitle: row.partyTitle || parsed.partyTitle || 'Lễ Thành Hôn',
+        groomName: row.groomName || parsed.groomName || '',
+        brideName: row.brideName || parsed.brideName || '',
+        eventDate: row.eventDate || parsed.eventDate || '',
+      };
+    });
+  } catch (e) {
+    console.error('Error loading personalize profiles:', e);
+    return [];
+  }
 }
 
 const noCacheHeaders = {
@@ -292,31 +263,28 @@ export async function POST(request) {
       });
     }
 
-    // Also update internalNotes on lead if lead exists to keep personalize profile 100% in sync
-    if (lead && lead.internalNotes && lead.internalNotes.includes('[PERSONALIZE_PROFILE]')) {
-      try {
-        const match = lead.internalNotes.match(/\[PERSONALIZE_PROFILE\]([\s\S]*)/);
-        if (match && match[1]) {
-          const profile = JSON.parse(match[1].trim());
-          profile.khaiViText = (Array.isArray(khaiVi) ? khaiVi : []).join('\n');
-          profile.monChinhText = (Array.isArray(monChinh) ? monChinh : []).join('\n');
-          profile.trangMiengText = (Array.isArray(trangMieng) ? trangMieng : []).join('\n');
-          profile.doUongText = (Array.isArray(doUong) ? doUong : []).join('\n');
-          profile.partyTitle = title || profile.partyTitle;
-          profile.updatedAt = new Date().toISOString();
-
-          await prisma.lead.update({
-            where: { id: lead.id },
-            data: {
-              internalNotes: `[PERSONALIZE_PROFILE] ${JSON.stringify(profile)}`
-            }
-          });
-
-          // Invalidate memory cache so next read fetches fresh DB data
-          global.gpProfilesCache = null;
-        }
-      } catch (e) {}
-    }
+    // Also sync to personalizeProfile in PostgreSQL if linked
+    try {
+      const prof = await prisma.personalizeProfile.findFirst({
+        where: { OR: [{ leadId: targetLeadId }, { id: leadId }] }
+      });
+      if (prof) {
+        let payloadObj = {};
+        try { payloadObj = JSON.parse(prof.payload || '{}'); } catch {}
+        payloadObj.khaiViText = (Array.isArray(khaiVi) ? khaiVi : []).join('\n');
+        payloadObj.monChinhText = (Array.isArray(monChinh) ? monChinh : []).join('\n');
+        payloadObj.trangMiengText = (Array.isArray(trangMieng) ? trangMieng : []).join('\n');
+        payloadObj.doUongText = (Array.isArray(doUong) ? doUong : []).join('\n');
+        payloadObj.partyTitle = title || payloadObj.partyTitle;
+        await prisma.personalizeProfile.update({
+          where: { id: prof.id },
+          data: {
+            partyTitle: title || prof.partyTitle,
+            payload: JSON.stringify(payloadObj)
+          }
+        });
+      }
+    } catch (e) {}
 
     return NextResponse.json({ success: true, data: saved }, { headers: noCacheHeaders });
 

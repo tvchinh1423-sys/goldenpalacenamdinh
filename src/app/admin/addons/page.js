@@ -29,18 +29,25 @@ export default async function AddOnsPage() {
   const formatCurrency = (val) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(Number(val));
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-headline-sm text-on-surface">Quản lý Dịch vụ bổ sung</h2>
-        <button className="bg-primary text-white px-4 py-2 rounded-lg font-label-md flex items-center gap-2 hover:bg-primary/90 transition-colors shadow-sm">
-          <span className="material-symbols-outlined text-[20px]">add</span>
+    <div className="space-y-6 text-gray-900">
+      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-stone-900 p-6 rounded-2xl border border-amber-500/30 shadow-xl text-white">
+        <div>
+          <span className="text-[10px] uppercase tracking-widest text-amber-400 font-bold block mb-1">
+            Giải trí & Phụ kiện nâng cao
+          </span>
+          <h2 className="text-xl sm:text-2xl font-playfair font-bold text-amber-300">
+            Quản lý Dịch vụ bổ sung
+          </h2>
+        </div>
+        <button className="bg-amber-500 text-stone-950 px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 hover:bg-amber-400 transition-colors shadow-sm">
+          <span className="material-symbols-outlined text-[18px]">add</span>
           Thêm Dịch vụ
         </button>
       </div>
 
-      <div className="glass-panel rounded-xl border border-outline-variant/30 overflow-hidden">
-        <table className="w-full text-left font-body-md">
-          <thead className="bg-surface-container-lowest text-on-surface-variant border-b border-outline-variant/30">
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-md overflow-hidden">
+        <table className="w-full text-left text-sm text-gray-900">
+          <thead className="bg-gray-900 text-amber-200 border-b border-gray-800 text-xs uppercase tracking-wider">
             <tr>
               <th className="px-6 py-4 font-label-md font-semibold w-16">Ảnh</th>
               <th className="px-6 py-4 font-label-md font-semibold">Tên dịch vụ</th>

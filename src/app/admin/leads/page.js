@@ -64,13 +64,20 @@ export default async function LeadsPage({ searchParams }) {
 
   return (
     <div className="space-y-6 font-inter">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-2xl border border-gray-200 shadow-xs">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-stone-900 p-6 rounded-2xl border border-amber-500/30 shadow-xl text-white">
         <div>
-          <h2 className="text-xl font-bold text-gray-900">Quản lý Khách hàng (Leads) & Thông báo Telegram / Zalo</h2>
-          <p className="text-xs text-gray-500 mt-1">Đồng bộ yêu cầu đặt tiệc và gửi thông báo tự động tới Telegram & Zalo</p>
+          <span className="text-[10px] uppercase tracking-widest text-amber-400 font-bold block mb-1">
+            CRM & Automation
+          </span>
+          <h2 className="text-xl sm:text-2xl font-playfair font-bold text-amber-300">
+            Quản lý Khách hàng (Leads) & Thông báo Telegram / Zalo
+          </h2>
+          <p className="text-xs text-stone-300 mt-1">
+            Đồng bộ yêu cầu đặt tiệc và gửi thông báo tự động tới Telegram & Zalo
+          </p>
         </div>
         
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 text-gray-900">
           <TelegramHeaderButton />
           <ZaloHeaderButton />
           <form className="flex gap-2">

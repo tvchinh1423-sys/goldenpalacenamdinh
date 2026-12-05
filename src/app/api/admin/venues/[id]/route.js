@@ -19,11 +19,11 @@ export async function GET(request, { params }) {
         }
       }
     });
-    
+
     if (!venue) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
-    
+
     return NextResponse.json(venue);
   } catch (error) {
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
@@ -39,22 +39,71 @@ export async function PUT(request, { params }) {
 
   try {
     const body = await request.json();
-    const { name, description, minGuests, maxGuests, displayOrder, status, images } = body;
-
     const updateData = {};
-    if (name !== undefined) updateData.name = name;
-    if (description !== undefined) updateData.description = description;
-    if (minGuests !== undefined) updateData.minGuests = minGuests;
-    if (maxGuests !== undefined) updateData.maxGuests = maxGuests;
-    if (displayOrder !== undefined) updateData.displayOrder = displayOrder;
-    if (status !== undefined) updateData.status = status;
-    if (images !== undefined) updateData.images = images;
+
+    const stringFields = [
+      'name',
+      'slug',
+      'subTitle',
+      'floorTag',
+      'badgeTag',
+      'category',
+      'purpose',
+      'ledHighlight',
+      'servicesSummary',
+      'decorPolicy',
+      'bestFor',
+      'description',
+      'status',
+      'fixedPackageName',
+      'fixedPackageDesc',
+      'fixedPackageDiscountNote'
+    ];
+
+    for (const f of stringFields) {
+      if (body[f] !== undefined) {
+        updateData[f] = body[f];
+      }
+    }
+
+    if (body.minGuests !== undefined) updateData.minGuests = Number(body.minGuests);
+    if (body.maxGuests !== undefined) updateData.maxGuests = Number(body.maxGuests);
+    if (body.displayOrder !== undefined) updateData.displayOrder = Number(body.displayOrder);
+    if (body.images !== undefined) {
+      updateData.images = typeof body.images === 'string' ? body.images : JSON.stringify(body.images);
+    }
+    if (body.features !== undefined) {
+      updateData.features = typeof body.features === 'string' ? body.features : JSON.stringify(body.features);
+    }
+    if (body.fixedPackageItems !== undefined) {
+      updateData.fixedPackageItems =
+        typeof body.fixedPackageItems === 'string'
+          ? body.fixedPackageItems
+          : JSON.stringify(body.fixedPackageItems);
+    }
+    if (body.fixedPackageListedTotal !== undefined) {
+      updateData.fixedPackageListedTotal =
+        body.fixedPackageListedTotal === null || body.fixedPackageListedTotal === ''
+          ? null
+          : Number(body.fixedPackageListedTotal);
+    }
+    if (body.fixedPackagePromoPrice !== undefined) {
+      updateData.fixedPackagePromoPrice =
+        body.fixedPackagePromoPrice === null || body.fixedPackagePromoPrice === ''
+          ? null
+          : Number(body.fixedPackagePromoPrice);
+    }
 
     const venue = await prisma.venue.update({
       where: { id },
-      data: updateData
+      data: updateData,
+      include: {
+        pricings: {
+          orderBy: { guestRangeMin: 'asc' }
+        }
+      }
     });
-    
+
     return NextResponse.json(venue);
   } catch (error) {
     console.error('Failed to update venue:', error);
@@ -117,7 +166,7 @@ export async function DELETE(request, { params }) {
     await prisma.venue.delete({
       where: { id }
     });
-    
+
     return NextResponse.json({ success: true });
   } catch (error) {
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
