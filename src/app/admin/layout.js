@@ -34,7 +34,6 @@ function AdminLayoutContent({ children }) {
     { name: 'Bảng điều khiển', href: '/admin', icon: 'dashboard' },
     { name: 'Quản lý Khách hàng', href: '/admin/leads', icon: 'group' },
     { name: 'In Brochure Phụ Huynh', href: '/admin/print-brochure', icon: 'print' },
-    { name: 'Menu Tiệc Để Bàn', href: '/admin/menus/table-designer', icon: 'restaurant_menu' },
     { name: 'Huấn Luyện AI Chat', href: '/admin/ai-training', icon: 'psychology' },
     { name: 'Hội trường & Gói cố định', href: '/admin/venues', icon: 'apartment' },
     { name: 'Dịch vụ Bổ sung', href: '/admin/addons', icon: 'extension' },
@@ -54,8 +53,7 @@ function AdminLayoutContent({ children }) {
     navItems = [
       { name: 'Quản lý Khách hàng', href: '/admin/leads', icon: 'group' },
       { name: 'In Brochure Phụ Huynh', href: '/admin/print-brochure', icon: 'print' },
-      { name: 'Kỹ Thuật & Cá Nhân Hóa', href: '/admin/personalize', icon: 'auto_awesome' },
-      { name: 'Menu Tiệc Để Bàn', href: '/admin/menus/table-designer', icon: 'restaurant_menu' }
+      { name: 'Kỹ Thuật & Cá Nhân Hóa', href: '/admin/personalize', icon: 'auto_awesome' }
     ];
   }
 
