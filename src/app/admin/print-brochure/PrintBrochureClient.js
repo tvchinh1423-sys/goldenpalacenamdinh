@@ -123,7 +123,18 @@ function EditableText({
   );
 }
 
-function MasterFooter({ pageNum, releaseDate, isBW, siteConfig, studioColors }) {
+function MasterFooter({
+  pageNum,
+  releaseDate,
+  onChangeReleaseDate,
+  isBW,
+  siteConfig,
+  onUpdateSiteField,
+  studioColors,
+  editMode,
+  getText,
+  setText,
+}) {
   const numStr = String(pageNum).padStart(2, '0');
   const accentColor = isBW ? '#000000' : studioColors?.accentColor || '#8B6914';
   const website = siteConfig?.websiteUrl || 'goldenpalacenamdinh.com';
@@ -160,23 +171,58 @@ function MasterFooter({ pageNum, releaseDate, isBW, siteConfig, studioColors }) 
             className="font-playfair font-bold uppercase tracking-wider text-[10.5px]"
             style={{ color: accentColor }}
           >
-            {brandName}
+            <EditableText
+              value={brandName}
+              editMode={editMode}
+              onCommit={(val) => onUpdateSiteField?.('brandName', val)}
+            />
           </div>
-          <div className="text-[8.5px] text-gray-700">{brandSubtitle}</div>
+          <div className="text-[8.5px] text-gray-700">
+            <EditableText
+              value={brandSubtitle}
+              editMode={editMode}
+              onCommit={(val) => onUpdateSiteField?.('brandSubtitle', val)}
+            />
+          </div>
         </div>
       </div>
 
       <div className="text-center leading-tight px-1">
         <div className="font-bold text-[#111111]">
-          {website} | {hotline}
+          <EditableText
+            value={website}
+            editMode={editMode}
+            onCommit={(val) => onUpdateSiteField?.('websiteUrl', val)}
+          />{' '}
+          |{' '}
+          <EditableText
+            value={hotline}
+            editMode={editMode}
+            onCommit={(val) => onUpdateSiteField?.('hotline', val)}
+          />
         </div>
         <div className="italic text-[9px] text-gray-700 mt-0.5">
-          Chính sách và thực đơn áp dụng riêng cho Tiệc Cưới
+          <EditableText
+            value={getText('footerNote')}
+            editMode={editMode}
+            onCommit={(val) => setText('footerNote', val)}
+          />
         </div>
       </div>
 
       <div className="text-right font-semibold text-[#111111] whitespace-nowrap shrink-0">
-        Ngày phát hành: <span className="font-bold">{releaseDate}</span>
+        <EditableText
+          value={getText('releaseDateLabel')}
+          editMode={editMode}
+          onCommit={(val) => setText('releaseDateLabel', val)}
+        />{' '}
+        <span className="font-bold">
+          <EditableText
+            value={releaseDate}
+            editMode={editMode}
+            onCommit={(val) => onChangeReleaseDate?.(val)}
+          />
+        </span>
       </div>
     </footer>
   );
@@ -233,11 +279,58 @@ export default function PrintBrochureClient({
   const pagesContainerRef = useRef(null);
 
   // Site Config fields
+  const [brandNameState, setBrandNameState] = useState(cfg.brandName);
+  const [brandSubtitleState, setBrandSubtitleState] = useState(cfg.brandSubtitle);
+  const [websiteUrlState, setWebsiteUrlState] = useState(cfg.websiteUrl);
+  const [openHoursState, setOpenHoursState] = useState(cfg.openHours);
   const [promoPeriod, setPromoPeriod] = useState(cfg.promoPeriod);
   const [addressState, setAddressState] = useState(cfg.address);
   const [hotlineState, setHotlineState] = useState(cfg.hotline);
   const [vatNoteState, setVatNoteState] = useState(cfg.vatNote);
   const [releaseDate, setReleaseDate] = useState(() => todayDate || getTodayVN());
+
+  const liveSiteConfig = useMemo(
+    () => ({
+      ...cfg,
+      brandName: brandNameState,
+      brandSubtitle: brandSubtitleState,
+      websiteUrl: websiteUrlState,
+      openHours: openHoursState,
+      address: addressState,
+      hotline: hotlineState,
+    }),
+    [
+      cfg,
+      brandNameState,
+      brandSubtitleState,
+      websiteUrlState,
+      openHoursState,
+      addressState,
+      hotlineState,
+    ]
+  );
+
+  const handleUpdateSiteField = (field, val) => {
+    if (field === 'brandName') setBrandNameState(val);
+    else if (field === 'brandSubtitle') setBrandSubtitleState(val);
+    else if (field === 'websiteUrl') setWebsiteUrlState(val);
+    else if (field === 'openHours') setOpenHoursState(val);
+    else if (field === 'hotline') setHotlineState(val);
+    else if (field === 'address') setAddressState(val);
+  };
+
+  const getText = (key) =>
+    studioConfig.texts?.[key] ?? DEFAULT_PRINT_STUDIO_CONFIG.texts?.[key] ?? '';
+
+  const setText = (key, val) => {
+    setStudioConfig((prev) => ({
+      ...prev,
+      texts: {
+        ...(prev.texts || DEFAULT_PRINT_STUDIO_CONFIG.texts),
+        [key]: val,
+      },
+    }));
+  };
 
   // Editable Draft Data States
   const [venuesState, setVenuesState] = useState(() =>
@@ -351,12 +444,13 @@ export default function PrintBrochureClient({
       const cat = normalizeVNText(d.category || '').toLowerCase();
       return !cat.includes('rượu') && !cat.includes('bia');
     });
-    return [
-      { title: '1. RƯỢU', categoryKey: 'Rượu', items: ruou },
-      { title: '2. BIA', categoryKey: 'Bia', items: bia },
-      { title: '3. NƯỚC LỌC & NƯỚC NGỌT', categoryKey: 'Nước lọc & Nước ngọt', items: nuoc },
+    const rawGroups = [
+      { title: getText('drinksGroupRuou'), textKey: 'drinksGroupRuou', categoryKey: 'Rượu', items: ruou },
+      { title: getText('drinksGroupBia'), textKey: 'drinksGroupBia', categoryKey: 'Bia', items: bia },
+      { title: getText('drinksGroupNuoc'), textKey: 'drinksGroupNuoc', categoryKey: 'Nước lọc & Nước ngọt', items: nuoc },
     ];
-  }, [drinksState]);
+    return rawGroups;
+  }, [drinksState, studioConfig.texts]);
 
   /* ═══ STUDIO STYLE HELPERS ═══ */
   const updateStudioGlobal = (section, key, val) => {
@@ -856,10 +950,15 @@ export default function PrintBrochureClient({
         initialVenues.find((v) => v.slug === 'tang-2')?.images?.[0] ||
         '/images/hd-venues/tang-2-hd-15.jpg'
     );
+    setBrandNameState(cfg.brandName);
+    setBrandSubtitleState(cfg.brandSubtitle);
+    setWebsiteUrlState(cfg.websiteUrl);
+    setOpenHoursState(cfg.openHours);
     setPromoPeriod(cfg.promoPeriod);
     setAddressState(cfg.address);
     setHotlineState(cfg.hotline);
     setVatNoteState(cfg.vatNote);
+    setReleaseDate(todayDate || getTodayVN());
     setCoverNotes(structuredClone(cfg.coverNotes || DEFAULT_SITE_CONFIG.coverNotes));
     setMenuStandardNotes(
       structuredClone(
@@ -892,6 +991,10 @@ export default function PrintBrochureClient({
           corkageFees: corkageState,
           deletedBeverageIds,
           siteConfig: {
+            brandName: brandNameState,
+            brandSubtitle: brandSubtitleState,
+            websiteUrl: websiteUrlState,
+            openHours: openHoursState,
             promoPeriod,
             address: addressState,
             hotline: hotlineState,
@@ -1218,16 +1321,41 @@ export default function PrintBrochureClient({
                             className="text-2xl font-playfair font-bold uppercase tracking-wide"
                             style={{ color: activeAccent }}
                           >
-                            {cfg.brandName}
+                            <EditableText
+                              value={brandNameState}
+                              editMode={editMode && isAdmin}
+                              onCommit={setBrandNameState}
+                            />
                           </h1>
                           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-800">
-                            {cfg.brandSubtitle}
+                            <EditableText
+                              value={brandSubtitleState}
+                              editMode={editMode && isAdmin}
+                              onCommit={setBrandSubtitleState}
+                            />
                           </p>
                         </div>
                       </div>
                       <div className="text-right text-xs font-bold leading-snug text-[#111111]">
-                        <div className="text-sm">Hotline: {hotlineState}</div>
-                        <div className="text-gray-700">{cfg.websiteUrl}</div>
+                        <div className="text-sm">
+                          <EditableText
+                            value={getText('coverHotlinePrefix')}
+                            editMode={editMode && isAdmin}
+                            onCommit={(val) => setText('coverHotlinePrefix', val)}
+                          />{' '}
+                          <EditableText
+                            value={hotlineState}
+                            editMode={editMode && isAdmin}
+                            onCommit={setHotlineState}
+                          />
+                        </div>
+                        <div className="text-gray-700">
+                          <EditableText
+                            value={websiteUrlState}
+                            editMode={editMode && isAdmin}
+                            onCommit={setWebsiteUrlState}
+                          />
+                        </div>
                       </div>
                     </div>
                   );
@@ -1250,13 +1378,25 @@ export default function PrintBrochureClient({
                           color: activeAccent,
                         }}
                       >
-                        Ấn phẩm tư vấn chính thức dành riêng cho Tiệc Cưới
+                        <EditableText
+                          value={getText('coverBadge')}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('coverBadge', val)}
+                        />
                       </span>
                       <h2 className="text-[25pt] font-playfair font-bold uppercase leading-[1.15]">
-                        CHƯƠNG TRÌNH QUÀ TẶNG TIỆC CƯỚI 2026
+                        <EditableText
+                          value={getText('coverTitle')}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('coverTitle', val)}
+                        />
                       </h2>
                       <p className="text-sm font-bold">
-                        Thời gian áp dụng:{' '}
+                        <EditableText
+                          value={getText('coverPeriodLabel')}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('coverPeriodLabel', val)}
+                        />{' '}
                         <EditableText
                           value={promoPeriod}
                           editMode={editMode && isAdmin}
@@ -1324,26 +1464,57 @@ export default function PrintBrochureClient({
                     >
                       {bWrap.badge}
                       <h3
-                        className="font-bold uppercase text-xs tracking-wider pb-1"
+                        className="font-bold uppercase text-xs tracking-wider pb-1 flex items-center justify-between gap-2"
                         style={{
                           borderBottom: `1px solid ${activeBorder}`,
                           color: activeAccent,
                         }}
                       >
-                        THÔNG TIN CHUNG &amp; LƯU Ý QUAN TRỌNG
+                        <EditableText
+                          value={getText('coverNotesTitle')}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('coverNotesTitle', val)}
+                        />
+                        {editMode && isAdmin && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setCoverNotes((prev) => [...prev, 'Dòng lưu ý mới...']);
+                            }}
+                            className="print:hidden px-2 py-0.5 bg-emerald-600 text-white rounded text-[10px] font-bold cursor-pointer normal-case"
+                          >
+                            + Thêm dòng
+                          </button>
+                        )}
                       </h3>
                       <ul className="list-disc pl-5 space-y-1 leading-[1.32]">
                         {coverNotes.map((note, idx) => (
                           <li key={idx}>
-                            <EditableText
-                              value={note}
-                              editMode={editMode && isAdmin}
-                              onCommit={(val) =>
-                                setCoverNotes((prev) =>
-                                  prev.map((n, i) => (i === idx ? val : n))
-                                )
-                              }
-                            />
+                            <div className="flex items-start justify-between gap-2">
+                              <EditableText
+                                value={note}
+                                editMode={editMode && isAdmin}
+                                onCommit={(val) =>
+                                  setCoverNotes((prev) =>
+                                    prev.map((n, i) => (i === idx ? val : n))
+                                  )
+                                }
+                                className="flex-1"
+                              />
+                              {editMode && isAdmin && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setCoverNotes((prev) => prev.filter((_, i) => i !== idx));
+                                  }}
+                                  className="print:hidden text-rose-600 font-bold text-xs px-1 cursor-pointer shrink-0"
+                                >
+                                  ×
+                                </button>
+                              )}
+                            </div>
                           </li>
                         ))}
                       </ul>
@@ -1364,11 +1535,37 @@ export default function PrintBrochureClient({
                         className="font-bold uppercase text-xs"
                         style={{ color: activeAccent }}
                       >
-                        TRỰC TIẾP THAM QUAN &amp; ĐẶT TIỆC CƯỚI
+                        <EditableText
+                          value={getText('coverContactTitle')}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('coverContactTitle', val)}
+                        />
                       </div>
-                      <div>• Mở cửa đón khách: {cfg.openHours} tất cả các ngày</div>
                       <div>
-                        • Hotline Tiệc Cưới:{' '}
+                        •{' '}
+                        <EditableText
+                          value={getText('coverOpenHoursLabel')}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('coverOpenHoursLabel', val)}
+                        />{' '}
+                        <EditableText
+                          value={openHoursState}
+                          editMode={editMode && isAdmin}
+                          onCommit={setOpenHoursState}
+                        />{' '}
+                        <EditableText
+                          value={getText('coverOpenHoursSuffix')}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('coverOpenHoursSuffix', val)}
+                        />
+                      </div>
+                      <div>
+                        •{' '}
+                        <EditableText
+                          value={getText('coverHotlineLabel')}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('coverHotlineLabel', val)}
+                        />{' '}
                         <strong className="text-sm">
                           <EditableText
                             value={hotlineState}
@@ -1392,7 +1589,11 @@ export default function PrintBrochureClient({
                       style={{ borderLeft: `2px solid ${activeBorder}` }}
                     >
                       <div className="max-w-[46mm] text-[9.5px] font-bold uppercase leading-tight text-right text-[#111111]">
-                        QUÉT MÃ HOẶC TRUY CẬP WEBSITE: {cfg.websiteUrl} ĐỂ XEM THÔNG TIN TIỆC CƯỚI CẬP NHẬT HÀNG NGÀY
+                        <EditableText
+                          value={getText('coverQrCaption').replace('{WEBSITE}', websiteUrlState)}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('coverQrCaption', val)}
+                        />
                       </div>
                       <div
                         className="w-[96px] h-[96px] bg-white flex items-center justify-center shrink-0"
@@ -1418,9 +1619,14 @@ export default function PrintBrochureClient({
             <MasterFooter
               pageNum={1}
               releaseDate={releaseDate}
+              onChangeReleaseDate={setReleaseDate}
               isBW={isBW}
-              siteConfig={{ ...cfg, address: addressState, hotline: hotlineState }}
+              siteConfig={liveSiteConfig}
+              onUpdateSiteField={handleUpdateSiteField}
               studioColors={{ accentColor: activeAccent }}
+              editMode={editMode && isAdmin}
+              getText={getText}
+              setText={setText}
             />
           </section>
 
@@ -1445,9 +1651,10 @@ export default function PrintBrochureClient({
                   )
                 : 0;
             const discountSub =
-              discountPct > 0
+              v.fixedPackageDiscountNote ||
+              (discountPct > 0
                 ? `Ưu đãi áp dụng (giảm ${discountPct}%)`
-                : 'Giá trị ưu đãi áp dụng';
+                : 'Giá trị ưu đãi áp dụng');
 
             return (
               <section
@@ -1490,7 +1697,17 @@ export default function PrintBrochureClient({
                               className="text-[10px] font-bold uppercase tracking-widest"
                               style={{ color: activeAccent }}
                             >
-                              KHÔNG GIAN TIỆC CƯỚI • {v.floorTag}
+                              <EditableText
+                                value={getText('hallEyebrow')}
+                                editMode={editMode && isAdmin}
+                                onCommit={(val) => setText('hallEyebrow', val)}
+                              />{' '}
+                              •{' '}
+                              <EditableText
+                                value={v.floorTag || ''}
+                                editMode={editMode && isAdmin}
+                                onCommit={(val) => updateVenueField(v.id, { floorTag: val })}
+                              />
                             </span>
                             <h2 className="text-2xl font-playfair font-bold uppercase leading-tight">
                               <EditableText
@@ -1507,7 +1724,11 @@ export default function PrintBrochureClient({
                               color: activeAccent,
                             }}
                           >
-                            Sức chứa:{' '}
+                            <EditableText
+                              value={getText('hallCapacityLabel')}
+                              editMode={editMode && isAdmin}
+                              onCommit={(val) => setText('hallCapacityLabel', val)}
+                            />{' '}
                             <EditableText
                               value={String(v.minGuests)}
                               editMode={editMode && isAdmin}
@@ -1521,7 +1742,11 @@ export default function PrintBrochureClient({
                               isNumeric
                               onCommit={(num) => updateVenueField(v.id, { maxGuests: num })}
                             />{' '}
-                            khách
+                            <EditableText
+                              value={getText('hallGuestSuffix')}
+                              editMode={editMode && isAdmin}
+                              onCommit={(val) => setText('hallGuestSuffix', val)}
+                            />
                           </div>
                         </div>
                       );
@@ -1604,7 +1829,11 @@ export default function PrintBrochureClient({
                               />
                             </span>
                             <span className="text-[10px] font-semibold text-gray-700">
-                              Đơn vị tính: VNĐ (Chưa gồm VAT)
+                              <EditableText
+                                value={getText('hallUnitNote')}
+                                editMode={editMode && isAdmin}
+                                onCommit={(val) => setText('hallUnitNote', val)}
+                              />
                             </span>
                           </div>
 
@@ -1623,20 +1852,46 @@ export default function PrintBrochureClient({
                                 }}
                               >
                                 <th className="border border-[#9A7B2C]/60 p-1.5 w-9 text-center">
-                                  STT
+                                  <EditableText
+                                    value={getText('hallColStt')}
+                                    editMode={editMode && isAdmin}
+                                    onCommit={(val) => setText('hallColStt', val)}
+                                  />
                                 </th>
-                                <th className="border border-[#9A7B2C]/60 p-1.5">DANH MỤC</th>
+                                <th className="border border-[#9A7B2C]/60 p-1.5">
+                                  <EditableText
+                                    value={getText('hallColName')}
+                                    editMode={editMode && isAdmin}
+                                    onCommit={(val) => setText('hallColName', val)}
+                                  />
+                                </th>
                                 <th className="border border-[#9A7B2C]/60 p-1.5 w-14 text-center">
-                                  ĐV
+                                  <EditableText
+                                    value={getText('hallColUnit')}
+                                    editMode={editMode && isAdmin}
+                                    onCommit={(val) => setText('hallColUnit', val)}
+                                  />
                                 </th>
                                 <th className="border border-[#9A7B2C]/60 p-1.5 w-12 text-center">
-                                  SL
+                                  <EditableText
+                                    value={getText('hallColQty')}
+                                    editMode={editMode && isAdmin}
+                                    onCommit={(val) => setText('hallColQty', val)}
+                                  />
                                 </th>
                                 <th className="border border-[#9A7B2C]/60 p-1.5 w-28 text-right">
-                                  Đơn giá niêm yết
+                                  <EditableText
+                                    value={getText('hallColUnitPrice')}
+                                    editMode={editMode && isAdmin}
+                                    onCommit={(val) => setText('hallColUnitPrice', val)}
+                                  />
                                 </th>
                                 <th className="border border-[#9A7B2C]/60 p-1.5 w-32 text-right">
-                                  Thành tiền niêm yết
+                                  <EditableText
+                                    value={getText('hallColTotal')}
+                                    editMode={editMode && isAdmin}
+                                    onCommit={(val) => setText('hallColTotal', val)}
+                                  />
                                 </th>
                                 {editMode && isAdmin && (
                                   <th className="print:hidden border border-[#9A7B2C]/60 p-1 w-8 text-center">
@@ -1753,7 +2008,11 @@ export default function PrintBrochureClient({
                           style={{ border: `2px solid ${activeBorder}` }}
                         >
                           <span className="text-[10px] font-bold uppercase tracking-wider text-gray-700">
-                            TỔNG GIÁ TRỊ NIÊM YẾT
+                            <EditableText
+                              value={getText('hallListedTotalLabel')}
+                              editMode={editMode && isAdmin}
+                              onCommit={(val) => setText('hallListedTotalLabel', val)}
+                            />
                           </span>
                           <div className="text-xl font-bold text-[#111111] mt-1 line-through tabular-nums">
                             {fmt(computedListedTotal)} VNĐ
@@ -1771,7 +2030,11 @@ export default function PrintBrochureClient({
                             className="text-[10px] font-bold uppercase tracking-wider"
                             style={{ color: activeAccent }}
                           >
-                            GIÁ TRỊ ƯU ĐÃI ÁP DỤNG
+                            <EditableText
+                              value={getText('hallPromoLabel')}
+                              editMode={editMode && isAdmin}
+                              onCommit={(val) => setText('hallPromoLabel', val)}
+                            />
                           </span>
                           <div className="flex items-baseline justify-between gap-2 mt-1">
                             <span
@@ -1787,7 +2050,13 @@ export default function PrintBrochureClient({
                               VNĐ
                             </span>
                             <span className="text-[10px] font-bold text-[#111111]">
-                              {discountSub}
+                              <EditableText
+                                value={discountSub}
+                                editMode={editMode && isAdmin}
+                                onCommit={(val) =>
+                                  updateVenueField(v.id, { fixedPackageDiscountNote: val })
+                                }
+                              />
                             </span>
                           </div>
                         </div>
@@ -1801,9 +2070,14 @@ export default function PrintBrochureClient({
                 <MasterFooter
                   pageNum={pageNum}
                   releaseDate={releaseDate}
+                  onChangeReleaseDate={setReleaseDate}
                   isBW={isBW}
-                  siteConfig={{ ...cfg, address: addressState, hotline: hotlineState }}
+                  siteConfig={liveSiteConfig}
+                  onUpdateSiteField={handleUpdateSiteField}
                   studioColors={{ accentColor: activeAccent }}
+                  editMode={editMode && isAdmin}
+                  getText={getText}
+                  setText={setText}
                 />
               </section>
             );
@@ -1843,14 +2117,26 @@ export default function PrintBrochureClient({
                           className="text-[10px] font-bold uppercase tracking-widest"
                           style={{ color: activeAccent }}
                         >
-                          PHẦN DỊCH VỤ BỔ SUNG TIỆC CƯỚI
+                          <EditableText
+                            value={getText('addonsEyebrow')}
+                            editMode={editMode && isAdmin}
+                            onCommit={(val) => setText('addonsEyebrow', val)}
+                          />
                         </span>
                         <h2 className="text-2xl font-playfair font-bold uppercase">
-                          DỊCH VỤ THEO YÊU CẦU
+                          <EditableText
+                            value={getText('addonsTitle')}
+                            editMode={editMode && isAdmin}
+                            onCommit={(val) => setText('addonsTitle', val)}
+                          />
                         </h2>
                       </div>
                       <span className="text-[10.5px] font-bold text-gray-800">
-                        Báo giá chưa bao gồm VAT
+                        <EditableText
+                          value={getText('addonsVatTag')}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('addonsVatTag', val)}
+                        />
                       </span>
                     </div>
                   );
@@ -1859,7 +2145,7 @@ export default function PrintBrochureClient({
                 if (blockName === 'entertainment' || blockName === 'accessory') {
                   const isEnt = blockName === 'entertainment';
                   const rows = isEnt ? entertainmentAddOns : accessoryAddOns;
-                  const title = isEnt ? '1. GIẢI TRÍ NÂNG CAO' : '2. PHỤ KIỆN NÂNG CAO';
+                  const titleKey = isEnt ? 'addonsEntTitle' : 'addonsAccTitle';
                   const catName = isEnt ? 'Giải trí nâng cao' : 'Phụ kiện nâng cao';
 
                   return (
@@ -1878,7 +2164,11 @@ export default function PrintBrochureClient({
                           color: activeAccent,
                         }}
                       >
-                        <span>{title}</span>
+                        <EditableText
+                          value={getText(titleKey)}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText(titleKey, val)}
+                        />
                         {editMode && isAdmin && (
                           <button
                             type="button"
@@ -1904,11 +2194,25 @@ export default function PrintBrochureClient({
                             }}
                           >
                             <th className="border border-[#9A7B2C]/60 p-1.5 w-10 text-center">
-                              STT
+                              <EditableText
+                                value={getText('addonsColStt')}
+                                editMode={editMode && isAdmin}
+                                onCommit={(val) => setText('addonsColStt', val)}
+                              />
                             </th>
-                            <th className="border border-[#9A7B2C]/60 p-1.5">HẠNG MỤC</th>
+                            <th className="border border-[#9A7B2C]/60 p-1.5">
+                              <EditableText
+                                value={getText('addonsColName')}
+                                editMode={editMode && isAdmin}
+                                onCommit={(val) => setText('addonsColName', val)}
+                              />
+                            </th>
                             <th className="border border-[#9A7B2C]/60 p-1.5 w-52 text-right">
-                              ĐƠN GIÁ NIÊM YẾT
+                              <EditableText
+                                value={getText('addonsColPrice')}
+                                editMode={editMode && isAdmin}
+                                onCommit={(val) => setText('addonsColPrice', val)}
+                              />
                             </th>
                             {editMode && isAdmin && (
                               <th className="print:hidden border border-[#9A7B2C]/60 p-1 w-8 text-center">
@@ -1972,13 +2276,27 @@ export default function PrintBrochureClient({
                         className="font-bold uppercase text-xs"
                         style={{ color: activeAccent }}
                       >
-                        LƯU Ý CHÍNH SÁCH DỊCH VỤ BỔ SUNG:
+                        <EditableText
+                          value={getText('addonsPolicyTitle')}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('addonsPolicyTitle', val)}
+                        />
                       </div>
                       <div>
-                        • <strong>Vòng ánh sáng laser trao nhẫn:</strong> TẶNG MIỄN PHÍ cho tiệc cưới chốt từ <strong>400 khách</strong> trở lên.
+                        •{' '}
+                        <EditableText
+                          value={getText('addonsPolicy1')}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('addonsPolicy1', val)}
+                        />
                       </div>
                       <div>
-                        • Toàn bộ dịch vụ Photobooth đã bao gồm 01 kỹ thuật viên túc trực, file mềm ảnh gốc, phụ kiện check-in &amp; sổ lưu giữ kỷ niệm.
+                        •{' '}
+                        <EditableText
+                          value={getText('addonsPolicy2')}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('addonsPolicy2', val)}
+                        />
                       </div>
                     </div>
 
@@ -1988,10 +2306,18 @@ export default function PrintBrochureClient({
                     >
                       <div className="text-right leading-tight">
                         <div className="font-bold text-[10.5px] uppercase text-[#111111]">
-                          QUÉT MÃ WEBSITE
+                          <EditableText
+                            value={getText('addonsQrTitle')}
+                            editMode={editMode && isAdmin}
+                            onCommit={(val) => setText('addonsQrTitle', val)}
+                          />
                         </div>
                         <div className="text-[9.5px] text-gray-700">
-                          {cfg.websiteUrl}
+                          <EditableText
+                            value={websiteUrlState}
+                            editMode={editMode && isAdmin}
+                            onCommit={setWebsiteUrlState}
+                          />
                         </div>
                       </div>
                       <div
@@ -2018,9 +2344,14 @@ export default function PrintBrochureClient({
             <MasterFooter
               pageNum={5}
               releaseDate={releaseDate}
+              onChangeReleaseDate={setReleaseDate}
               isBW={isBW}
-              siteConfig={{ ...cfg, address: addressState, hotline: hotlineState }}
+              siteConfig={liveSiteConfig}
+              onUpdateSiteField={handleUpdateSiteField}
               studioColors={{ accentColor: activeAccent }}
+              editMode={editMode && isAdmin}
+              getText={getText}
+              setText={setText}
             />
           </section>
 
@@ -2044,10 +2375,18 @@ export default function PrintBrochureClient({
                         className="text-[10px] font-bold uppercase tracking-widest"
                         style={{ color: activeAccent }}
                       >
-                        ẨM THỰC TIỆC CƯỚI CHÍNH THỨC • MÂM 10 KHÁCH
+                        <EditableText
+                          value={getText('menuEyebrow')}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('menuEyebrow', val)}
+                        />
                       </span>
                       <h2 className="text-2xl font-playfair font-bold uppercase leading-none mt-0.5">
-                        THỰC ĐƠN TIỆC CƯỚI
+                        <EditableText
+                          value={getText('menuTitle')}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('menuTitle', val)}
+                        />
                       </h2>
                     </div>
                     <div className="text-right">
@@ -2061,7 +2400,11 @@ export default function PrintBrochureClient({
                         Set {chunk[0]?.index} – {chunk[chunk.length - 1]?.index}
                       </span>
                       <div className="text-[9.5px] text-gray-700 mt-1">
-                        Thực phẩm có thể điều chỉnh theo thời giá • Chưa gồm VAT 8%
+                        <EditableText
+                          value={getText('menuSubNote')}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('menuSubNote', val)}
+                        />
                       </div>
                     </div>
                   </div>
@@ -2077,9 +2420,14 @@ export default function PrintBrochureClient({
                 <MasterFooter
                   pageNum={pageNum}
                   releaseDate={releaseDate}
+                  onChangeReleaseDate={setReleaseDate}
                   isBW={isBW}
-                  siteConfig={{ ...cfg, address: addressState, hotline: hotlineState }}
+                  siteConfig={liveSiteConfig}
+                  onUpdateSiteField={handleUpdateSiteField}
                   studioColors={{ accentColor: activeAccent }}
+                  editMode={editMode && isAdmin}
+                  getText={getText}
+                  setText={setText}
                 />
               </section>
             );
@@ -2101,10 +2449,18 @@ export default function PrintBrochureClient({
                     className="text-[10px] font-bold uppercase tracking-widest"
                     style={{ color: activeAccent }}
                   >
-                    ẨM THỰC TIỆC CƯỚI CAO CẤP • MÂM 10 KHÁCH
+                    <EditableText
+                      value={getText('menu10Eyebrow')}
+                      editMode={editMode && isAdmin}
+                      onCommit={(val) => setText('menu10Eyebrow', val)}
+                    />
                   </span>
                   <h2 className="text-2xl font-playfair font-bold uppercase leading-none mt-0.5">
-                    THỰC ĐƠN TIỆC CƯỚI (SET 17 – 18)
+                    <EditableText
+                      value={getText('menu10Title')}
+                      editMode={editMode && isAdmin}
+                      onCommit={(val) => setText('menu10Title', val)}
+                    />
                   </h2>
                 </div>
                 <div className="text-right">
@@ -2115,7 +2471,11 @@ export default function PrintBrochureClient({
                       color: activeAccent,
                     }}
                   >
-                    Set 17 – 18 (13 Món)
+                    <EditableText
+                      value={getText('menu10Badge')}
+                      editMode={editMode && isAdmin}
+                      onCommit={(val) => setText('menu10Badge', val)}
+                    />
                   </span>
                 </div>
               </div>
@@ -2133,26 +2493,57 @@ export default function PrintBrochureClient({
                 }}
               >
                 <h3
-                  className="font-playfair font-bold uppercase text-base pb-1.5"
+                  className="font-playfair font-bold uppercase text-base pb-1.5 flex items-center justify-between gap-2"
                   style={{
                     borderBottom: `1px solid ${activeBorder}`,
                     color: activeAccent,
                   }}
                 >
-                  QUY CHUẨN &amp; LƯU Ý THỰC ĐƠN TIỆC CƯỚI
+                  <EditableText
+                    value={getText('menuStandardTitle')}
+                    editMode={editMode && isAdmin}
+                    onCommit={(val) => setText('menuStandardTitle', val)}
+                  />
+                  {editMode && isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setMenuStandardNotes((prev) => [...prev, 'Quy chuẩn mới...'])
+                      }
+                      className="print:hidden px-2 py-0.5 bg-emerald-600 text-white rounded text-[10px] font-bold font-montserrat normal-case cursor-pointer"
+                    >
+                      + Thêm dòng
+                    </button>
+                  )}
                 </h3>
                 <ul className="list-disc pl-5 space-y-1.5 leading-relaxed">
                   {menuStandardNotes.map((line, idx) => (
                     <li key={idx}>
-                      <EditableText
-                        value={line}
-                        editMode={editMode && isAdmin}
-                        onCommit={(val) =>
-                          setMenuStandardNotes((prev) =>
-                            prev.map((n, i) => (i === idx ? val : n))
-                          )
-                        }
-                      />
+                      <div className="flex items-start justify-between gap-2">
+                        <EditableText
+                          value={line}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) =>
+                            setMenuStandardNotes((prev) =>
+                              prev.map((n, i) => (i === idx ? val : n))
+                            )
+                          }
+                          className="flex-1"
+                        />
+                        {editMode && isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setMenuStandardNotes((prev) =>
+                                prev.filter((_, i) => i !== idx)
+                              )
+                            }
+                            className="print:hidden text-rose-600 font-bold text-xs px-1 cursor-pointer shrink-0"
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -2164,9 +2555,14 @@ export default function PrintBrochureClient({
             <MasterFooter
               pageNum={10}
               releaseDate={releaseDate}
+              onChangeReleaseDate={setReleaseDate}
               isBW={isBW}
-              siteConfig={{ ...cfg, address: addressState, hotline: hotlineState }}
+              siteConfig={liveSiteConfig}
+              onUpdateSiteField={handleUpdateSiteField}
               studioColors={{ accentColor: activeAccent }}
+              editMode={editMode && isAdmin}
+              getText={getText}
+              setText={setText}
             />
           </section>
 
@@ -2204,14 +2600,26 @@ export default function PrintBrochureClient({
                           className="text-[10px] font-bold uppercase tracking-widest"
                           style={{ color: activeAccent }}
                         >
-                          CHÍNH SÁCH ĐỒ UỐNG TIỆC CƯỚI
+                          <EditableText
+                            value={getText('drinksEyebrow')}
+                            editMode={editMode && isAdmin}
+                            onCommit={(val) => setText('drinksEyebrow', val)}
+                          />
                         </span>
                         <h2 className="text-2xl font-playfair font-bold uppercase">
-                          BẢNG GIÁ ĐỒ UỐNG &amp; PHÍ MANG VÀO
+                          <EditableText
+                            value={getText('drinksTitle')}
+                            editMode={editMode && isAdmin}
+                            onCommit={(val) => setText('drinksTitle', val)}
+                          />
                         </h2>
                       </div>
                       <span className="text-[10.5px] font-bold text-gray-800">
-                        Chốt theo số lượng thực tế sử dụng sau tiệc
+                        <EditableText
+                          value={getText('drinksSubNote')}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('drinksSubNote', val)}
+                        />
                       </span>
                     </div>
                   );
@@ -2234,12 +2642,16 @@ export default function PrintBrochureClient({
                           color: activeAccent,
                         }}
                       >
-                        PHẦN I. BẢNG GIÁ ĐỒ UỐNG BÁN TẠI NHÀ HÀNG
+                        <EditableText
+                          value={getText('drinksPart1Title')}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('drinksPart1Title', val)}
+                        />
                       </div>
 
                       <div className="space-y-2">
                         {drinkGroups.map((grp) => (
-                          <div key={grp.title}>
+                          <div key={grp.textKey}>
                             <div
                               className="font-bold text-xs uppercase border border-b-0 px-2.5 py-1 flex items-center justify-between"
                               style={{
@@ -2247,7 +2659,11 @@ export default function PrintBrochureClient({
                                 backgroundColor: activeTint,
                               }}
                             >
-                              <span>{grp.title}</span>
+                              <EditableText
+                                value={grp.title}
+                                editMode={editMode && isAdmin}
+                                onCommit={(val) => setText(grp.textKey, val)}
+                              />
                               {editMode && isAdmin && (
                                 <button
                                   type="button"
@@ -2328,7 +2744,11 @@ export default function PrintBrochureClient({
                           color: activeAccent,
                         }}
                       >
-                        <span>PHẦN II. QUY ĐỊNH VÀ PHÍ MANG ĐỒ UỐNG TỪ NGOÀI VÀO</span>
+                        <EditableText
+                          value={getText('drinksPart2Title')}
+                          editMode={editMode && isAdmin}
+                          onCommit={(val) => setText('drinksPart2Title', val)}
+                        />
                         {editMode && isAdmin && (
                           <button
                             type="button"
@@ -2354,13 +2774,25 @@ export default function PrintBrochureClient({
                             }}
                           >
                             <th className="border border-[#9A7B2C]/60 p-1.5 w-9 text-center">
-                              STT
+                              <EditableText
+                                value={getText('drinksColStt')}
+                                editMode={editMode && isAdmin}
+                                onCommit={(val) => setText('drinksColStt', val)}
+                              />
                             </th>
                             <th className="border border-[#9A7B2C]/60 p-1.5">
-                              LOẠI ĐỒ UỐNG MANG VÀO
+                              <EditableText
+                                value={getText('drinksColName')}
+                                editMode={editMode && isAdmin}
+                                onCommit={(val) => setText('drinksColName', val)}
+                              />
                             </th>
                             <th className="border border-[#9A7B2C]/60 p-1.5 w-44 text-right">
-                              MỨC PHÍ DỊCH VỤ
+                              <EditableText
+                                value={getText('drinksColFee')}
+                                editMode={editMode && isAdmin}
+                                onCommit={(val) => setText('drinksColFee', val)}
+                              />
                             </th>
                             {editMode && isAdmin && (
                               <th className="print:hidden border border-[#9A7B2C]/60 p-1 w-8 text-center">
@@ -2425,7 +2857,18 @@ export default function PrintBrochureClient({
                     className={`p-3 leading-relaxed ${bWrap.className}`}
                   >
                     {bWrap.badge}
-                    <strong>Lưu ý quan trọng:</strong> Nhà hàng không bán đồ uống theo thùng cố định — tiền đồ uống tính theo số lượng thực tế sử dụng sau tiệc. Phí mang vào đã bao gồm đá lạnh, ly cốc, nậm sứ đựng rượu mạnh và nhân viên phục vụ tận bàn (Chưa gồm 10% VAT đồ uống, 8% VAT nước lọc).
+                    <strong>
+                      <EditableText
+                        value={getText('drinksNoteLabel')}
+                        editMode={editMode && isAdmin}
+                        onCommit={(val) => setText('drinksNoteLabel', val)}
+                      />
+                    </strong>{' '}
+                    <EditableText
+                      value={getText('drinksNoteBody')}
+                      editMode={editMode && isAdmin}
+                      onCommit={(val) => setText('drinksNoteBody', val)}
+                    />
                   </div>
                 );
               })}
@@ -2436,9 +2879,14 @@ export default function PrintBrochureClient({
             <MasterFooter
               pageNum={11}
               releaseDate={releaseDate}
+              onChangeReleaseDate={setReleaseDate}
               isBW={isBW}
-              siteConfig={{ ...cfg, address: addressState, hotline: hotlineState }}
+              siteConfig={liveSiteConfig}
+              onUpdateSiteField={handleUpdateSiteField}
               studioColors={{ accentColor: activeAccent }}
+              editMode={editMode && isAdmin}
+              getText={getText}
+              setText={setText}
             />
           </section>
         </div>

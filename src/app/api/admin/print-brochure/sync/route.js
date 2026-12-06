@@ -92,14 +92,17 @@ export async function POST(req) {
           ? Math.round(((computedListedTotal - nextPromo) / computedListedTotal) * 100)
           : 0;
       const discountNote =
-        discountPct > 0
+        v.fixedPackageDiscountNote !== undefined && String(v.fixedPackageDiscountNote).trim()
+          ? String(v.fixedPackageDiscountNote).trim()
+          : discountPct > 0
           ? `Ưu đãi áp dụng (giảm ${discountPct}%)`
-          : String(v.fixedPackageDiscountNote || 'Giá trị ưu đãi áp dụng');
+          : 'Giá trị ưu đãi áp dụng';
 
       await prisma.venue.update({
         where: { id: v.id },
         data: {
           name: String(v.name || '').trim(),
+          ...(v.floorTag !== undefined ? { floorTag: String(v.floorTag || '').trim() } : {}),
           minGuests: nextMin,
           maxGuests: nextMax,
           images: JSON.stringify(Array.isArray(v.images) ? v.images : []),
@@ -267,6 +270,10 @@ export async function POST(req) {
       ).trim();
 
       const updatePayload = {
+        brandName: String(siteConfig.brandName || 'GOLDEN PALACE NAM ĐỊNH').trim(),
+        brandSubtitle: String(
+          siteConfig.brandSubtitle || 'Trung tâm hội nghị, tiệc cưới & nhà hàng'
+        ).trim(),
         promoPeriod: String(siteConfig.promoPeriod || '01/09/2026 - 31/12/2026').trim(),
         address: addressVal,
         hotline: hotlineVal,
@@ -295,8 +302,6 @@ export async function POST(req) {
         update: updatePayload,
         create: {
           id: 'default',
-          brandName: 'GOLDEN PALACE NAM ĐỊNH',
-          brandSubtitle: 'Trung tâm hội nghị, tiệc cưới & nhà hàng',
           ...updatePayload,
         },
       });
