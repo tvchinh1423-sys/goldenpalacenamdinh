@@ -76,15 +76,26 @@ function EditableText({
   onCommit,
   editMode,
   isNumeric = false,
+  fieldKey,
   className = '',
   style,
   tag: Tag = 'span',
 }) {
   const ref = useRef(null);
 
+  useEffect(() => {
+    if (!editMode || !ref.current) return;
+    if (document.activeElement !== ref.current) {
+      const nextStr = String(value ?? '');
+      if (ref.current.textContent !== nextStr) {
+        ref.current.textContent = nextStr;
+      }
+    }
+  }, [value, editMode]);
+
   if (!editMode) {
     return (
-      <Tag className={className} style={style}>
+      <Tag className={className} style={style} data-field-key={fieldKey}>
         {value}
       </Tag>
     );
@@ -95,12 +106,18 @@ function EditableText({
       ref={ref}
       contentEditable
       suppressContentEditableWarning
+      data-field-key={fieldKey}
       style={style}
       onClick={(e) => e.stopPropagation()}
       onPaste={(e) => {
         e.preventDefault();
         const plain = e.clipboardData?.getData('text/plain') || '';
         document.execCommand('insertText', false, plain);
+      }}
+      onInput={(e) => {
+        if (!isNumeric) {
+          onCommit(e.currentTarget.textContent ?? '');
+        }
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter') {
@@ -111,15 +128,14 @@ function EditableText({
       onBlur={(e) => {
         const nextVal = e.currentTarget.textContent ?? '';
         if (isNumeric) {
-          onCommit(parseNumber(nextVal, 0));
+          const parsed = parseNumber(nextVal, 0);
+          onCommit(parsed);
         } else {
           onCommit(nextVal.trim());
         }
       }}
       className={`${className} outline-1 outline-dashed outline-amber-600/80 rounded px-0.5 bg-amber-50/40 focus:outline-2 focus:outline-amber-700 focus:bg-amber-50 print:outline-none print:bg-transparent cursor-text`}
-    >
-      {value}
-    </Tag>
+    />
   );
 }
 
@@ -974,48 +990,107 @@ export default function PrintBrochureClient({
     setTimeout(() => setSyncMessage(null), 3500);
   };
 
+  const latestDraftRef = useRef(null);
+  latestDraftRef.current = {
+    venues: venuesState,
+    addOns: addOnsState,
+    deletedAddOnIds,
+    setMenus: setMenusState,
+    drinks: drinksState,
+    corkageFees: corkageState,
+    deletedBeverageIds,
+    siteConfig: {
+      brandName: brandNameState,
+      brandSubtitle: brandSubtitleState,
+      websiteUrl: websiteUrlState,
+      openHours: openHoursState,
+      promoPeriod,
+      address: addressState,
+      hotline: hotlineState,
+      hotlineDisplay: hotlineState,
+      vatNote: vatNoteState,
+      coverImageUrl,
+      coverNotes,
+      menuStandardNotes,
+    },
+    printStudioConfig: studioConfig,
+  };
+
   const handleSaveSync = async () => {
     if (!isAdmin || savingSync) return;
     setSavingSync(true);
     setSyncMessage(null);
     try {
-      const res = await fetch('/api/admin/print-brochure/sync', {
-        method: 'POST',
+      // Ép blur phần tử contentEditable đang focus để commit nốt sự kiện onBlur trước khi gửi API
+      if (typeof document !== 'undefined') {
+        const active = document.activeElement;
+        if (
+          active &&
+          typeof active.blur === 'function' &&
+          active.getAttribute?.('contenteditable') === 'true'
+        ) {
+          active.blur();
+          await new Promise((r) => setTimeout(r, 40));
+        }
+      }
+
+      const payload = latestDraftRef.current;
+      const res = await fetch('/api/admin/print-brochure', {
+        method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          venues: venuesState,
-          addOns: addOnsState,
-          deletedAddOnIds,
-          setMenus: setMenusState,
-          drinks: drinksState,
-          corkageFees: corkageState,
-          deletedBeverageIds,
-          siteConfig: {
-            brandName: brandNameState,
-            brandSubtitle: brandSubtitleState,
-            websiteUrl: websiteUrlState,
-            openHours: openHoursState,
-            promoPeriod,
-            address: addressState,
-            hotline: hotlineState,
-            hotlineDisplay: hotlineState,
-            vatNote: vatNoteState,
-            coverImageUrl,
-            coverNotes,
-            menuStandardNotes,
-          },
-          printStudioConfig: studioConfig,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Lỗi đồng bộ dữ liệu');
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || 'Lỗi lưu dữ liệu vào Database');
       }
+
+      if (data.data) {
+        const d = data.data;
+        if (Array.isArray(d.venues)) {
+          setVenuesState(
+            structuredClone(
+              d.venues.filter((v) => v.isWeddingVenue !== false && v.slug !== 'phong-vip')
+            )
+          );
+        }
+        if (Array.isArray(d.setMenus)) setSetMenusState(structuredClone(d.setMenus));
+        if (Array.isArray(d.drinks)) setDrinksState(structuredClone(d.drinks));
+        if (Array.isArray(d.corkageFees)) setCorkageState(structuredClone(d.corkageFees));
+        if (Array.isArray(d.addOns)) setAddOnsState(structuredClone(d.addOns));
+        if (d.siteConfig) {
+          setBrandNameState(d.siteConfig.brandName || cfg.brandName);
+          setBrandSubtitleState(d.siteConfig.brandSubtitle || cfg.brandSubtitle);
+          setWebsiteUrlState(d.siteConfig.websiteUrl || cfg.websiteUrl);
+          setOpenHoursState(d.siteConfig.openHours || cfg.openHours);
+          setPromoPeriod(d.siteConfig.promoPeriod || cfg.promoPeriod);
+          setAddressState(d.siteConfig.address || cfg.address);
+          setHotlineState(d.siteConfig.hotline || cfg.hotline);
+          setVatNoteState(d.siteConfig.vatNote || cfg.vatNote);
+          if (d.siteConfig.coverImageUrl) setCoverImageUrl(d.siteConfig.coverImageUrl);
+          if (Array.isArray(d.siteConfig.coverNotes)) {
+            setCoverNotes(structuredClone(d.siteConfig.coverNotes));
+          }
+          if (Array.isArray(d.siteConfig.menuStandardNotes)) {
+            setMenuStandardNotes(structuredClone(d.siteConfig.menuStandardNotes));
+          }
+        }
+        if (d.printStudioConfig) {
+          setStudioConfig(mergeStudioConfig(d.printStudioConfig));
+        }
+      }
+
       setDeletedAddOnIds([]);
       setDeletedBeverageIds([]);
+      const timeStr = new Intl.DateTimeFormat('vi-VN', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      }).format(new Date());
       setSyncMessage({
         type: 'success',
-        text: `Đã lưu & đồng bộ toàn hệ thống (${data.synced?.venues || 0} sảnh, ${data.synced?.setMenus || 0} thực đơn, ${data.synced?.addOns || 0} dịch vụ, ${data.synced?.beverages || 0} đồ uống, cấu hình Studio).`,
+        text: `Đã lưu vĩnh viễn vào Database lúc ${timeStr} (${data.synced?.venues || 0} sảnh, ${data.synced?.setMenus || 0} set menu, ${data.synced?.addOns || 0} dịch vụ, ${data.synced?.beverages || 0} đồ uống). Tải lại F5 sẽ giữ nguyên 100%.`,
       });
       router.refresh();
     } catch (err) {
@@ -1113,28 +1188,28 @@ export default function PrintBrochureClient({
     const dishes = Array.isArray(menu.dishes) ? menu.dishes : [];
     const guestPrice = Number(menu.estimatedPrice ?? menu.pricePerGuest) || 0;
     const tablePrice = guestPrice * 10;
-    const menuFontSize = isLarge
-      ? Math.max(10.5, studioConfig.typography.menuFontPt + 0.8)
-      : studioConfig.typography.menuFontPt;
+    const baseMenuPt = Math.max(12, Number(studioConfig.typography.menuFontPt) || 12);
+    const menuFontSize = isLarge ? Math.max(12.5, baseMenuPt + 0.5) : baseMenuPt;
 
     return (
       <div
         key={menu.id}
-        className="bg-white flex flex-col justify-between overflow-hidden"
+        className="bg-white h-full flex flex-col overflow-hidden"
         style={{ border: `2px solid ${activeBorder}` }}
       >
         <div
-          className="px-3 py-2 text-center"
+          className="px-3 py-1.5 text-center shrink-0"
           style={{
             backgroundColor: activeTint,
             borderBottom: `2px solid ${activeBorder}`,
           }}
         >
           <div
-            className="text-[11px] font-bold uppercase tracking-wider"
+            className="text-[13.5pt] font-bold uppercase tracking-wide leading-tight"
             style={{ color: activeAccent }}
           >
             <EditableText
+              fieldKey={`menu-${menu.id}-name`}
               value={menu.name}
               editMode={editMode && isAdmin}
               onCommit={(val) =>
@@ -1145,8 +1220,9 @@ export default function PrintBrochureClient({
             />
           </div>
           <div className="flex flex-wrap items-baseline justify-center gap-1.5 mt-0.5 overflow-visible">
-            <span className="text-[13.5px] font-bold text-[#111111] whitespace-nowrap">
+            <span className="text-[11.8pt] font-bold text-[#111111] whitespace-nowrap">
               <EditableText
+                fieldKey={`menu-${menu.id}-price`}
                 value={fmt(guestPrice)}
                 editMode={editMode && isAdmin}
                 isNumeric
@@ -1154,32 +1230,27 @@ export default function PrintBrochureClient({
               />
               <span>₫ / khách</span>
             </span>
-            <span className="text-[10.5px] font-semibold text-gray-700 whitespace-nowrap">
+            <span className="text-[11.5pt] font-bold text-gray-800 whitespace-nowrap">
               ({fmt(tablePrice)}₫ / mâm 10)
             </span>
           </div>
         </div>
 
-        <div
-          className={`px-3 ${
-            isLarge ? 'py-2.5 space-y-1.5' : 'py-1.5 space-y-[3px]'
-          } flex-1 divide-y divide-gray-200/80`}
-        >
+        <div className="px-3 py-1.5 flex-1 flex flex-col justify-between min-h-0">
           {dishes.map((d, dIdx) => {
             const num = String(dIdx + 1).padStart(2, '0');
             const dishName = typeof d === 'string' ? d : d.name;
             return (
               <div
                 key={dIdx}
-                style={{ fontSize: `${menuFontSize}pt` }}
-                className={`${
-                  isLarge ? 'pt-1.5' : 'pt-[3px]'
-                } first:pt-0 flex items-center gap-1.5 leading-tight`}
+                style={{ fontSize: `${menuFontSize}pt`, lineHeight: 1.22 }}
+                className="flex items-center gap-1.5 border-b border-gray-200/75 last:border-b-0 py-[1px]"
               >
-                <span className="font-bold text-[#111111] tabular-nums shrink-0 w-6">
+                <span className="font-bold text-[#111111] tabular-nums shrink-0 w-7">
                   {num}.
                 </span>
                 <EditableText
+                  fieldKey={`menu-${menu.id}-dish-${dIdx}`}
                   value={dishName}
                   editMode={editMode && isAdmin}
                   onCommit={(val) => updateSetMenuDish(menu.id, dIdx, val)}
@@ -1237,6 +1308,9 @@ export default function PrintBrochureClient({
           #printable-brochure {
             zoom: 1 !important;
             transform: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            height: auto !important;
           }
           #printable-brochure,
           #printable-brochure * {
@@ -1245,8 +1319,8 @@ export default function PrintBrochureClient({
           }
           #printable-brochure .print-a4-page {
             width: 210mm !important;
-            height: 296.5mm !important;
-            max-height: 296.5mm !important;
+            height: 296mm !important;
+            max-height: 296mm !important;
             box-sizing: border-box !important;
             margin: 0 !important;
             overflow: hidden !important;
@@ -1258,9 +1332,11 @@ export default function PrintBrochureClient({
             box-shadow: none !important;
             border: none !important;
           }
-          #printable-brochure .print-a4-page:last-child {
+          #printable-brochure .print-a4-page:last-of-type,
+          #printable-brochure #print-page-11 {
             page-break-after: auto !important;
             break-after: auto !important;
+            margin-bottom: 0 !important;
           }
         }
       `}</style>
@@ -1280,7 +1356,7 @@ export default function PrintBrochureClient({
           <section
             id="print-page-01"
             style={pagePadStyle}
-            className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6"
+            className="print-a4-page w-[210mm] h-[296mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6"
           >
             <div
               className="flex flex-col"
@@ -1661,7 +1737,7 @@ export default function PrintBrochureClient({
                 key={v.id}
                 id={`print-page-${String(pageNum).padStart(2, '0')}`}
                 style={pagePadStyle}
-                className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6"
+                className="print-a4-page w-[210mm] h-[296mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6"
               >
                 <div
                   className="flex flex-col"
@@ -2087,7 +2163,7 @@ export default function PrintBrochureClient({
           <section
             id="print-page-05"
             style={pagePadStyle}
-            className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6"
+            className="print-a4-page w-[210mm] h-[296mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6"
           >
             <div
               className="flex flex-col"
@@ -2363,12 +2439,12 @@ export default function PrintBrochureClient({
                 key={chunkIdx}
                 id={`print-page-${String(pageNum).padStart(2, '0')}`}
                 style={pagePadStyle}
-                className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6"
+                className="print-a4-page w-[210mm] h-[296mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6"
               >
-                <div className="flex-1 flex flex-col gap-3 min-h-0">
+                <div className="flex-1 flex flex-col gap-2 min-h-0">
                   <div
                     style={{ borderBottom: `2px solid ${activeBorder}` }}
-                    className="pb-1.5 flex items-end justify-between shrink-0"
+                    className="pb-1 flex items-end justify-between shrink-0"
                   >
                     <div>
                       <span
@@ -2376,6 +2452,7 @@ export default function PrintBrochureClient({
                         style={{ color: activeAccent }}
                       >
                         <EditableText
+                          fieldKey="menuEyebrow"
                           value={getText('menuEyebrow')}
                           editMode={editMode && isAdmin}
                           onCommit={(val) => setText('menuEyebrow', val)}
@@ -2383,6 +2460,7 @@ export default function PrintBrochureClient({
                       </span>
                       <h2 className="text-2xl font-playfair font-bold uppercase leading-none mt-0.5">
                         <EditableText
+                          fieldKey="menuTitle"
                           value={getText('menuTitle')}
                           editMode={editMode && isAdmin}
                           onCommit={(val) => setText('menuTitle', val)}
@@ -2401,6 +2479,7 @@ export default function PrintBrochureClient({
                       </span>
                       <div className="text-[9.5px] text-gray-700 mt-1">
                         <EditableText
+                          fieldKey="menuSubNote"
                           value={getText('menuSubNote')}
                           editMode={editMode && isAdmin}
                           onCommit={(val) => setText('menuSubNote', val)}
@@ -2409,8 +2488,8 @@ export default function PrintBrochureClient({
                     </div>
                   </div>
 
-                  {/* 2x2 Grid for 4 Sets/Page */}
-                  <div className="grid grid-cols-2 grid-rows-2 gap-3.5 flex-1 min-h-0">
+                  {/* 2x2 Grid for 4 Sets/Page - lấp đầy toàn bộ chiều cao khả dụng */}
+                  <div className="grid grid-cols-2 grid-rows-2 gap-2.5 flex-1 min-h-0">
                     {chunk.map((menu) => renderSetMenuCard(menu, false))}
                   </div>
 
@@ -2437,12 +2516,12 @@ export default function PrintBrochureClient({
           <section
             id="print-page-10"
             style={pagePadStyle}
-            className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6"
+            className="print-a4-page w-[210mm] h-[296mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6"
           >
-            <div className="flex-1 flex flex-col gap-4 min-h-0">
+            <div className="flex-1 flex flex-col gap-2.5 min-h-0">
               <div
                 style={{ borderBottom: `2px solid ${activeBorder}` }}
-                className="pb-1.5 flex items-end justify-between shrink-0"
+                className="pb-1 flex items-end justify-between shrink-0"
               >
                 <div>
                   <span
@@ -2450,6 +2529,7 @@ export default function PrintBrochureClient({
                     style={{ color: activeAccent }}
                   >
                     <EditableText
+                      fieldKey="menu10Eyebrow"
                       value={getText('menu10Eyebrow')}
                       editMode={editMode && isAdmin}
                       onCommit={(val) => setText('menu10Eyebrow', val)}
@@ -2457,6 +2537,7 @@ export default function PrintBrochureClient({
                   </span>
                   <h2 className="text-2xl font-playfair font-bold uppercase leading-none mt-0.5">
                     <EditableText
+                      fieldKey="menu10Title"
                       value={getText('menu10Title')}
                       editMode={editMode && isAdmin}
                       onCommit={(val) => setText('menu10Title', val)}
@@ -2472,6 +2553,7 @@ export default function PrintBrochureClient({
                     }}
                   >
                     <EditableText
+                      fieldKey="menu10Badge"
                       value={getText('menu10Badge')}
                       editMode={editMode && isAdmin}
                       onCommit={(val) => setText('menu10Badge', val)}
@@ -2480,12 +2562,12 @@ export default function PrintBrochureClient({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4 shrink-0">
+              <div className="grid grid-cols-2 gap-3 flex-1 min-h-0">
                 {set17And18.map((menu) => renderSetMenuCard(menu, true))}
               </div>
 
               <div
-                className="p-4 flex-1 flex flex-col justify-center space-y-2"
+                className="p-3 shrink-0 flex flex-col justify-center space-y-1.5"
                 style={{
                   border: `2px solid ${activeBorder}`,
                   backgroundColor: activeTint,
@@ -2570,7 +2652,7 @@ export default function PrintBrochureClient({
           <section
             id="print-page-11"
             style={pagePadStyle}
-            className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6"
+            className="print-a4-page w-[210mm] h-[296mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6 print:mb-0"
           >
             <div
               className="flex flex-col"

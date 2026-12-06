@@ -79,7 +79,7 @@ export const DEFAULT_PRINT_STUDIO_CONFIG = {
     headingScale: 1,
     bodyFontPt: 10.5,
     tableFontPt: 10.5,
-    menuFontPt: 10.2,
+    menuFontPt: 12,
     lineHeight: 1.32,
     boldHeadings: true,
     italicSubtitles: false,
