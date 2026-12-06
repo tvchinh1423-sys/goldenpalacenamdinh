@@ -1,0 +1,497 @@
+// Prisma Schema for Golden Palace Wedding Planner MVP
+// Database: PostgreSQL (Supabase)
+//
+// DATABASE_URL -> Connection pooler (port 6543, ?pgbouncer=true) — dùng cho runtime
+// DIRECT_URL   -> Direct connection (port 5432) — dùng cho `prisma migrate`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ==========================================
+// MODELS
+// ==========================================
+
+/// 1. Người dùng (Admin, Staff)
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         String     @default("STAFF")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  assignedLeads Lead[]
+
+  @@map("users")
+}
+
+/// 2. Sảnh tiệc
+model Venue {
+  id                       String        @id @default(uuid())
+  name                     String
+  slug                     String?       @unique
+  subTitle                 String?       @map("sub_title")
+  floorTag                 String?       @map("floor_tag")
+  badgeTag                 String?       @map("badge_tag")
+  category                 String?       @default("LARGE")
+  purpose                  String?
+  ledHighlight             String?       @map("led_highlight")
+  servicesSummary          String?       @map("services_summary")
+  decorPolicy              String?       @map("decor_policy")
+  bestFor                  String?       @map("best_for")
+  description              String
+  features                 String        @default("[]")
+  images                   String        @default("[]")
+  minGuests                Int           @map("min_guests")
+  maxGuests                Int           @map("max_guests")
+  displayOrder             Int           @default(0) @map("display_order")
+  status                   String        @default("DRAFT")
+  isWeddingVenue           Boolean       @default(true) @map("is_wedding_venue")
+  fixedPackageName         String?       @map("fixed_package_name")
+  fixedPackageDesc         String?       @map("fixed_package_desc")
+  fixedPackageItems        String        @default("[]") @map("fixed_package_items")
+  fixedPackageListedTotal  Decimal?      @map("fixed_package_listed_total")
+  fixedPackagePromoPrice   Decimal?      @map("fixed_package_promo_price")
+  fixedPackageDiscountNote String?       @map("fixed_package_discount_note")
+  createdAt                DateTime      @default(now()) @map("created_at")
+  updatedAt                DateTime      @updatedAt @map("updated_at")
+
+  pricings        VenuePricing[]
+  proposalVenues  ProposalVenue[]
+  packagePricings ServicePackagePricing[]
+  addOnPricings   AddOnServicePricing[]
+
+  @@index([status, minGuests, maxGuests])
+  @@map("venues")
+}
+
+/// 3. Bảng giá sảnh tiệc theo khoảng khách
+model VenuePricing {
+  id            String        @id @default(uuid())
+  venueId       String        @map("venue_id")
+  guestRangeMin Int           @map("guest_range_min")
+  guestRangeMax Int           @map("guest_range_max")
+  price         Decimal       
+  effectiveFrom DateTime      @map("effective_from")
+  effectiveTo   DateTime?     @map("effective_to")
+  status        String @default("DRAFT")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  venue Venue @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@index([venueId, status, guestRangeMin, guestRangeMax])
+  @@map("venue_pricings")
+}
+
+/// 4. Gói dịch vụ
+model ServicePackage {
+  id           String        @id @default(uuid())
+  name         String
+  description  String
+  images       String          @default("[]")
+  videos       String          @default("[]")
+  displayOrder Int           @default(0) @map("display_order")
+  isAvailable  Boolean       @default(true) @map("is_available")
+  status       String @default("DRAFT")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  items     ServicePackageItem[]
+  pricings  ServicePackagePricing[]
+  proposals Proposal[]
+
+  @@index([status, isAvailable])
+  @@map("service_packages")
+}
+
+/// 5. Chi tiết hạng mục trong gói dịch vụ
+model ServicePackageItem {
+  id          String  @id @default(uuid())
+  packageId   String  @map("package_id")
+  name        String
+  description String?
+
+  package ServicePackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+  @@index([packageId])
+  @@map("service_package_items")
+}
+
+/// 6. Bảng giá gói dịch vụ theo sảnh & khoảng khách
+model ServicePackagePricing {
+  id            String        @id @default(uuid())
+  packageId     String        @map("package_id")
+  venueId       String        @map("venue_id")
+  guestRangeMin Int           @map("guest_range_min")
+  guestRangeMax Int           @map("guest_range_max")
+  price         Decimal       
+  effectiveFrom DateTime      @map("effective_from")
+  effectiveTo   DateTime?     @map("effective_to")
+  status        String @default("DRAFT")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  package ServicePackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+  venue   Venue          @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@index([venueId, status, guestRangeMin, guestRangeMax])
+  @@index([packageId])
+  @@map("service_package_pricings")
+}
+
+/// 7. Dịch vụ bổ sung (Add-on)
+model AddOnService {
+  id                   String        @id @default(uuid())
+  name                 String
+  category             String        @default("Dịch vụ nâng cao")
+  price                Decimal       @default(0)
+  unit                 String?
+  priceLabel           String?       @map("price_label")
+  description          String
+  images               String          @default("[]")
+  videos               String          @default("[]")
+  displayOrder         Int           @default(0) @map("display_order")
+  isAvailable          Boolean       @default(true) @map("is_available")
+  excludedFromPackages String          @default("[]") @map("excluded_from_packages")
+  status               String @default("DRAFT")
+  createdAt            DateTime      @default(now()) @map("created_at")
+  updatedAt            DateTime      @updatedAt @map("updated_at")
+
+  pricings       AddOnServicePricing[]
+  proposalAddOns ProposalAddOn[]
+
+  @@index([status, isAvailable])
+  @@map("add_on_services")
+}
+
+/// 8. Bảng giá dịch vụ bổ sung theo sảnh & khoảng khách
+model AddOnServicePricing {
+  id            String        @id @default(uuid())
+  addOnId       String        @map("add_on_id")
+  venueId       String        @map("venue_id")
+  guestRangeMin Int           @map("guest_range_min")
+  guestRangeMax Int           @map("guest_range_max")
+  price         Decimal       
+  effectiveFrom DateTime      @map("effective_from")
+  effectiveTo   DateTime?     @map("effective_to")
+  status        String @default("DRAFT")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @updatedAt @map("updated_at")
+
+  addOn AddOnService @relation(fields: [addOnId], references: [id], onDelete: Cascade)
+  venue Venue        @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@index([venueId, status, guestRangeMin, guestRangeMax])
+  @@index([addOnId])
+  @@map("add_on_service_pricings")
+}
+
+/// 9. Combo thực đơn mẫu (Set Menu, Chuyên món, Trẻ em, A la carte)
+model MenuCombo {
+  id             String        @id @default(uuid())
+  name           String
+  category       String        @default("SET_TIEC")
+  subtitle       String?
+  dishes         String        @default("[]")
+  estimatedPrice Decimal       @map("estimated_price") 
+  priceLabel     String?       @map("price_label")
+  images         String        @default("[]")
+  displayOrder   Int           @default(0) @map("display_order")
+  status         String        @default("DRAFT")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  proposalFavorites ProposalFavoriteMenu[]
+
+  @@index([status])
+  @@index([status, category])
+  @@map("menu_combos")
+}
+
+/// 10. Danh mục đồ uống & Phí mang đồ vào
+model BeverageItem {
+  id           String        @id @default(uuid())
+  name         String
+  category     String
+  price        Decimal       
+  unit         String?
+  priceLabel   String?       @map("price_label")
+  isCorkageFee Boolean       @default(false) @map("is_corkage_fee")
+  displayOrder Int           @default(0) @map("display_order")
+  status       String        @default("DRAFT")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  @@index([status, category])
+  @@map("beverage_items")
+}
+
+/// 11. Khách hàng tiềm năng (Lead)
+model Lead {
+  id              String     @id @default(uuid())
+  code            String     @unique
+  linkToken       String     @unique @map("link_token")
+  name            String
+  phone           String
+  brideGroomNames String?    @map("bride_groom_names")
+  notes           String?
+  leadStatus      String @default("NEW") @map("lead_status")
+  assignedTo      String?    @map("assigned_to")
+  internalNotes   String?    @map("internal_notes")
+  nextContactDate DateTime?  @map("next_contact_date")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  assignedUser User?      @relation(fields: [assignedTo], references: [id], onDelete: SetNull)
+  proposals    Proposal[]
+  tableMenus   TableMenu[]
+
+  @@index([leadStatus, createdAt])
+  @@index([assignedTo])
+  @@map("leads")
+}
+
+/// 12. Phương án dự trù
+model Proposal {
+  id                 String       @id @default(uuid())
+  leadId             String       @map("lead_id")
+  version            Int
+  guestCount         Int          @map("guest_count")
+  budgetPerTable     Decimal      @map("budget_per_table") 
+  eventDate          DateTime     @map("event_date")
+  eventSession       String @map("event_session")
+  mainTables         Int          @map("main_tables")
+  reserveTables      Int          @map("reserve_tables")
+  packageId          String?      @map("package_id")
+  packagePrice       Decimal?     @map("package_price") 
+  totalBase          Decimal      @map("total_base") 
+  totalMax           Decimal      @map("total_max") 
+  priceEffectiveDate DateTime     @map("price_effective_date")
+  createdAt          DateTime     @default(now()) @map("created_at")
+
+  lead          Lead                   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  package       ServicePackage?        @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  venues        ProposalVenue[]
+  addOns        ProposalAddOn[]
+  favoriteMenus ProposalFavoriteMenu[]
+
+  @@unique([leadId, version])
+  @@index([leadId])
+  @@map("proposals")
+}
+
+/// 13. Sảnh tiệc được chọn
+model ProposalVenue {
+  id          String  @id @default(uuid())
+  proposalId  String  @map("proposal_id")
+  venueId     String  @map("venue_id")
+  venueName   String  @map("venue_name")
+  venueFee    Decimal @map("venue_fee") 
+  isPreferred Boolean @default(false) @map("is_preferred")
+
+  proposal Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  venue    Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@index([proposalId])
+  @@map("proposal_venues")
+}
+
+/// 14. Dịch vụ bổ sung
+model ProposalAddOn {
+  id         String  @id @default(uuid())
+  proposalId String  @map("proposal_id")
+  addOnId    String  @map("add_on_id")
+  addOnName  String  @map("add_on_name")
+  price      Decimal 
+
+  proposal Proposal     @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  addOn    AddOnService @relation(fields: [addOnId], references: [id], onDelete: Cascade)
+
+  @@index([proposalId])
+  @@map("proposal_add_ons")
+}
+
+/// 15. Combo thực đơn yêu thích
+model ProposalFavoriteMenu {
+  id          String @id @default(uuid())
+  proposalId  String @map("proposal_id")
+  menuComboId String @map("menu_combo_id")
+  comboName   String @map("combo_name")
+
+  proposal  Proposal  @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  menuCombo MenuCombo @relation(fields: [menuComboId], references: [id], onDelete: Cascade)
+
+  @@index([proposalId])
+  @@map("proposal_favorite_menus")
+}
+
+/// 16. Session Tracking
+model SessionTracking {
+  id              String   @id @default(uuid())
+  sessionId       String   @map("session_id")
+  page            String
+  convertedToLead Boolean  @default(false) @map("converted_to_lead")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  @@index([sessionId])
+  @@index([createdAt])
+  @@map("session_trackings")
+}
+
+/// 17. Tin tức và Ưu đãi (Blog / Promotions chuẩn SEO/GEO)
+model Post {
+  id              String   @id @default(uuid())
+  title           String
+  slug            String   @unique
+  category        String   @default("Cẩm nang cưới")
+  excerpt         String?
+  content         String
+  image           String?
+  metaTitle       String?  @map("meta_title")
+  metaDescription String?  @map("meta_description")
+  author          String?  @default("Golden Palace Nam Định")
+  type            String   @default("NEWS")
+  published       Boolean  @default(true)
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([published, createdAt])
+  @@map("posts")
+}
+
+/// 18. Quy tắc Hỏi - Đáp mẫu cho AI Chatbot (Admin Huấn luyện)
+model AiRule {
+  id           String   @id @default(uuid())
+  keywords     String   /// Các từ khóa / câu hỏi kích hoạt (phân cách bằng dấu phẩy)
+  answer       String   /// Câu trả lời mẫu chuẩn
+  category     String   @default("CHUNG")
+  displayOrder Int      @default(0) @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([isActive])
+  @@map("ai_rules")
+}
+
+/// 19. Nhật ký câu hỏi chưa trả lời được của khách
+model AiUnansweredQuestion {
+  id         String   @id @default(uuid())
+  question   String
+  askCount   Int      @default(1) @map("ask_count")
+  isResolved Boolean  @default(false) @map("is_resolved")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([isResolved, createdAt])
+  @@map("ai_unanswered_questions")
+}
+
+/// 20. Cấu hình Prompt & Tri thức AI hệ thống
+model AiSystemConfig {
+  id           String   @id @default(uuid())
+  systemPrompt String   @map("system_prompt")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("ai_system_configs")
+}
+
+/// 21. Menu tiệc để bàn dành cho nhân viên
+model TableMenu {
+  id              String   @id @default(uuid())
+  leadId          String   @map("lead_id")
+  title           String   @default("Lễ Thành Hôn")
+  brideGroomNames String   @map("bride_groom_names")
+  eventDate       String   @map("event_date")
+  khaiVi          String   @default("[]")
+  monChinh        String   @default("[]")
+  trangMieng      String   @default("[]")
+  doUong          String   @default("[]")
+  footerText      String?  @default("Chúc Quý Khách Ngon Miệng!")
+  notes           String?
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@map("table_menus")
+}
+
+/// 22. Hồ sơ Cá nhân hóa Tiệc cưới (LED, Nhạc, Drive, Thiệp)
+model PersonalizeProfile {
+  id              String   @id @default(uuid())
+  leadId          String?  @map("lead_id")
+  phone           String
+  partyTitle      String   @default("Lễ Thành Hôn") @map("party_title")
+  groomName       String   @default("") @map("groom_name")
+  brideName       String   @default("") @map("bride_name")
+  eventDate       String   @default("") @map("event_date")
+  eventTime       String?  @map("event_time")
+  venueFloor      String?  @map("venue_floor")
+  driveLink       String?  @map("drive_link")
+  ledTemplate     String?  @map("led_template")
+  ledFont         String?  @map("led_font")
+  musicSelections String   @default("{}") @map("music_selections")
+  payload         String   @default("{}")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@index([phone])
+  @@index([leadId])
+  @@map("personalize_profiles")
+}
+
+/// 23. Góp ý Website từ khách hàng
+model WebsiteFeedback {
+  id        String   @id @default(uuid())
+  category  String   @default("Góp ý chung")
+  content   String
+  name      String   @default("Khách hàng ẩn danh")
+  phone     String   @default("Không cung cấp")
+  email     String?
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([isRead, createdAt])
+  @@map("website_feedbacks")
+}
+
+/// 24. Cấu hình chung toàn hệ thống (Single Source of Truth cho Nhóm E)
+model SiteConfig {
+  id                String   @id @default("default")
+  brandName         String   @default("GOLDEN PALACE NAM ĐỊNH") @map("brand_name")
+  brandSubtitle     String   @default("Trung tâm hội nghị, tiệc cưới & nhà hàng") @map("brand_subtitle")
+  promoPeriod       String   @default("01/09/2026 - 31/12/2026") @map("promo_period")
+  address           String   @default("98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình")
+  hotline           String   @default("02286 595959")
+  hotlineDisplay    String   @default("0228 659 5959") @map("hotline_display")
+  websiteUrl        String   @default("goldenpalacenamdinh.com") @map("website_url")
+  openHours         String   @default("8h00 – 21h00") @map("open_hours")
+  vatNote           String   @default("Báo giá chưa bao gồm thuế VAT (8% đối với Đồ ăn, Phí hội trường, Nước lọc; 10% đối với Đồ uống: Bia, Nước ngọt, Rượu).") @map("vat_note")
+  coverImageUrl     String   @default("/images/hd-venues/tang-2-hd-15.jpg") @map("cover_image_url")
+  coverNotes        String   @default("[]") @map("cover_notes")
+  menuStandardNotes String   @default("[]") @map("menu_standard_notes")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@map("site_configs")
+}
+
+/// 25. Cấu hình thiết kế & bố cục Master Print Studio (PPT-style)
+model PrintStudioConfig {
+  id        String   @id @default("default")
+  layout    String   @default("{}")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("print_studio_configs")
+}

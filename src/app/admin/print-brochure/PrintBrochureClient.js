@@ -1,0 +1,3063 @@
+'use client';
+
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import { QRCodeSVG } from 'qrcode.react';
+import { DEFAULT_SITE_CONFIG } from '@/lib/site-config-defaults';
+import {
+  DEFAULT_PRINT_STUDIO_CONFIG,
+  mergeStudioConfig,
+} from '@/lib/print-studio-defaults';
+
+/* Định dạng số chuẩn Việt Nam dùng dấu chấm (.) phân tách hàng nghìn */
+function fmt(n) {
+  const num = Math.round(Number(n) || 0);
+  return String(num).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+function normalizeVNText(str = '') {
+  return String(str ?? '')
+    .replace(/(\d+),(\d{3})/g, '$1.$2')
+    .replace(/(\d+)\s+m²/g, '$1m²')
+    .replace(/\u0392\u0399\u0391/g, 'BIA');
+}
+
+function parseNumber(val, fallback = 0) {
+  const digits = String(val ?? '')
+    .replace(/\./g, '')
+    .replace(/,/g, '')
+    .replace(/[^\d]/g, '');
+  return digits ? Number(digits) : fallback;
+}
+
+function getTodayVN() {
+  return new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(new Date());
+}
+
+function compressImageToJpeg(file, maxDim = 1600, quality = 0.85) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width;
+        let h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) {
+            h = Math.round((h * maxDim) / w);
+            w = maxDim;
+          } else {
+            w = Math.round((w * maxDim) / h);
+            h = maxDim;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = ev.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function EditableText({
+  value,
+  onCommit,
+  editMode,
+  isNumeric = false,
+  className = '',
+  style,
+  tag: Tag = 'span',
+}) {
+  const ref = useRef(null);
+
+  if (!editMode) {
+    return (
+      <Tag className={className} style={style}>
+        {value}
+      </Tag>
+    );
+  }
+
+  return (
+    <Tag
+      ref={ref}
+      contentEditable
+      suppressContentEditableWarning
+      style={style}
+      onClick={(e) => e.stopPropagation()}
+      onPaste={(e) => {
+        e.preventDefault();
+        const plain = e.clipboardData?.getData('text/plain') || '';
+        document.execCommand('insertText', false, plain);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          e.currentTarget.blur();
+        }
+      }}
+      onBlur={(e) => {
+        const nextVal = e.currentTarget.textContent ?? '';
+        if (isNumeric) {
+          onCommit(parseNumber(nextVal, 0));
+        } else {
+          onCommit(nextVal.trim());
+        }
+      }}
+      className={`${className} outline-1 outline-dashed outline-amber-600/80 rounded px-0.5 bg-amber-50/40 focus:outline-2 focus:outline-amber-700 focus:bg-amber-50 print:outline-none print:bg-transparent cursor-text`}
+    >
+      {value}
+    </Tag>
+  );
+}
+
+function MasterFooter({ pageNum, releaseDate, isBW, siteConfig, studioColors }) {
+  const numStr = String(pageNum).padStart(2, '0');
+  const accentColor = isBW ? '#000000' : studioColors?.accentColor || '#8B6914';
+  const website = siteConfig?.websiteUrl || 'goldenpalacenamdinh.com';
+  const hotline = siteConfig?.hotline || '02286 595959';
+  const brandName = siteConfig?.brandName || 'GOLDEN PALACE NAM ĐỊNH';
+  const brandSubtitle =
+    siteConfig?.brandSubtitle || 'Trung tâm hội nghị, tiệc cưới & nhà hàng';
+
+  return (
+    <footer
+      className="shrink-0 mt-auto pt-2 bg-white flex items-center justify-between gap-3 text-[10px]"
+      style={{ borderTop: `2px solid ${accentColor}` }}
+    >
+      <div className="flex items-center gap-2 shrink-0">
+        <span
+          className="inline-flex items-center justify-center w-7 h-7 bg-white font-bold text-xs tracking-wider"
+          style={{ border: `2px solid ${accentColor}`, color: accentColor }}
+        >
+          {numStr}
+        </span>
+        <img
+          src="/logo-icon.png"
+          alt="Golden Palace Logo"
+          width={28}
+          height={28}
+          loading="eager"
+          decoding="sync"
+          className={`w-7 h-7 object-contain shrink-0 ${
+            isBW ? 'grayscale contrast-125' : ''
+          }`}
+        />
+        <div className="leading-tight">
+          <div
+            className="font-playfair font-bold uppercase tracking-wider text-[10.5px]"
+            style={{ color: accentColor }}
+          >
+            {brandName}
+          </div>
+          <div className="text-[8.5px] text-gray-700">{brandSubtitle}</div>
+        </div>
+      </div>
+
+      <div className="text-center leading-tight px-1">
+        <div className="font-bold text-[#111111]">
+          {website} | {hotline}
+        </div>
+        <div className="italic text-[9px] text-gray-700 mt-0.5">
+          Chính sách và thực đơn áp dụng riêng cho Tiệc Cưới
+        </div>
+      </div>
+
+      <div className="text-right font-semibold text-[#111111] whitespace-nowrap shrink-0">
+        Ngày phát hành: <span className="font-bold">{releaseDate}</span>
+      </div>
+    </footer>
+  );
+}
+
+const BLOCK_LABELS = {
+  'cover:header': 'Bìa • Đầu trang & Thương hiệu',
+  'cover:title': 'Bìa • Tiêu đề Chương trình',
+  'cover:hero': 'Bìa • Ảnh đại diện Sảnh',
+  'cover:notes': 'Bìa • Thông tin chung & Lưu ý',
+  'cover:contact': 'Bìa • Liên hệ & Mã QR',
+  'addons:header': 'Trang 05 • Tiêu đề Dịch vụ',
+  'addons:entertainment': 'Trang 05 • Giải trí nâng cao',
+  'addons:accessory': 'Trang 05 • Phụ kiện nâng cao',
+  'addons:policy': 'Trang 05 • Lưu ý & Mã QR',
+  'drinks:header': 'Trang 11 • Tiêu đề Đồ uống',
+  'drinks:drinks': 'Trang 11 • Đồ uống Nhà hàng',
+  'drinks:corkage': 'Trang 11 • Phí mang vào',
+  'drinks:note': 'Trang 11 • Lưu ý Đồ uống',
+};
+
+export default function PrintBrochureClient({
+  venues: initialVenues = [],
+  setMenus: initialSetMenus = [],
+  drinks: initialDrinks = [],
+  corkageFees: initialCorkageFees = [],
+  addOns: initialAddOns = [],
+  siteConfig: initialSiteConfig = DEFAULT_SITE_CONFIG,
+  printStudioConfig: initialStudioConfig = DEFAULT_PRINT_STUDIO_CONFIG,
+  todayDate = '',
+  userRole = 'STAFF',
+}) {
+  const router = useRouter();
+  const isAdmin = userRole === 'ADMIN';
+  const cfg = { ...DEFAULT_SITE_CONFIG, ...(initialSiteConfig || {}) };
+
+  const [colorMode, setColorMode] = useState('color'); // 'color' | 'bw'
+  const [editMode, setEditMode] = useState(false);
+  const [savingSync, setSavingSync] = useState(false);
+  const [syncMessage, setSyncMessage] = useState(null);
+  const [copiedBrochureLink, setCopiedBrochureLink] = useState(false);
+
+  // Studio Design Config (PPT-style)
+  const [studioConfig, setStudioConfig] = useState(() =>
+    mergeStudioConfig(initialStudioConfig)
+  );
+  const [selectedBlockId, setSelectedBlockId] = useState(null);
+  const [newBoxPageNum, setNewBoxPageNum] = useState(1);
+  const [overflowPages, setOverflowPages] = useState([]);
+  const [checkedOverflow, setCheckedOverflow] = useState(false);
+  const pagesContainerRef = useRef(null);
+
+  // Site Config fields
+  const [promoPeriod, setPromoPeriod] = useState(cfg.promoPeriod);
+  const [addressState, setAddressState] = useState(cfg.address);
+  const [hotlineState, setHotlineState] = useState(cfg.hotline);
+  const [vatNoteState, setVatNoteState] = useState(cfg.vatNote);
+  const [releaseDate, setReleaseDate] = useState(() => todayDate || getTodayVN());
+
+  // Editable Draft Data States
+  const [venuesState, setVenuesState] = useState(() =>
+    structuredClone(
+      (initialVenues || []).filter(
+        (v) => v.isWeddingVenue !== false && v.slug !== 'phong-vip'
+      )
+    )
+  );
+  const [setMenusState, setSetMenusState] = useState(() =>
+    structuredClone(initialSetMenus)
+  );
+  const [drinksState, setDrinksState] = useState(() =>
+    structuredClone(initialDrinks)
+  );
+  const [corkageState, setCorkageState] = useState(() =>
+    structuredClone(initialCorkageFees)
+  );
+  const [addOnsState, setAddOnsState] = useState(() =>
+    structuredClone(initialAddOns)
+  );
+
+  // Track deleted DB records for real CRUD sync
+  const [deletedAddOnIds, setDeletedAddOnIds] = useState([]);
+  const [deletedBeverageIds, setDeletedBeverageIds] = useState([]);
+
+  // Page 01 & Page 10 Editable Config Blocks
+  const [coverImageUrl, setCoverImageUrl] = useState(
+    () =>
+      cfg.coverImageUrl ||
+      initialVenues.find((v) => v.slug === 'tang-2')?.images?.[0] ||
+      '/images/hd-venues/tang-2-hd-15.jpg'
+  );
+  const [coverNotes, setCoverNotes] = useState(() =>
+    structuredClone(cfg.coverNotes || DEFAULT_SITE_CONFIG.coverNotes)
+  );
+  const [menuStandardNotes, setMenuStandardNotes] = useState(() =>
+    structuredClone(
+      cfg.menuStandardNotes || DEFAULT_SITE_CONFIG.menuStandardNotes
+    )
+  );
+
+  // PPT Photo Editor Modal state
+  const [photoModal, setPhotoModal] = useState(null); // { type, venueId?, slotIdx?, imageKey, currentUrl, gallery: [], posX, posY, zoom }
+  const [customPhotoInput, setCustomPhotoInput] = useState('');
+
+  useEffect(() => {
+    setReleaseDate(getTodayVN());
+  }, []);
+
+  const isBW = colorMode === 'bw';
+  const activeAccent = isBW ? '#000000' : studioConfig.colors.accentColor || '#8B6914';
+  const activeBorder = isBW ? '#000000' : studioConfig.colors.borderColor || '#8B6914';
+  const activeText = isBW ? '#000000' : studioConfig.colors.textColor || '#111111';
+  const activeTint = isBW ? '#FFFFFF' : studioConfig.colors.tintBg || '#FBF8F1';
+  const imgTone = isBW ? 'grayscale contrast-110' : '';
+
+  const pagePadStyle = {
+    padding: `${studioConfig.spacing.pagePadYmm}mm ${studioConfig.spacing.pagePadXmm}mm`,
+    color: activeText,
+    lineHeight: studioConfig.typography.lineHeight,
+  };
+
+  // Pages 02, 03, 04: Tầng 2, Tầng 3, Tầng 4 ONLY (KHÔNG bao gồm Phòng VIP)
+  const weddingHalls = useMemo(() => {
+    const order = ['tang-2', 'tang-3', 'tang-4'];
+    return order
+      .map((slug) => venuesState.find((v) => v.slug === slug))
+      .filter(Boolean);
+  }, [venuesState]);
+
+  // Page 05: Split Add-Ons into 2 tables
+  const entertainmentAddOns = useMemo(
+    () =>
+      addOnsState.filter((a) =>
+        String(a.category || '').toLowerCase().includes('giải trí')
+      ),
+    [addOnsState]
+  );
+
+  const accessoryAddOns = useMemo(
+    () =>
+      addOnsState.filter(
+        (a) => !String(a.category || '').toLowerCase().includes('giải trí')
+      ),
+    [addOnsState]
+  );
+
+  // Pages 06–09 (4 sets/page = Set 1..16), Page 10 (Set 17..18)
+  const menuPages4x4 = useMemo(() => {
+    const first16 = setMenusState.slice(0, 16);
+    const chunks = [];
+    for (let i = 0; i < first16.length; i += 4) {
+      chunks.push(first16.slice(i, i + 4));
+    }
+    return chunks;
+  }, [setMenusState]);
+
+  const set17And18 = useMemo(() => setMenusState.slice(16, 18), [setMenusState]);
+
+  // Page 11: Drinks grouped by ASCII Latin titles: 1. RƯỢU, 2. BIA, 3. NƯỚC LỌC & NƯỚC NGỌT
+  const drinkGroups = useMemo(() => {
+    const ruou = drinksState.filter((d) =>
+      String(d.category || '').toLowerCase().includes('rượu')
+    );
+    const bia = drinksState.filter((d) => {
+      const cat = normalizeVNText(d.category || '').toLowerCase();
+      return cat.includes('bia');
+    });
+    const nuoc = drinksState.filter((d) => {
+      const cat = normalizeVNText(d.category || '').toLowerCase();
+      return !cat.includes('rượu') && !cat.includes('bia');
+    });
+    return [
+      { title: '1. RƯỢU', categoryKey: 'Rượu', items: ruou },
+      { title: '2. BIA', categoryKey: 'Bia', items: bia },
+      { title: '3. NƯỚC LỌC & NƯỚC NGỌT', categoryKey: 'Nước lọc & Nước ngọt', items: nuoc },
+    ];
+  }, [drinksState]);
+
+  /* ═══ STUDIO STYLE HELPERS ═══ */
+  const updateStudioGlobal = (section, key, val) => {
+    setStudioConfig((prev) => ({
+      ...prev,
+      [section]: {
+        ...prev[section],
+        [key]: val,
+      },
+    }));
+  };
+
+  const getBlockStyle = (blockId) => {
+    const bs = studioConfig.blockStyles?.[blockId] || {};
+    const style = {};
+    if (bs.fontSizePt) style.fontSize = `${bs.fontSizePt}pt`;
+    if (bs.fontWeight) style.fontWeight = bs.fontWeight;
+    if (bs.fontStyle) style.fontStyle = bs.fontStyle;
+    if (!isBW && bs.color) style.color = bs.color;
+    if (!isBW && bs.borderColor) style.borderColor = bs.borderColor;
+    if (bs.paddingPx !== undefined && bs.paddingPx !== '') {
+      style.padding = `${bs.paddingPx}px`;
+    }
+    return style;
+  };
+
+  const updateSelectedBlockStyle = (patch) => {
+    if (!selectedBlockId) return;
+    setStudioConfig((prev) => ({
+      ...prev,
+      blockStyles: {
+        ...prev.blockStyles,
+        [selectedBlockId]: {
+          ...(prev.blockStyles?.[selectedBlockId] || {}),
+          ...patch,
+        },
+      },
+    }));
+  };
+
+  const resetSelectedBlockStyle = () => {
+    if (!selectedBlockId) return;
+    setStudioConfig((prev) => {
+      const next = { ...(prev.blockStyles || {}) };
+      delete next[selectedBlockId];
+      return { ...prev, blockStyles: next };
+    });
+  };
+
+  const moveBlockInOrder = (pageKey, blockName, dir) => {
+    setStudioConfig((prev) => {
+      const list = [...(prev.pageBlockOrder?.[pageKey] || [])];
+      const idx = list.indexOf(blockName);
+      if (idx === -1) return prev;
+      const target = idx + dir;
+      if (target < 0 || target >= list.length) return prev;
+      const tmp = list[idx];
+      list[idx] = list[target];
+      list[target] = tmp;
+      return {
+        ...prev,
+        pageBlockOrder: {
+          ...prev.pageBlockOrder,
+          [pageKey]: list,
+        },
+      };
+    });
+  };
+
+  const selectBlock = (e, blockId) => {
+    if (!editMode || !isAdmin) return;
+    e.stopPropagation();
+    setSelectedBlockId(blockId);
+  };
+
+  const blockWrapperProps = (blockId, pageKey, blockName, orderIdx, orderTotal) => {
+    const isSelected = editMode && isAdmin && selectedBlockId === blockId;
+    return {
+      onClick: (e) => selectBlock(e, blockId),
+      className: `relative transition-shadow ${
+        editMode && isAdmin
+          ? isSelected
+            ? 'ring-2 ring-blue-500 ring-offset-1 rounded-xs print:ring-0'
+            : 'hover:outline hover:outline-1 hover:outline-dashed hover:outline-blue-400/70 print:outline-none'
+          : ''
+      }`,
+      badge: isSelected ? (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="print:hidden -top-6 left-0 absolute z-30 flex items-center gap-1 bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow-md whitespace-nowrap"
+        >
+          <span>{BLOCK_LABELS[blockId] || blockName}</span>
+          {pageKey && orderTotal > 1 && (
+            <>
+              <button
+                type="button"
+                disabled={orderIdx === 0}
+                onClick={() => moveBlockInOrder(pageKey, blockName, -1)}
+                className="px-1 bg-blue-800 hover:bg-blue-900 rounded disabled:opacity-40 cursor-pointer"
+                title="Đẩy khối lên"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                disabled={orderIdx === orderTotal - 1}
+                onClick={() => moveBlockInOrder(pageKey, blockName, 1)}
+                className="px-1 bg-blue-800 hover:bg-blue-900 rounded disabled:opacity-40 cursor-pointer"
+                title="Đẩy khối xuống"
+              >
+                ↓
+              </button>
+            </>
+          )}
+        </div>
+      ) : null,
+    };
+  };
+
+  const getCropStyle = (imageKey) => {
+    const c = studioConfig.imageCrops?.[imageKey];
+    if (!c) return { objectPosition: '50% 50%' };
+    const zoom = Number(c.zoom) || 1;
+    return {
+      objectPosition: `${c.posX ?? 50}% ${c.posY ?? 50}%`,
+      transform: zoom > 1 ? `scale(${zoom})` : undefined,
+      transformOrigin: `${c.posX ?? 50}% ${c.posY ?? 50}%`,
+    };
+  };
+
+  const addCustomBox = () => {
+    const newBox = {
+      id: `box-${Date.now()}`,
+      pageNum: Number(newBoxPageNum) || 1,
+      title: 'Ghi chú bổ sung',
+      content: 'Nhập nội dung ghi chú tùy chỉnh tại đây...',
+      fontSizePt: 10,
+      textColor: '#111111',
+      borderColor: '#8B6914',
+      bgColor: '#FBF8F1',
+    };
+    setStudioConfig((prev) => ({
+      ...prev,
+      customBoxes: [...(prev.customBoxes || []), newBox],
+    }));
+  };
+
+  const updateCustomBox = (boxId, patch) => {
+    setStudioConfig((prev) => ({
+      ...prev,
+      customBoxes: (prev.customBoxes || []).map((b) =>
+        b.id === boxId ? { ...b, ...patch } : b
+      ),
+    }));
+  };
+
+  const removeCustomBox = (boxId) => {
+    setStudioConfig((prev) => ({
+      ...prev,
+      customBoxes: (prev.customBoxes || []).filter((b) => b.id !== boxId),
+    }));
+  };
+
+  const renderCustomBoxesForPage = (pageNum) => {
+    const boxes = (studioConfig.customBoxes || []).filter(
+      (b) => Number(b.pageNum) === pageNum
+    );
+    if (boxes.length === 0) return null;
+    return (
+      <div className="space-y-1.5 shrink-0">
+        {boxes.map((box) => (
+          <div
+            key={box.id}
+            style={{
+              border: `1.5px solid ${isBW ? '#000000' : box.borderColor || activeBorder}`,
+              backgroundColor: isBW ? '#FFFFFF' : box.bgColor || activeTint,
+              color: isBW ? '#000000' : box.textColor || activeText,
+              fontSize: `${box.fontSizePt || 10}pt`,
+            }}
+            className="relative px-3 py-2"
+          >
+            {editMode && isAdmin && (
+              <button
+                type="button"
+                onClick={() => removeCustomBox(box.id)}
+                className="print:hidden absolute top-1 right-1 w-5 h-5 rounded bg-rose-600 text-white text-[11px] font-bold flex items-center justify-center cursor-pointer"
+                title="Xóa hộp ghi chú"
+              >
+                ×
+              </button>
+            )}
+            <div
+              className="font-bold uppercase text-[9.5pt] mb-0.5"
+              style={{ color: isBW ? '#000000' : activeAccent }}
+            >
+              <EditableText
+                value={box.title}
+                editMode={editMode && isAdmin}
+                onCommit={(val) => updateCustomBox(box.id, { title: val })}
+              />
+            </div>
+            <div>
+              <EditableText
+                value={box.content}
+                editMode={editMode && isAdmin}
+                onCommit={(val) => updateCustomBox(box.id, { content: val })}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  /* ═══ MUTATION HELPERS FOR DATA CRUD ═══ */
+  const updateVenueField = (venueId, patch) => {
+    setVenuesState((prev) =>
+      prev.map((v) => (v.id === venueId ? { ...v, ...patch } : v))
+    );
+  };
+
+  const recomputeVenueTotals = (v, nextItems, promoOverride) => {
+    const nextListed = nextItems.reduce(
+      (sum, it) =>
+        sum + (Number(it.qty) || 0) * (Number(it.unitPrice) || 0),
+      0
+    );
+    const promo =
+      promoOverride !== undefined
+        ? promoOverride
+        : Number(v.fixedPackagePromoPrice) || 0;
+    const pct =
+      nextListed > promo && nextListed > 0
+        ? Math.round(((nextListed - promo) / nextListed) * 100)
+        : 0;
+    return {
+      ...v,
+      fixedPackageItems: nextItems,
+      fixedPackageListedTotal: nextListed,
+      fixedPackagePromoPrice: promo,
+      fixedPackageDiscountNote:
+        pct > 0 ? `Ưu đãi áp dụng (giảm ${pct}%)` : 'Giá trị ưu đãi áp dụng',
+    };
+  };
+
+  const updateVenueItem = (venueId, itemIdx, field, val) => {
+    setVenuesState((prev) =>
+      prev.map((v) => {
+        if (v.id !== venueId) return v;
+        const nextItems = (v.fixedPackageItems || []).map((it, idx) => {
+          if (idx !== itemIdx) return it;
+          const updated = { ...it, [field]: val };
+          if (field === 'qty' || field === 'unitPrice') {
+            updated.totalPrice =
+              (Number(updated.qty) || 0) * (Number(updated.unitPrice) || 0);
+          }
+          return updated;
+        });
+        return recomputeVenueTotals(v, nextItems);
+      })
+    );
+  };
+
+  const addVenueItem = (venueId) => {
+    setVenuesState((prev) =>
+      prev.map((v) => {
+        if (v.id !== venueId) return v;
+        const nextItems = [
+          ...(v.fixedPackageItems || []),
+          {
+            name: 'Hạng mục mới',
+            unit: 'Bộ',
+            qty: 1,
+            unitPrice: 500000,
+            totalPrice: 500000,
+          },
+        ];
+        return recomputeVenueTotals(v, nextItems);
+      })
+    );
+  };
+
+  const removeVenueItem = (venueId, itemIdx) => {
+    setVenuesState((prev) =>
+      prev.map((v) => {
+        if (v.id !== venueId) return v;
+        const nextItems = (v.fixedPackageItems || []).filter(
+          (_, idx) => idx !== itemIdx
+        );
+        return recomputeVenueTotals(v, nextItems);
+      })
+    );
+  };
+
+  const updateVenuePromoPrice = (venueId, newPromo) => {
+    setVenuesState((prev) =>
+      prev.map((v) =>
+        v.id === venueId
+          ? recomputeVenueTotals(v, v.fixedPackageItems || [], newPromo)
+          : v
+      )
+    );
+  };
+
+  const updateAddOn = (id, patch) => {
+    setAddOnsState((prev) =>
+      prev.map((a) => (a.id === id ? { ...a, ...patch } : a))
+    );
+  };
+
+  const addAddOnRow = (category) => {
+    setAddOnsState((prev) => [
+      ...prev,
+      {
+        id: `new-addon-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        name: 'Dịch vụ bổ sung mới',
+        category,
+        price: 1000000,
+        unit: 'lần',
+        priceLabel: '1.000.000 VNĐ / lần',
+        description: '1.000.000 VNĐ / lần',
+      },
+    ]);
+  };
+
+  const removeAddOnRow = (id) => {
+    if (!String(id).startsWith('new-')) {
+      setDeletedAddOnIds((prev) => [...prev, id]);
+    }
+    setAddOnsState((prev) => prev.filter((a) => a.id !== id));
+  };
+
+  const updateSetMenuPrice = (id, newGuestPrice) => {
+    setSetMenusState((prev) =>
+      prev.map((m) =>
+        m.id === id
+          ? {
+              ...m,
+              pricePerGuest: newGuestPrice,
+              estimatedPrice: newGuestPrice,
+              pricePerTable: newGuestPrice * 10,
+            }
+          : m
+      )
+    );
+  };
+
+  const updateSetMenuDish = (id, dishIdx, newName) => {
+    setSetMenusState((prev) =>
+      prev.map((m) => {
+        if (m.id !== id) return m;
+        const nextDishes = (m.dishes || []).map((d, i) => {
+          if (i !== dishIdx) return d;
+          return typeof d === 'string' ? newName : { ...d, name: newName };
+        });
+        return { ...m, dishes: nextDishes };
+      })
+    );
+  };
+
+  const addSetMenuDish = (id) => {
+    setSetMenusState((prev) =>
+      prev.map((m) => {
+        if (m.id !== id) return m;
+        return {
+          ...m,
+          dishes: [...(m.dishes || []), { name: 'Món ăn mới', type: 'Món chính' }],
+        };
+      })
+    );
+  };
+
+  const removeSetMenuDish = (id, dishIdx) => {
+    setSetMenusState((prev) =>
+      prev.map((m) => {
+        if (m.id !== id) return m;
+        return {
+          ...m,
+          dishes: (m.dishes || []).filter((_, i) => i !== dishIdx),
+        };
+      })
+    );
+  };
+
+  const updateBeverage = (isCorkage, id, patch) => {
+    const setter = isCorkage ? setCorkageState : setDrinksState;
+    setter((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)));
+  };
+
+  const addBeverageRow = (isCorkage, category = 'Nước lọc & Nước ngọt') => {
+    const newRow = {
+      id: `new-bev-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      name: isCorkage ? 'Loại đồ uống mới' : 'Đồ uống mới',
+      category: isCorkage ? 'Phí mang vào' : category,
+      price: isCorkage ? 10000 : 20000,
+      unit: isCorkage ? 'người' : 'lon',
+      priceLabel: isCorkage ? '10.000đ / người' : '20.000đ / lon',
+    };
+    if (isCorkage) {
+      setCorkageState((prev) => [...prev, newRow]);
+    } else {
+      setDrinksState((prev) => [...prev, newRow]);
+    }
+  };
+
+  const removeBeverageRow = (isCorkage, id) => {
+    if (!String(id).startsWith('new-')) {
+      setDeletedBeverageIds((prev) => [...prev, id]);
+    }
+    const setter = isCorkage ? setCorkageState : setDrinksState;
+    setter((prev) => prev.filter((b) => b.id !== id));
+  };
+
+  const handleCheckOverflow = () => {
+    const root = pagesContainerRef.current;
+    if (!root) return;
+    const pageEls = root.querySelectorAll('.print-a4-page');
+    const overflows = [];
+    pageEls.forEach((el, idx) => {
+      // clientHeight ~ 296.5mm (~1120px at 96dpi)
+      if (el.scrollHeight > el.clientHeight + 3) {
+        overflows.push({
+          pageNum: idx + 1,
+          extraPx: Math.round(el.scrollHeight - el.clientHeight),
+        });
+      }
+    });
+    setOverflowPages(overflows);
+    setCheckedOverflow(true);
+  };
+
+  const handleAutoFitOverflow = () => {
+    setStudioConfig((prev) => ({
+      ...prev,
+      spacing: {
+        ...prev.spacing,
+        pagePadYmm: Math.max(7, (prev.spacing.pagePadYmm || 10) - 2),
+        sectionGapPx: Math.max(6, (prev.spacing.sectionGapPx || 12) - 4),
+        tableCellPadY: Math.max(2, (prev.spacing.tableCellPadY || 5) - 2),
+        coverPhotoHeightMm: Math.max(78, (prev.spacing.coverPhotoHeightMm || 102) - 10),
+        hallPhotoHeightMm: Math.max(36, (prev.spacing.hallPhotoHeightMm || 46) - 6),
+      },
+      typography: {
+        ...prev.typography,
+        bodyFontPt: Math.max(9.5, Number((prev.typography.bodyFontPt - 0.5).toFixed(1))),
+        tableFontPt: Math.max(9, Number((prev.typography.tableFontPt - 0.5).toFixed(1))),
+      },
+    }));
+    setTimeout(handleCheckOverflow, 150);
+  };
+
+  const handlePrint = async () => {
+    if (typeof document !== 'undefined') {
+      const imgs = Array.from(document.querySelectorAll('#printable-brochure img'));
+      await Promise.all(
+        imgs.map((img) => {
+          if (img.complete && img.naturalWidth > 0) {
+            return typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve();
+          }
+          return new Promise((res) => {
+            img.addEventListener('load', res, { once: true });
+            img.addEventListener('error', res, { once: true });
+          });
+        })
+      );
+    }
+    window.print();
+  };
+
+  const handleResetDefault = () => {
+    setVenuesState(
+      structuredClone(
+        (initialVenues || []).filter(
+          (v) => v.isWeddingVenue !== false && v.slug !== 'phong-vip'
+        )
+      )
+    );
+    setSetMenusState(structuredClone(initialSetMenus));
+    setDrinksState(structuredClone(initialDrinks));
+    setCorkageState(structuredClone(initialCorkageFees));
+    setAddOnsState(structuredClone(initialAddOns));
+    setDeletedAddOnIds([]);
+    setDeletedBeverageIds([]);
+    setCoverImageUrl(
+      cfg.coverImageUrl ||
+        initialVenues.find((v) => v.slug === 'tang-2')?.images?.[0] ||
+        '/images/hd-venues/tang-2-hd-15.jpg'
+    );
+    setPromoPeriod(cfg.promoPeriod);
+    setAddressState(cfg.address);
+    setHotlineState(cfg.hotline);
+    setVatNoteState(cfg.vatNote);
+    setCoverNotes(structuredClone(cfg.coverNotes || DEFAULT_SITE_CONFIG.coverNotes));
+    setMenuStandardNotes(
+      structuredClone(
+        cfg.menuStandardNotes || DEFAULT_SITE_CONFIG.menuStandardNotes
+      )
+    );
+    setStudioConfig(mergeStudioConfig(initialStudioConfig));
+    setSelectedBlockId(null);
+    setSyncMessage({
+      type: 'info',
+      text: 'Đã khôi phục dữ liệu & thiết kế gốc từ Database.',
+    });
+    setTimeout(() => setSyncMessage(null), 3500);
+  };
+
+  const handleSaveSync = async () => {
+    if (!isAdmin || savingSync) return;
+    setSavingSync(true);
+    setSyncMessage(null);
+    try {
+      const res = await fetch('/api/admin/print-brochure/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          venues: venuesState,
+          addOns: addOnsState,
+          deletedAddOnIds,
+          setMenus: setMenusState,
+          drinks: drinksState,
+          corkageFees: corkageState,
+          deletedBeverageIds,
+          siteConfig: {
+            promoPeriod,
+            address: addressState,
+            hotline: hotlineState,
+            hotlineDisplay: hotlineState,
+            vatNote: vatNoteState,
+            coverImageUrl,
+            coverNotes,
+            menuStandardNotes,
+          },
+          printStudioConfig: studioConfig,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Lỗi đồng bộ dữ liệu');
+      }
+      setDeletedAddOnIds([]);
+      setDeletedBeverageIds([]);
+      setSyncMessage({
+        type: 'success',
+        text: `Đã lưu & đồng bộ toàn hệ thống (${data.synced?.venues || 0} sảnh, ${data.synced?.setMenus || 0} thực đơn, ${data.synced?.addOns || 0} dịch vụ, ${data.synced?.beverages || 0} đồ uống, cấu hình Studio).`,
+      });
+      router.refresh();
+    } catch (err) {
+      setSyncMessage({ type: 'error', text: err.message });
+    } finally {
+      setSavingSync(false);
+    }
+  };
+
+  const handleCopyBrochureLink = async () => {
+    const url = `${
+      typeof window !== 'undefined'
+        ? window.location.origin
+        : 'https://goldenpalacenamdinh.com'
+    }/catalogue-tiec-cuoi`;
+    try {
+      if (navigator?.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        throw new Error('Clipboard API unavailable');
+      }
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.top = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+    setCopiedBrochureLink(true);
+    setTimeout(() => setCopiedBrochureLink(false), 3000);
+  };
+
+  const openPhotoEditor = ({ type, venueId, slotIdx, imageKey, currentUrl, gallery }) => {
+    const existingCrop = studioConfig.imageCrops?.[imageKey] || {
+      posX: 50,
+      posY: 50,
+      zoom: 1,
+    };
+    setPhotoModal({
+      type,
+      venueId,
+      slotIdx,
+      imageKey,
+      currentUrl,
+      gallery: gallery || [],
+      posX: existingCrop.posX ?? 50,
+      posY: existingCrop.posY ?? 50,
+      zoom: existingCrop.zoom ?? 1,
+    });
+  };
+
+  const applyPhotoChoice = (url, cropOverride) => {
+    if (!photoModal) return;
+    const finalUrl = url || photoModal.currentUrl;
+    if (!finalUrl) return;
+
+    if (photoModal.type === 'cover') {
+      setCoverImageUrl(finalUrl);
+    } else if (photoModal.type === 'venue') {
+      setVenuesState((prev) =>
+        prev.map((v) => {
+          if (v.id !== photoModal.venueId) return v;
+          const imgs = [...(v.images || [])];
+          imgs[photoModal.slotIdx] = finalUrl;
+          return { ...v, images: imgs };
+        })
+      );
+    }
+
+    const posX = cropOverride?.posX ?? photoModal.posX ?? 50;
+    const posY = cropOverride?.posY ?? photoModal.posY ?? 50;
+    const zoom = cropOverride?.zoom ?? photoModal.zoom ?? 1;
+
+    setStudioConfig((prev) => ({
+      ...prev,
+      imageCrops: {
+        ...(prev.imageCrops || {}),
+        [photoModal.imageKey]: { posX, posY, zoom },
+      },
+    }));
+
+    setPhotoModal(null);
+    setCustomPhotoInput('');
+  };
+
+  /* ═══ SET MENU CARD RENDERER (PAGES 06–10) ═══ */
+  const renderSetMenuCard = (menu, isLarge = false) => {
+    const dishes = Array.isArray(menu.dishes) ? menu.dishes : [];
+    const guestPrice = Number(menu.estimatedPrice ?? menu.pricePerGuest) || 0;
+    const tablePrice = guestPrice * 10;
+    const menuFontSize = isLarge
+      ? Math.max(10.5, studioConfig.typography.menuFontPt + 0.8)
+      : studioConfig.typography.menuFontPt;
+
+    return (
+      <div
+        key={menu.id}
+        className="bg-white flex flex-col justify-between overflow-hidden"
+        style={{ border: `2px solid ${activeBorder}` }}
+      >
+        <div
+          className="px-3 py-2 text-center"
+          style={{
+            backgroundColor: activeTint,
+            borderBottom: `2px solid ${activeBorder}`,
+          }}
+        >
+          <div
+            className="text-[11px] font-bold uppercase tracking-wider"
+            style={{ color: activeAccent }}
+          >
+            <EditableText
+              value={menu.name}
+              editMode={editMode && isAdmin}
+              onCommit={(val) =>
+                setSetMenusState((prev) =>
+                  prev.map((m) => (m.id === menu.id ? { ...m, name: val } : m))
+                )
+              }
+            />
+          </div>
+          <div className="flex flex-wrap items-baseline justify-center gap-1.5 mt-0.5 overflow-visible">
+            <span className="text-[13.5px] font-bold text-[#111111] whitespace-nowrap">
+              <EditableText
+                value={fmt(guestPrice)}
+                editMode={editMode && isAdmin}
+                isNumeric
+                onCommit={(num) => updateSetMenuPrice(menu.id, num)}
+              />
+              <span>₫ / khách</span>
+            </span>
+            <span className="text-[10.5px] font-semibold text-gray-700 whitespace-nowrap">
+              ({fmt(tablePrice)}₫ / mâm 10)
+            </span>
+          </div>
+        </div>
+
+        <div
+          className={`px-3 ${
+            isLarge ? 'py-2.5 space-y-1.5' : 'py-1.5 space-y-[3px]'
+          } flex-1 divide-y divide-gray-200/80`}
+        >
+          {dishes.map((d, dIdx) => {
+            const num = String(dIdx + 1).padStart(2, '0');
+            const dishName = typeof d === 'string' ? d : d.name;
+            return (
+              <div
+                key={dIdx}
+                style={{ fontSize: `${menuFontSize}pt` }}
+                className={`${
+                  isLarge ? 'pt-1.5' : 'pt-[3px]'
+                } first:pt-0 flex items-center gap-1.5 leading-tight`}
+              >
+                <span className="font-bold text-[#111111] tabular-nums shrink-0 w-6">
+                  {num}.
+                </span>
+                <EditableText
+                  value={dishName}
+                  editMode={editMode && isAdmin}
+                  onCommit={(val) => updateSetMenuDish(menu.id, dIdx, val)}
+                  className="font-medium text-[#111111] flex-1"
+                />
+                {editMode && isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => removeSetMenuDish(menu.id, dIdx)}
+                    className="print:hidden text-rose-600 hover:text-rose-800 font-bold text-xs px-1 cursor-pointer shrink-0"
+                    title="Xóa món"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            );
+          })}
+
+          {editMode && isAdmin && (
+            <div className="print:hidden pt-1">
+              <button
+                type="button"
+                onClick={() => addSetMenuDish(menu.id)}
+                className="text-[10px] font-bold text-emerald-700 hover:underline cursor-pointer"
+              >
+                + Thêm món vào Set
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const selectedBlockStyle = selectedBlockId
+    ? studioConfig.blockStyles?.[selectedBlockId] || {}
+    : {};
+
+  return (
+    <div className="space-y-4 print:space-y-0 font-montserrat">
+      {/* Hard-Locked 11-Page A4 Portrait Print CSS */}
+      <style jsx global>{`
+        @media print {
+          @page {
+            size: A4 portrait;
+            margin: 0;
+          }
+          html,
+          body {
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+          }
+          #printable-brochure,
+          #printable-brochure * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          #printable-brochure .print-a4-page {
+            width: 210mm !important;
+            height: 296.5mm !important;
+            max-height: 296.5mm !important;
+            box-sizing: border-box !important;
+            margin: 0 !important;
+            overflow: hidden !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            page-break-after: always !important;
+            break-after: page !important;
+            box-shadow: none !important;
+            border: none !important;
+          }
+          #printable-brochure .print-a4-page:last-child {
+            page-break-after: auto !important;
+            break-after: auto !important;
+          }
+        }
+      `}</style>
+
+      {/* ═══ MASTER PRINT & SYNC STUDIO TOOLBAR (STICKY, HIDDEN WHEN PRINTING) ═══ */}
+      <div className="print:hidden sticky top-0 z-30 bg-stone-900/95 backdrop-blur-md text-white rounded-2xl border border-amber-500/40 p-4 shadow-2xl space-y-3">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b border-stone-800 pb-3">
+          <div>
+            <span className="text-[10.5px] uppercase tracking-widest text-amber-400 font-bold">
+              Master Print &amp; Sync Studio • 11 Trang A4 Tiệc Cưới (Không gồm Phòng VIP)
+            </span>
+            <h2 className="text-lg sm:text-xl font-playfair font-bold text-amber-300">
+              Studio Bản In &amp; Đồng Bộ Giá Toàn Hệ Thống
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="grid grid-cols-2 bg-stone-950 p-1 rounded-xl border border-stone-700 text-xs">
+              <button
+                type="button"
+                onClick={() => setColorMode('color')}
+                className={`py-1.5 px-2.5 rounded-lg font-bold cursor-pointer ${
+                  colorMode === 'color'
+                    ? 'bg-amber-500 text-stone-950'
+                    : 'text-stone-300'
+                }`}
+              >
+                Bản Màu
+              </button>
+              <button
+                type="button"
+                onClick={() => setColorMode('bw')}
+                className={`py-1.5 px-2.5 rounded-lg font-bold cursor-pointer ${
+                  colorMode === 'bw' ? 'bg-white text-black' : 'text-stone-300'
+                }`}
+              >
+                Đen Trắng
+              </button>
+            </div>
+
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setEditMode((p) => !p)}
+                className={`min-h-[38px] px-3.5 py-2 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer ${
+                  editMode
+                    ? 'bg-emerald-500 text-stone-950 border border-emerald-300'
+                    : 'bg-stone-800 text-amber-300 border border-amber-500/40 hover:bg-stone-700'
+                }`}
+              >
+                <span className="material-symbols-outlined text-base">
+                  {editMode ? 'edit_off' : 'design_services'}
+                </span>
+                <span>{editMode ? 'Đang BẬT Studio' : 'Bật Studio Thiết Kế'}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleCheckOverflow}
+              className="min-h-[38px] px-3 py-2 bg-stone-800 hover:bg-stone-700 text-amber-200 border border-stone-600 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-base">fit_screen</span>
+              <span>Kiểm tra tràn A4</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopyBrochureLink}
+              className={`min-h-[38px] px-3.5 py-2 font-bold text-xs rounded-xl cursor-pointer flex items-center gap-1.5 ${
+                copiedBrochureLink
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-[#0068FF] hover:bg-[#0055d4] text-white'
+              }`}
+            >
+              <span className="material-symbols-outlined text-base">
+                {copiedBrochureLink ? 'check_circle' : 'content_copy'}
+              </span>
+              <span>{copiedBrochureLink ? 'Đã copy!' : 'Copy link Catalogue'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="min-h-[38px] px-4 py-2 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md hover:opacity-90 cursor-pointer flex items-center gap-1.5"
+            >
+              <span className="material-symbols-outlined text-base">print</span>
+              <span>In / Xuất PDF (11 Trang)</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Overflow Check Banner */}
+        {checkedOverflow && (
+          <div
+            className={`px-3 py-2 rounded-xl text-xs flex flex-wrap items-center justify-between gap-2 border ${
+              overflowPages.length > 0
+                ? 'bg-amber-950/80 border-amber-400 text-amber-200'
+                : 'bg-emerald-950/70 border-emerald-400 text-emerald-200'
+            }`}
+          >
+            {overflowPages.length > 0 ? (
+              <>
+                <span>
+                  ⚠️ Cảnh báo chiều cao vượt 296.5mm tại:{' '}
+                  {overflowPages
+                    .map((p) => `Trang ${String(p.pageNum).padStart(2, '0')} (+${p.extraPx}px)`)
+                    .join(', ')}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleAutoFitOverflow}
+                  className="px-3 py-1 bg-amber-500 text-stone-950 font-bold rounded-lg cursor-pointer"
+                >
+                  Tự động thu gọn vừa A4
+                </button>
+              </>
+            ) : (
+              <span>✅ Toàn bộ 11 trang A4 đều vừa khít chuẩn 210mm × 296.5mm (không bị tràn trang).</span>
+            )}
+          </div>
+        )}
+
+        {/* PPT-STYLE FORMATTING RIBBON (ADMIN EDIT MODE ONLY) */}
+        {isAdmin && editMode && (
+          <div className="bg-stone-950/90 border border-amber-400/40 rounded-xl p-3 space-y-2.5 text-xs">
+            {/* Row A: Sync Actions & Global Metadata */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-800 pb-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleSaveSync}
+                  disabled={savingSync}
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold rounded-lg flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-sm">cloud_upload</span>
+                  <span>
+                    {savingSync ? 'Đang lưu...' : 'Lưu & Đồng bộ Toàn Hệ Thống'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetDefault}
+                  className="px-3 py-2 bg-stone-800 hover:bg-stone-700 text-stone-200 rounded-lg border border-stone-600 cursor-pointer"
+                >
+                  Khôi phục gốc
+                </button>
+              </div>
+
+              {/* Add Custom Note Box */}
+              <div className="flex items-center gap-1.5 bg-stone-900 px-2.5 py-1.5 rounded-lg border border-stone-700">
+                <span className="text-stone-300 font-semibold">Trang:</span>
+                <select
+                  value={newBoxPageNum}
+                  onChange={(e) => setNewBoxPageNum(Number(e.target.value))}
+                  className="bg-stone-800 border border-stone-600 text-white rounded px-1.5 py-1 text-xs"
+                >
+                  {Array.from({ length: 11 }, (_, i) => i + 1).map((p) => (
+                    <option key={p} value={p}>
+                      Trang {String(p).padStart(2, '0')}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={addCustomBox}
+                  className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold rounded cursor-pointer"
+                >
+                  + Thêm Hộp Ghi Chú
+                </button>
+              </div>
+            </div>
+
+            {/* Row B: PPT Typography, Color & Spacing Controls */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 items-end">
+              <div>
+                <label className="block text-[10px] text-stone-400 font-semibold mb-0.5">
+                  Cỡ chữ chung (pt)
+                </label>
+                <input
+                  type="number"
+                  min={8}
+                  max={14}
+                  step={0.5}
+                  value={studioConfig.typography.bodyFontPt}
+                  onChange={(e) =>
+                    updateStudioGlobal('typography', 'bodyFontPt', Number(e.target.value) || 10.5)
+                  }
+                  className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] text-stone-400 font-semibold mb-0.5">
+                  Cỡ chữ Menu (pt)
+                </label>
+                <input
+                  type="number"
+                  min={8}
+                  max={13}
+                  step={0.2}
+                  value={studioConfig.typography.menuFontPt}
+                  onChange={(e) =>
+                    updateStudioGlobal('typography', 'menuFontPt', Number(e.target.value) || 10.2)
+                  }
+                  className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] text-stone-400 font-semibold mb-0.5">
+                  Giãn dòng
+                </label>
+                <input
+                  type="number"
+                  min={1.05}
+                  max={1.7}
+                  step={0.05}
+                  value={studioConfig.typography.lineHeight}
+                  onChange={(e) =>
+                    updateStudioGlobal('typography', 'lineHeight', Number(e.target.value) || 1.32)
+                  }
+                  className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] text-stone-400 font-semibold mb-0.5">
+                  Đệm lề trang (mm)
+                </label>
+                <input
+                  type="number"
+                  min={6}
+                  max={16}
+                  step={1}
+                  value={studioConfig.spacing.pagePadYmm}
+                  onChange={(e) =>
+                    updateStudioGlobal('spacing', 'pagePadYmm', Number(e.target.value) || 10)
+                  }
+                  className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] text-stone-400 font-semibold mb-0.5">
+                  Cao ảnh bìa (mm)
+                </label>
+                <input
+                  type="number"
+                  min={70}
+                  max={130}
+                  step={2}
+                  value={studioConfig.spacing.coverPhotoHeightMm}
+                  onChange={(e) =>
+                    updateStudioGlobal(
+                      'spacing',
+                      'coverPhotoHeightMm',
+                      Number(e.target.value) || 102
+                    )
+                  }
+                  className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] text-stone-400 font-semibold mb-0.5">
+                  Cao ảnh sảnh (mm)
+                </label>
+                <input
+                  type="number"
+                  min={30}
+                  max={70}
+                  step={2}
+                  value={studioConfig.spacing.hallPhotoHeightMm}
+                  onChange={(e) =>
+                    updateStudioGlobal(
+                      'spacing',
+                      'hallPhotoHeightMm',
+                      Number(e.target.value) || 46
+                    )
+                  }
+                  className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[10px] text-stone-400 font-semibold mb-0.5">
+                  Màu nhấn / Viền
+                </label>
+                <div className="flex gap-1">
+                  <input
+                    type="color"
+                    value={studioConfig.colors.accentColor}
+                    onChange={(e) => {
+                      updateStudioGlobal('colors', 'accentColor', e.target.value);
+                      updateStudioGlobal('colors', 'borderColor', e.target.value);
+                    }}
+                    className="w-8 h-7 rounded bg-stone-800 border border-stone-700 cursor-pointer"
+                    title="Màu nhấn vàng kim & viền"
+                  />
+                  <input
+                    type="color"
+                    value={studioConfig.colors.textColor}
+                    onChange={(e) =>
+                      updateStudioGlobal('colors', 'textColor', e.target.value)
+                    }
+                    className="w-8 h-7 rounded bg-stone-800 border border-stone-700 cursor-pointer"
+                    title="Màu chữ chính"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] text-stone-400 font-semibold mb-0.5">
+                  Khoảng cách khối (px)
+                </label>
+                <input
+                  type="number"
+                  min={4}
+                  max={24}
+                  step={2}
+                  value={studioConfig.spacing.sectionGapPx}
+                  onChange={(e) =>
+                    updateStudioGlobal('spacing', 'sectionGapPx', Number(e.target.value) || 12)
+                  }
+                  className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                />
+              </div>
+            </div>
+
+            {/* Row C: Selected Block Inspector (if a block on paper is clicked) */}
+            {selectedBlockId && (
+              <div className="bg-blue-950/60 border border-blue-400/50 rounded-lg px-3 py-2 flex flex-wrap items-center gap-2.5">
+                <span className="font-bold text-blue-200">
+                  Khối đang chọn: {BLOCK_LABELS[selectedBlockId] || selectedBlockId}
+                </span>
+                <label className="flex items-center gap-1">
+                  <span>Cỡ chữ (pt):</span>
+                  <input
+                    type="number"
+                    min={8}
+                    max={28}
+                    step={0.5}
+                    value={selectedBlockStyle.fontSizePt || ''}
+                    placeholder="Mặc định"
+                    onChange={(e) =>
+                      updateSelectedBlockStyle({
+                        fontSizePt: e.target.value ? Number(e.target.value) : undefined,
+                      })
+                    }
+                    className="w-16 px-1.5 py-0.5 bg-stone-900 border border-stone-600 rounded text-white"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateSelectedBlockStyle({
+                      fontWeight: selectedBlockStyle.fontWeight === '700' ? '400' : '700',
+                    })
+                  }
+                  className={`px-2 py-0.5 rounded font-bold border cursor-pointer ${
+                    selectedBlockStyle.fontWeight === '700'
+                      ? 'bg-blue-500 text-white border-blue-300'
+                      : 'bg-stone-800 text-stone-200 border-stone-600'
+                  }`}
+                >
+                  B
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateSelectedBlockStyle({
+                      fontStyle: selectedBlockStyle.fontStyle === 'italic' ? 'normal' : 'italic',
+                    })
+                  }
+                  className={`px-2 py-0.5 rounded italic border cursor-pointer ${
+                    selectedBlockStyle.fontStyle === 'italic'
+                      ? 'bg-blue-500 text-white border-blue-300'
+                      : 'bg-stone-800 text-stone-200 border-stone-600'
+                  }`}
+                >
+                  I
+                </button>
+                <label className="flex items-center gap-1">
+                  <span>Đệm (px):</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={30}
+                    value={selectedBlockStyle.paddingPx ?? ''}
+                    placeholder="Auto"
+                    onChange={(e) =>
+                      updateSelectedBlockStyle({
+                        paddingPx: e.target.value === '' ? undefined : Number(e.target.value),
+                      })
+                    }
+                    className="w-14 px-1.5 py-0.5 bg-stone-900 border border-stone-600 rounded text-white"
+                  />
+                </label>
+                <label className="flex items-center gap-1">
+                  <span>Màu chữ:</span>
+                  <input
+                    type="color"
+                    value={selectedBlockStyle.color || studioConfig.colors.textColor}
+                    onChange={(e) => updateSelectedBlockStyle({ color: e.target.value })}
+                    className="w-7 h-6 rounded bg-stone-900 border border-stone-600 cursor-pointer"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={resetSelectedBlockStyle}
+                  className="px-2 py-0.5 bg-stone-800 hover:bg-stone-700 text-stone-200 rounded border border-stone-600 cursor-pointer"
+                >
+                  Đặt lại khối
+                </button>
+              </div>
+            )}
+
+            {/* Row D: Global SiteConfig Sync Fields */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-2 pt-1.5 border-t border-stone-800">
+              <div>
+                <label className="block text-[10px] font-bold text-amber-200 mb-0.5">
+                  Thời gian áp dụng
+                </label>
+                <input
+                  type="text"
+                  value={promoPeriod}
+                  onChange={(e) => setPromoPeriod(e.target.value)}
+                  className="w-full px-2.5 py-1 rounded-lg bg-stone-900 border border-stone-700 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-amber-200 mb-0.5">
+                  Địa chỉ (Website, Catalogue, AI)
+                </label>
+                <input
+                  type="text"
+                  value={addressState}
+                  onChange={(e) => setAddressState(e.target.value)}
+                  className="w-full px-2.5 py-1 rounded-lg bg-stone-900 border border-stone-700 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-amber-200 mb-0.5">
+                  Hotline toàn hệ thống
+                </label>
+                <input
+                  type="text"
+                  value={hotlineState}
+                  onChange={(e) => setHotlineState(e.target.value)}
+                  className="w-full px-2.5 py-1 rounded-lg bg-stone-900 border border-stone-700 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold text-amber-200 mb-0.5">
+                  Chính sách VAT (Dự toán, AI)
+                </label>
+                <input
+                  type="text"
+                  value={vatNoteState}
+                  onChange={(e) => setVatNoteState(e.target.value)}
+                  className="w-full px-2.5 py-1 rounded-lg bg-stone-900 border border-stone-700 text-white"
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {syncMessage && (
+          <div
+            className={`p-2.5 rounded-xl text-xs font-semibold border ${
+              syncMessage.type === 'success'
+                ? 'bg-emerald-950/70 border-emerald-400 text-emerald-200'
+                : syncMessage.type === 'error'
+                ? 'bg-rose-950/70 border-rose-400 text-rose-200'
+                : 'bg-stone-800 border-amber-400/50 text-amber-200'
+            }`}
+          >
+            {syncMessage.text}
+          </div>
+        )}
+      </div>
+
+      {/* ═══ PRINTABLE 11-PAGE A4 CONTAINER ═══ */}
+      <div
+        ref={pagesContainerRef}
+        onClick={() => setSelectedBlockId(null)}
+        className="overflow-x-auto pb-8 print:overflow-visible print:pb-0"
+      >
+        <div id="printable-brochure" className="text-[#111111]">
+          {/* ════════════ TRANG 01: BÌA CHƯƠNG TRÌNH QUÀ TẶNG TIỆC CƯỚI 2026 ════════════ */}
+          <section
+            style={pagePadStyle}
+            className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-xl mx-auto mb-8"
+          >
+            <div
+              className="flex flex-col"
+              style={{ gap: `${studioConfig.spacing.sectionGapPx}px` }}
+            >
+              {(studioConfig.pageBlockOrder?.cover || [
+                'header',
+                'title',
+                'hero',
+                'notes',
+                'contact',
+              ]).map((blockName, bIdx, arr) => {
+                const blockId = `cover:${blockName}`;
+                const bWrap = blockWrapperProps(blockId, 'cover', blockName, bIdx, arr.length);
+                const bStyle = getBlockStyle(blockId);
+
+                if (blockName === 'header') {
+                  return (
+                    <div
+                      key={blockName}
+                      onClick={bWrap.onClick}
+                      style={{ borderBottom: `2px solid ${activeBorder}`, ...bStyle }}
+                      className={`pb-3 flex items-center justify-between gap-4 ${bWrap.className}`}
+                    >
+                      {bWrap.badge}
+                      <div className="flex items-center gap-3">
+                        <img
+                          src="/logo-icon.png"
+                          alt="Golden Palace Nam Định"
+                          width={56}
+                          height={56}
+                          loading="eager"
+                          decoding="sync"
+                          className={`w-14 h-14 object-contain shrink-0 ${imgTone}`}
+                        />
+                        <div>
+                          <h1
+                            className="text-2xl font-playfair font-bold uppercase tracking-wide"
+                            style={{ color: activeAccent }}
+                          >
+                            {cfg.brandName}
+                          </h1>
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-800">
+                            {cfg.brandSubtitle}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right text-xs font-bold leading-snug text-[#111111]">
+                        <div className="text-sm">Hotline: {hotlineState}</div>
+                        <div className="text-gray-700">{cfg.websiteUrl}</div>
+                      </div>
+                    </div>
+                  );
+                }
+
+                if (blockName === 'title') {
+                  return (
+                    <div
+                      key={blockName}
+                      onClick={bWrap.onClick}
+                      style={bStyle}
+                      className={`space-y-1.5 pt-0.5 ${bWrap.className}`}
+                    >
+                      {bWrap.badge}
+                      <span
+                        className="inline-block px-3 py-1 text-[10px] font-bold uppercase tracking-widest"
+                        style={{
+                          border: `1px solid ${activeBorder}`,
+                          backgroundColor: activeTint,
+                          color: activeAccent,
+                        }}
+                      >
+                        Ấn phẩm tư vấn chính thức dành riêng cho Tiệc Cưới
+                      </span>
+                      <h2 className="text-[25pt] font-playfair font-bold uppercase leading-[1.15]">
+                        CHƯƠNG TRÌNH QUÀ TẶNG TIỆC CƯỚI 2026
+                      </h2>
+                      <p className="text-sm font-bold">
+                        Thời gian áp dụng:{' '}
+                        <EditableText
+                          value={promoPeriod}
+                          editMode={editMode && isAdmin}
+                          onCommit={setPromoPeriod}
+                          className="underline"
+                        />
+                      </p>
+                    </div>
+                  );
+                }
+
+                if (blockName === 'hero') {
+                  return (
+                    <div
+                      key={blockName}
+                      onClick={() => {
+                        if (editMode && isAdmin) {
+                          openPhotoEditor({
+                            type: 'cover',
+                            imageKey: 'cover-hero',
+                            currentUrl: coverImageUrl,
+                            gallery: weddingHalls
+                              .flatMap((h) => h.images || [])
+                              .slice(0, 18),
+                          });
+                        }
+                      }}
+                      style={{
+                        height: `${studioConfig.spacing.coverPhotoHeightMm}mm`,
+                        border: `2px solid ${activeBorder}`,
+                      }}
+                      className={`relative w-full overflow-hidden bg-stone-100 ${
+                        editMode && isAdmin ? 'cursor-pointer group' : ''
+                      }`}
+                    >
+                      <img
+                        src={coverImageUrl}
+                        alt="Không gian sảnh Tiệc Cưới Golden Palace Nam Định"
+                        loading="eager"
+                        decoding="sync"
+                        style={getCropStyle('cover-hero')}
+                        className={`w-full h-full object-cover ${imgTone}`}
+                      />
+                      {editMode && isAdmin && (
+                        <span className="print:hidden absolute bottom-2 right-2 px-3 py-1.5 rounded-lg bg-black/80 text-amber-300 text-xs font-bold">
+                          Bấm để đổi ảnh / cắt khung
+                        </span>
+                      )}
+                    </div>
+                  );
+                }
+
+                if (blockName === 'notes') {
+                  return (
+                    <div
+                      key={blockName}
+                      onClick={bWrap.onClick}
+                      style={{
+                        border: `2px solid ${activeBorder}`,
+                        backgroundColor: activeTint,
+                        fontSize: `${studioConfig.typography.bodyFontPt}pt`,
+                        ...bStyle,
+                      }}
+                      className={`p-3 space-y-1.5 ${bWrap.className}`}
+                    >
+                      {bWrap.badge}
+                      <h3
+                        className="font-bold uppercase text-xs tracking-wider pb-1"
+                        style={{
+                          borderBottom: `1px solid ${activeBorder}`,
+                          color: activeAccent,
+                        }}
+                      >
+                        THÔNG TIN CHUNG &amp; LƯU Ý QUAN TRỌNG
+                      </h3>
+                      <ul className="list-disc pl-5 space-y-1 leading-[1.32]">
+                        {coverNotes.map((note, idx) => (
+                          <li key={idx}>
+                            <EditableText
+                              value={note}
+                              editMode={editMode && isAdmin}
+                              onCommit={(val) =>
+                                setCoverNotes((prev) =>
+                                  prev.map((n, i) => (i === idx ? val : n))
+                                )
+                              }
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div
+                    key={blockName}
+                    onClick={bWrap.onClick}
+                    style={{ border: `2px solid ${activeBorder}`, ...bStyle }}
+                    className={`bg-white p-3 flex items-center justify-between gap-4 ${bWrap.className}`}
+                  >
+                    {bWrap.badge}
+                    <div className="space-y-1 text-[10.5pt] leading-snug">
+                      <div
+                        className="font-bold uppercase text-xs"
+                        style={{ color: activeAccent }}
+                      >
+                        TRỰC TIẾP THAM QUAN &amp; ĐẶT TIỆC CƯỚI
+                      </div>
+                      <div>• Mở cửa đón khách: {cfg.openHours} tất cả các ngày</div>
+                      <div>
+                        • Hotline Tiệc Cưới:{' '}
+                        <strong className="text-sm">
+                          <EditableText
+                            value={hotlineState}
+                            editMode={editMode && isAdmin}
+                            onCommit={setHotlineState}
+                          />
+                        </strong>
+                      </div>
+                      <div>
+                        •{' '}
+                        <EditableText
+                          value={addressState}
+                          editMode={editMode && isAdmin}
+                          onCommit={setAddressState}
+                        />
+                      </div>
+                    </div>
+
+                    <div
+                      className="flex items-center gap-3 shrink-0 pl-3"
+                      style={{ borderLeft: `2px solid ${activeBorder}` }}
+                    >
+                      <div className="max-w-[46mm] text-[9.5px] font-bold uppercase leading-tight text-right text-[#111111]">
+                        QUÉT MÃ HOẶC TRUY CẬP WEBSITE: {cfg.websiteUrl} ĐỂ XEM THÔNG TIN TIỆC CƯỚI CẬP NHẬT HÀNG NGÀY
+                      </div>
+                      <div
+                        className="w-[96px] h-[96px] bg-white flex items-center justify-center shrink-0"
+                        style={{ border: `1.5px solid ${activeBorder}` }}
+                      >
+                        <QRCodeSVG
+                          value="https://goldenpalacenamdinh.com"
+                          size={96}
+                          level="M"
+                          fgColor="#000000"
+                          bgColor="#FFFFFF"
+                          includeMargin
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {renderCustomBoxesForPage(1)}
+            </div>
+
+            <MasterFooter
+              pageNum={1}
+              releaseDate={releaseDate}
+              isBW={isBW}
+              siteConfig={{ ...cfg, address: addressState, hotline: hotlineState }}
+              studioColors={{ accentColor: activeAccent }}
+            />
+          </section>
+
+          {/* ════════════ TRANG 02, 03, 04: HỘI TRƯỜNG TẦNG 2, TẦNG 3, TẦNG 4 ════════════ */}
+          {weddingHalls.map((v, idx) => {
+            const pageNum = idx + 2;
+            const hallPhotos = (v.images || []).slice(0, 3);
+            const items = Array.isArray(v.fixedPackageItems)
+              ? v.fixedPackageItems
+              : [];
+
+            // Luôn tính tổng thực tế từ các dòng đang có (tránh tuyệt đối sai số phép cộng)
+            const computedListedTotal = items.reduce(
+              (sum, it) => sum + (Number(it.qty) || 0) * (Number(it.unitPrice) || 0),
+              0
+            );
+            const promoPrice = Number(v.fixedPackagePromoPrice) || 0;
+            const discountPct =
+              computedListedTotal > promoPrice && computedListedTotal > 0
+                ? Math.round(
+                    ((computedListedTotal - promoPrice) / computedListedTotal) * 100
+                  )
+                : 0;
+            const discountSub =
+              discountPct > 0
+                ? `Ưu đãi áp dụng (giảm ${discountPct}%)`
+                : 'Giá trị ưu đãi áp dụng';
+
+            return (
+              <section
+                key={v.id}
+                style={pagePadStyle}
+                className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-xl mx-auto mb-8"
+              >
+                <div
+                  className="flex flex-col"
+                  style={{ gap: `${Math.max(8, studioConfig.spacing.sectionGapPx - 2)}px` }}
+                >
+                  {(studioConfig.pageBlockOrder?.hall || [
+                    'header',
+                    'photos',
+                    'table',
+                    'summary',
+                  ]).map((blockName, bIdx, arr) => {
+                    const blockId = `hall-${v.slug}:${blockName}`;
+                    const bWrap = blockWrapperProps(
+                      blockId,
+                      'hall',
+                      blockName,
+                      bIdx,
+                      arr.length
+                    );
+                    const bStyle = getBlockStyle(blockId);
+
+                    if (blockName === 'header') {
+                      return (
+                        <div
+                          key={blockName}
+                          onClick={bWrap.onClick}
+                          style={{ borderBottom: `2px solid ${activeBorder}`, ...bStyle }}
+                          className={`pb-2 flex items-end justify-between gap-4 ${bWrap.className}`}
+                        >
+                          {bWrap.badge}
+                          <div>
+                            <span
+                              className="text-[10px] font-bold uppercase tracking-widest"
+                              style={{ color: activeAccent }}
+                            >
+                              KHÔNG GIAN TIỆC CƯỚI • {v.floorTag}
+                            </span>
+                            <h2 className="text-2xl font-playfair font-bold uppercase leading-tight">
+                              <EditableText
+                                value={v.name}
+                                editMode={editMode && isAdmin}
+                                onCommit={(val) => updateVenueField(v.id, { name: val })}
+                              />
+                            </h2>
+                          </div>
+                          <div
+                            className="px-3 py-1 bg-white font-bold text-xs uppercase whitespace-nowrap"
+                            style={{
+                              border: `2px solid ${activeBorder}`,
+                              color: activeAccent,
+                            }}
+                          >
+                            Sức chứa:{' '}
+                            <EditableText
+                              value={String(v.minGuests)}
+                              editMode={editMode && isAdmin}
+                              isNumeric
+                              onCommit={(num) => updateVenueField(v.id, { minGuests: num })}
+                            />{' '}
+                            –{' '}
+                            <EditableText
+                              value={String(v.maxGuests)}
+                              editMode={editMode && isAdmin}
+                              isNumeric
+                              onCommit={(num) => updateVenueField(v.id, { maxGuests: num })}
+                            />{' '}
+                            khách
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    if (blockName === 'photos') {
+                      return (
+                        <div key={blockName} className="grid grid-cols-3 gap-2.5">
+                          {hallPhotos.map((imgUrl, pIdx) => {
+                            const imageKey = `venue-${v.slug}-${pIdx}`;
+                            return (
+                              <div
+                                key={pIdx}
+                                onClick={() => {
+                                  if (editMode && isAdmin) {
+                                    openPhotoEditor({
+                                      type: 'venue',
+                                      venueId: v.id,
+                                      slotIdx: pIdx,
+                                      imageKey,
+                                      currentUrl: imgUrl,
+                                      gallery: v.images || [],
+                                    });
+                                  }
+                                }}
+                                style={{
+                                  height: `${studioConfig.spacing.hallPhotoHeightMm}mm`,
+                                  border: `1.5px solid ${activeBorder}`,
+                                }}
+                                className={`relative overflow-hidden bg-stone-100 ${
+                                  editMode && isAdmin ? 'cursor-pointer group' : ''
+                                }`}
+                              >
+                                <img
+                                  src={imgUrl}
+                                  alt={`${v.name} ảnh ${pIdx + 1}`}
+                                  loading="eager"
+                                  decoding="sync"
+                                  style={getCropStyle(imageKey)}
+                                  className={`w-full h-full object-cover ${imgTone}`}
+                                />
+                                {editMode && isAdmin && (
+                                  <span className="print:hidden absolute bottom-1 right-1 px-2 py-0.5 rounded bg-black/80 text-amber-300 text-[10px] font-bold">
+                                    Đổi / Cắt ảnh
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    }
+
+                    if (blockName === 'table') {
+                      return (
+                        <div
+                          key={blockName}
+                          onClick={bWrap.onClick}
+                          style={bStyle}
+                          className={`space-y-1.5 ${bWrap.className}`}
+                        >
+                          {bWrap.badge}
+                          <div
+                            className="flex items-center justify-between px-3 py-1.5"
+                            style={{
+                              border: `1.5px solid ${activeBorder}`,
+                              backgroundColor: activeTint,
+                            }}
+                          >
+                            <span
+                              className="font-bold uppercase text-xs"
+                              style={{ color: activeAccent }}
+                            >
+                              <EditableText
+                                value={normalizeVNText(v.fixedPackageName)}
+                                editMode={editMode && isAdmin}
+                                onCommit={(val) =>
+                                  updateVenueField(v.id, { fixedPackageName: val })
+                                }
+                              />
+                            </span>
+                            <span className="text-[10px] font-semibold text-gray-700">
+                              Đơn vị tính: VNĐ (Chưa gồm VAT)
+                            </span>
+                          </div>
+
+                          <table
+                            className="w-full border-collapse text-left leading-tight"
+                            style={{
+                              border: `1.5px solid ${activeBorder}`,
+                              fontSize: `${studioConfig.typography.tableFontPt}pt`,
+                            }}
+                          >
+                            <thead>
+                              <tr
+                                style={{
+                                  backgroundColor: activeTint,
+                                  borderBottom: `2px solid ${activeBorder}`,
+                                }}
+                              >
+                                <th className="border border-[#9A7B2C]/60 p-1.5 w-9 text-center">
+                                  STT
+                                </th>
+                                <th className="border border-[#9A7B2C]/60 p-1.5">DANH MỤC</th>
+                                <th className="border border-[#9A7B2C]/60 p-1.5 w-14 text-center">
+                                  ĐV
+                                </th>
+                                <th className="border border-[#9A7B2C]/60 p-1.5 w-12 text-center">
+                                  SL
+                                </th>
+                                <th className="border border-[#9A7B2C]/60 p-1.5 w-28 text-right">
+                                  Đơn giá niêm yết
+                                </th>
+                                <th className="border border-[#9A7B2C]/60 p-1.5 w-32 text-right">
+                                  Thành tiền niêm yết
+                                </th>
+                                {editMode && isAdmin && (
+                                  <th className="print:hidden border border-[#9A7B2C]/60 p-1 w-8 text-center">
+                                    Xóa
+                                  </th>
+                                )}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {items.map((it, itIdx) => {
+                                const rowTotal =
+                                  (Number(it.qty) || 0) * (Number(it.unitPrice) || 0);
+                                return (
+                                  <tr key={itIdx}>
+                                    <td
+                                      style={{
+                                        paddingTop: `${studioConfig.spacing.tableCellPadY}px`,
+                                        paddingBottom: `${studioConfig.spacing.tableCellPadY}px`,
+                                      }}
+                                      className="border border-[#9A7B2C]/50 px-1.5 text-center font-semibold"
+                                    >
+                                      {itIdx + 1}
+                                    </td>
+                                    <td
+                                      style={{
+                                        paddingTop: `${studioConfig.spacing.tableCellPadY}px`,
+                                        paddingBottom: `${studioConfig.spacing.tableCellPadY}px`,
+                                      }}
+                                      className="border border-[#9A7B2C]/50 px-1.5 font-medium"
+                                    >
+                                      <EditableText
+                                        value={normalizeVNText(it.name)}
+                                        editMode={editMode && isAdmin}
+                                        onCommit={(val) =>
+                                          updateVenueItem(v.id, itIdx, 'name', val)
+                                        }
+                                      />
+                                    </td>
+                                    <td className="border border-[#9A7B2C]/50 px-1.5 text-center">
+                                      <EditableText
+                                        value={it.unit}
+                                        editMode={editMode && isAdmin}
+                                        onCommit={(val) =>
+                                          updateVenueItem(v.id, itIdx, 'unit', val)
+                                        }
+                                      />
+                                    </td>
+                                    <td className="border border-[#9A7B2C]/50 px-1.5 text-center font-semibold">
+                                      <EditableText
+                                        value={String(it.qty)}
+                                        editMode={editMode && isAdmin}
+                                        isNumeric
+                                        onCommit={(num) =>
+                                          updateVenueItem(v.id, itIdx, 'qty', num)
+                                        }
+                                      />
+                                    </td>
+                                    <td className="border border-[#9A7B2C]/50 px-1.5 text-right tabular-nums">
+                                      <EditableText
+                                        value={fmt(it.unitPrice)}
+                                        editMode={editMode && isAdmin}
+                                        isNumeric
+                                        onCommit={(num) =>
+                                          updateVenueItem(v.id, itIdx, 'unitPrice', num)
+                                        }
+                                      />
+                                    </td>
+                                    <td className="border border-[#9A7B2C]/50 px-1.5 text-right font-bold tabular-nums">
+                                      {fmt(rowTotal)}
+                                    </td>
+                                    {editMode && isAdmin && (
+                                      <td className="print:hidden border border-[#9A7B2C]/50 px-1 text-center">
+                                        <button
+                                          type="button"
+                                          onClick={() => removeVenueItem(v.id, itIdx)}
+                                          className="text-rose-600 hover:text-rose-800 font-bold cursor-pointer"
+                                          title="Xóa dòng"
+                                        >
+                                          ×
+                                        </button>
+                                      </td>
+                                    )}
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+
+                          {editMode && isAdmin && (
+                            <div className="print:hidden">
+                              <button
+                                type="button"
+                                onClick={() => addVenueItem(v.id)}
+                                className="px-3 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded text-[11px] font-bold cursor-pointer"
+                              >
+                                + Thêm dòng hạng mục
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={blockName}
+                        onClick={bWrap.onClick}
+                        style={bStyle}
+                        className={`grid grid-cols-2 gap-4 pt-1 ${bWrap.className}`}
+                      >
+                        {bWrap.badge}
+                        <div
+                          className="p-3 bg-white flex flex-col justify-between"
+                          style={{ border: `2px solid ${activeBorder}` }}
+                        >
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-700">
+                            TỔNG GIÁ TRỊ NIÊM YẾT
+                          </span>
+                          <div className="text-xl font-bold text-[#111111] mt-1 line-through tabular-nums">
+                            {fmt(computedListedTotal)} VNĐ
+                          </div>
+                        </div>
+
+                        <div
+                          className="p-3 flex flex-col justify-between"
+                          style={{
+                            border: `2px solid ${activeBorder}`,
+                            backgroundColor: activeTint,
+                          }}
+                        >
+                          <span
+                            className="text-[10px] font-bold uppercase tracking-wider"
+                            style={{ color: activeAccent }}
+                          >
+                            GIÁ TRỊ ƯU ĐÃI ÁP DỤNG
+                          </span>
+                          <div className="flex items-baseline justify-between gap-2 mt-1">
+                            <span
+                              className="text-xl font-bold tabular-nums"
+                              style={{ color: activeAccent }}
+                            >
+                              <EditableText
+                                value={fmt(promoPrice)}
+                                editMode={editMode && isAdmin}
+                                isNumeric
+                                onCommit={(num) => updateVenuePromoPrice(v.id, num)}
+                              />{' '}
+                              VNĐ
+                            </span>
+                            <span className="text-[10px] font-bold text-[#111111]">
+                              {discountSub}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {renderCustomBoxesForPage(pageNum)}
+                </div>
+
+                <MasterFooter
+                  pageNum={pageNum}
+                  releaseDate={releaseDate}
+                  isBW={isBW}
+                  siteConfig={{ ...cfg, address: addressState, hotline: hotlineState }}
+                  studioColors={{ accentColor: activeAccent }}
+                />
+              </section>
+            );
+          })}
+
+          {/* ════════════ TRANG 05: DỊCH VỤ THEO YÊU CẦU + MÃ QR ════════════ */}
+          <section
+            style={pagePadStyle}
+            className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-xl mx-auto mb-8"
+          >
+            <div
+              className="flex flex-col"
+              style={{ gap: `${studioConfig.spacing.sectionGapPx}px` }}
+            >
+              {(studioConfig.pageBlockOrder?.addons || [
+                'header',
+                'entertainment',
+                'accessory',
+                'policy',
+              ]).map((blockName, bIdx, arr) => {
+                const blockId = `addons:${blockName}`;
+                const bWrap = blockWrapperProps(blockId, 'addons', blockName, bIdx, arr.length);
+                const bStyle = getBlockStyle(blockId);
+
+                if (blockName === 'header') {
+                  return (
+                    <div
+                      key={blockName}
+                      onClick={bWrap.onClick}
+                      style={{ borderBottom: `2px solid ${activeBorder}`, ...bStyle }}
+                      className={`pb-2 flex items-end justify-between ${bWrap.className}`}
+                    >
+                      {bWrap.badge}
+                      <div>
+                        <span
+                          className="text-[10px] font-bold uppercase tracking-widest"
+                          style={{ color: activeAccent }}
+                        >
+                          PHẦN DỊCH VỤ BỔ SUNG TIỆC CƯỚI
+                        </span>
+                        <h2 className="text-2xl font-playfair font-bold uppercase">
+                          DỊCH VỤ THEO YÊU CẦU
+                        </h2>
+                      </div>
+                      <span className="text-[10.5px] font-bold text-gray-800">
+                        Báo giá chưa bao gồm VAT
+                      </span>
+                    </div>
+                  );
+                }
+
+                if (blockName === 'entertainment' || blockName === 'accessory') {
+                  const isEnt = blockName === 'entertainment';
+                  const rows = isEnt ? entertainmentAddOns : accessoryAddOns;
+                  const title = isEnt ? '1. GIẢI TRÍ NÂNG CAO' : '2. PHỤ KIỆN NÂNG CAO';
+                  const catName = isEnt ? 'Giải trí nâng cao' : 'Phụ kiện nâng cao';
+
+                  return (
+                    <div
+                      key={blockName}
+                      onClick={bWrap.onClick}
+                      style={bStyle}
+                      className={`space-y-1.5 ${bWrap.className}`}
+                    >
+                      {bWrap.badge}
+                      <div
+                        className="px-3 py-1.5 font-bold uppercase text-xs tracking-wider flex items-center justify-between"
+                        style={{
+                          border: `1.5px solid ${activeBorder}`,
+                          backgroundColor: activeTint,
+                          color: activeAccent,
+                        }}
+                      >
+                        <span>{title}</span>
+                        {editMode && isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => addAddOnRow(catName)}
+                            className="print:hidden px-2 py-0.5 bg-emerald-600 text-white rounded text-[10px] font-bold cursor-pointer"
+                          >
+                            + Thêm dòng
+                          </button>
+                        )}
+                      </div>
+                      <table
+                        className="w-full border-collapse text-left"
+                        style={{
+                          border: `1.5px solid ${activeBorder}`,
+                          fontSize: `${studioConfig.typography.tableFontPt}pt`,
+                        }}
+                      >
+                        <thead>
+                          <tr
+                            style={{
+                              backgroundColor: activeTint,
+                              borderBottom: `2px solid ${activeBorder}`,
+                            }}
+                          >
+                            <th className="border border-[#9A7B2C]/60 p-1.5 w-10 text-center">
+                              STT
+                            </th>
+                            <th className="border border-[#9A7B2C]/60 p-1.5">HẠNG MỤC</th>
+                            <th className="border border-[#9A7B2C]/60 p-1.5 w-52 text-right">
+                              ĐƠN GIÁ NIÊM YẾT
+                            </th>
+                            {editMode && isAdmin && (
+                              <th className="print:hidden border border-[#9A7B2C]/60 p-1 w-8 text-center">
+                                Xóa
+                              </th>
+                            )}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {rows.map((a, idx) => (
+                            <tr key={a.id}>
+                              <td className="border border-[#9A7B2C]/50 px-2 py-1.5 text-center font-semibold">
+                                {idx + 1}
+                              </td>
+                              <td className="border border-[#9A7B2C]/50 px-2 py-1.5 font-semibold">
+                                <EditableText
+                                  value={a.name}
+                                  editMode={editMode && isAdmin}
+                                  onCommit={(val) => updateAddOn(a.id, { name: val })}
+                                />
+                              </td>
+                              <td className="border border-[#9A7B2C]/50 px-2 py-1.5 text-right font-bold whitespace-nowrap tabular-nums">
+                                <EditableText
+                                  value={normalizeVNText(a.priceLabel)}
+                                  editMode={editMode && isAdmin}
+                                  onCommit={(val) =>
+                                    updateAddOn(a.id, { priceLabel: val })
+                                  }
+                                />
+                              </td>
+                              {editMode && isAdmin && (
+                                <td className="print:hidden border border-[#9A7B2C]/50 px-1 text-center">
+                                  <button
+                                    type="button"
+                                    onClick={() => removeAddOnRow(a.id)}
+                                    className="text-rose-600 hover:text-rose-800 font-bold cursor-pointer"
+                                    title="Xóa dịch vụ"
+                                  >
+                                    ×
+                                  </button>
+                                </td>
+                              )}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div
+                    key={blockName}
+                    onClick={bWrap.onClick}
+                    style={{ border: `2px solid ${activeBorder}`, ...bStyle }}
+                    className={`bg-white p-3 flex items-center justify-between gap-4 ${bWrap.className}`}
+                  >
+                    {bWrap.badge}
+                    <div className="space-y-1 text-[10.5pt] leading-snug">
+                      <div
+                        className="font-bold uppercase text-xs"
+                        style={{ color: activeAccent }}
+                      >
+                        LƯU Ý CHÍNH SÁCH DỊCH VỤ BỔ SUNG:
+                      </div>
+                      <div>
+                        • <strong>Vòng ánh sáng laser trao nhẫn:</strong> TẶNG MIỄN PHÍ cho tiệc cưới chốt từ <strong>400 khách</strong> trở lên.
+                      </div>
+                      <div>
+                        • Toàn bộ dịch vụ Photobooth đã bao gồm 01 kỹ thuật viên túc trực, file mềm ảnh gốc, phụ kiện check-in &amp; sổ lưu giữ kỷ niệm.
+                      </div>
+                    </div>
+
+                    <div
+                      className="flex items-center gap-2.5 shrink-0 pl-3"
+                      style={{ borderLeft: `2px solid ${activeBorder}` }}
+                    >
+                      <div className="text-right leading-tight">
+                        <div className="font-bold text-[10.5px] uppercase text-[#111111]">
+                          QUÉT MÃ WEBSITE
+                        </div>
+                        <div className="text-[9.5px] text-gray-700">
+                          {cfg.websiteUrl}
+                        </div>
+                      </div>
+                      <div
+                        className="w-[96px] h-[96px] bg-white flex items-center justify-center shrink-0"
+                        style={{ border: `1.5px solid ${activeBorder}` }}
+                      >
+                        <QRCodeSVG
+                          value="https://goldenpalacenamdinh.com"
+                          size={96}
+                          level="M"
+                          fgColor="#000000"
+                          bgColor="#FFFFFF"
+                          includeMargin
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {renderCustomBoxesForPage(5)}
+            </div>
+
+            <MasterFooter
+              pageNum={5}
+              releaseDate={releaseDate}
+              isBW={isBW}
+              siteConfig={{ ...cfg, address: addressState, hotline: hotlineState }}
+              studioColors={{ accentColor: activeAccent }}
+            />
+          </section>
+
+          {/* ════════════ TRANG 06 – 09: THỰC ĐƠN SET 1–16 (LƯỚI 4 SET / TRANG) ════════════ */}
+          {menuPages4x4.map((chunk, chunkIdx) => {
+            const pageNum = chunkIdx + 6;
+            return (
+              <section
+                key={chunkIdx}
+                style={pagePadStyle}
+                className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-xl mx-auto mb-8"
+              >
+                <div className="flex-1 flex flex-col gap-3 min-h-0">
+                  <div
+                    style={{ borderBottom: `2px solid ${activeBorder}` }}
+                    className="pb-1.5 flex items-end justify-between shrink-0"
+                  >
+                    <div>
+                      <span
+                        className="text-[10px] font-bold uppercase tracking-widest"
+                        style={{ color: activeAccent }}
+                      >
+                        ẨM THỰC TIỆC CƯỚI CHÍNH THỨC • MÂM 10 KHÁCH
+                      </span>
+                      <h2 className="text-2xl font-playfair font-bold uppercase leading-none mt-0.5">
+                        THỰC ĐƠN TIỆC CƯỚI
+                      </h2>
+                    </div>
+                    <div className="text-right">
+                      <span
+                        className="px-2.5 py-0.5 font-bold text-xs uppercase"
+                        style={{
+                          border: `1.5px solid ${activeBorder}`,
+                          color: activeAccent,
+                        }}
+                      >
+                        Set {chunk[0]?.index} – {chunk[chunk.length - 1]?.index}
+                      </span>
+                      <div className="text-[9.5px] text-gray-700 mt-1">
+                        Thực phẩm có thể điều chỉnh theo thời giá • Chưa gồm VAT 8%
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 2x2 Grid for 4 Sets/Page */}
+                  <div className="grid grid-cols-2 grid-rows-2 gap-3.5 flex-1 min-h-0">
+                    {chunk.map((menu) => renderSetMenuCard(menu, false))}
+                  </div>
+
+                  {renderCustomBoxesForPage(pageNum)}
+                </div>
+
+                <MasterFooter
+                  pageNum={pageNum}
+                  releaseDate={releaseDate}
+                  isBW={isBW}
+                  siteConfig={{ ...cfg, address: addressState, hotline: hotlineState }}
+                  studioColors={{ accentColor: activeAccent }}
+                />
+              </section>
+            );
+          })}
+
+          {/* ════════════ TRANG 10: SET 17–18 + QUY CHUẨN & LƯU Ý THỰC ĐƠN ════════════ */}
+          <section
+            style={pagePadStyle}
+            className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-xl mx-auto mb-8"
+          >
+            <div className="flex-1 flex flex-col gap-4 min-h-0">
+              <div
+                style={{ borderBottom: `2px solid ${activeBorder}` }}
+                className="pb-1.5 flex items-end justify-between shrink-0"
+              >
+                <div>
+                  <span
+                    className="text-[10px] font-bold uppercase tracking-widest"
+                    style={{ color: activeAccent }}
+                  >
+                    ẨM THỰC TIỆC CƯỚI CAO CẤP • MÂM 10 KHÁCH
+                  </span>
+                  <h2 className="text-2xl font-playfair font-bold uppercase leading-none mt-0.5">
+                    THỰC ĐƠN TIỆC CƯỚI (SET 17 – 18)
+                  </h2>
+                </div>
+                <div className="text-right">
+                  <span
+                    className="px-2.5 py-0.5 font-bold text-xs uppercase"
+                    style={{
+                      border: `1.5px solid ${activeBorder}`,
+                      color: activeAccent,
+                    }}
+                  >
+                    Set 17 – 18 (13 Món)
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 shrink-0">
+                {set17And18.map((menu) => renderSetMenuCard(menu, true))}
+              </div>
+
+              <div
+                className="p-4 flex-1 flex flex-col justify-center space-y-2"
+                style={{
+                  border: `2px solid ${activeBorder}`,
+                  backgroundColor: activeTint,
+                  fontSize: `${studioConfig.typography.bodyFontPt}pt`,
+                }}
+              >
+                <h3
+                  className="font-playfair font-bold uppercase text-base pb-1.5"
+                  style={{
+                    borderBottom: `1px solid ${activeBorder}`,
+                    color: activeAccent,
+                  }}
+                >
+                  QUY CHUẨN &amp; LƯU Ý THỰC ĐƠN TIỆC CƯỚI
+                </h3>
+                <ul className="list-disc pl-5 space-y-1.5 leading-relaxed">
+                  {menuStandardNotes.map((line, idx) => (
+                    <li key={idx}>
+                      <EditableText
+                        value={line}
+                        editMode={editMode && isAdmin}
+                        onCommit={(val) =>
+                          setMenuStandardNotes((prev) =>
+                            prev.map((n, i) => (i === idx ? val : n))
+                          )
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {renderCustomBoxesForPage(10)}
+            </div>
+
+            <MasterFooter
+              pageNum={10}
+              releaseDate={releaseDate}
+              isBW={isBW}
+              siteConfig={{ ...cfg, address: addressState, hotline: hotlineState }}
+              studioColors={{ accentColor: activeAccent }}
+            />
+          </section>
+
+          {/* ════════════ TRANG 11: ĐỒ UỐNG & PHÍ MANG VÀO (LATIN CHUẨN: 2. BIA) ════════════ */}
+          <section
+            style={pagePadStyle}
+            className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-xl mx-auto mb-8"
+          >
+            <div
+              className="flex flex-col"
+              style={{ gap: `${studioConfig.spacing.sectionGapPx}px` }}
+            >
+              {(studioConfig.pageBlockOrder?.drinks || [
+                'header',
+                'drinks',
+                'corkage',
+                'note',
+              ]).map((blockName, bIdx, arr) => {
+                const blockId = `drinks:${blockName}`;
+                const bWrap = blockWrapperProps(blockId, 'drinks', blockName, bIdx, arr.length);
+                const bStyle = getBlockStyle(blockId);
+
+                if (blockName === 'header') {
+                  return (
+                    <div
+                      key={blockName}
+                      onClick={bWrap.onClick}
+                      style={{ borderBottom: `2px solid ${activeBorder}`, ...bStyle }}
+                      className={`pb-2 flex items-end justify-between ${bWrap.className}`}
+                    >
+                      {bWrap.badge}
+                      <div>
+                        <span
+                          className="text-[10px] font-bold uppercase tracking-widest"
+                          style={{ color: activeAccent }}
+                        >
+                          CHÍNH SÁCH ĐỒ UỐNG TIỆC CƯỚI
+                        </span>
+                        <h2 className="text-2xl font-playfair font-bold uppercase">
+                          BẢNG GIÁ ĐỒ UỐNG &amp; PHÍ MANG VÀO
+                        </h2>
+                      </div>
+                      <span className="text-[10.5px] font-bold text-gray-800">
+                        Chốt theo số lượng thực tế sử dụng sau tiệc
+                      </span>
+                    </div>
+                  );
+                }
+
+                if (blockName === 'drinks') {
+                  return (
+                    <div
+                      key={blockName}
+                      onClick={bWrap.onClick}
+                      style={bStyle}
+                      className={`space-y-2 ${bWrap.className}`}
+                    >
+                      {bWrap.badge}
+                      <div
+                        className="px-3 py-1.5 font-bold uppercase text-xs tracking-wider"
+                        style={{
+                          border: `1.5px solid ${activeBorder}`,
+                          backgroundColor: activeTint,
+                          color: activeAccent,
+                        }}
+                      >
+                        PHẦN I. BẢNG GIÁ ĐỒ UỐNG BÁN TẠI NHÀ HÀNG
+                      </div>
+
+                      <div className="space-y-2">
+                        {drinkGroups.map((grp) => (
+                          <div key={grp.title}>
+                            <div
+                              className="font-bold text-xs uppercase border border-b-0 px-2.5 py-1 flex items-center justify-between"
+                              style={{
+                                borderColor: activeBorder,
+                                backgroundColor: activeTint,
+                              }}
+                            >
+                              <span>{grp.title}</span>
+                              {editMode && isAdmin && (
+                                <button
+                                  type="button"
+                                  onClick={() => addBeverageRow(false, grp.categoryKey)}
+                                  className="print:hidden px-2 py-0.5 bg-emerald-600 text-white rounded text-[10px] font-bold cursor-pointer"
+                                >
+                                  + Thêm dòng
+                                </button>
+                              )}
+                            </div>
+                            <table
+                              className="w-full border-collapse text-left"
+                              style={{
+                                border: `1.5px solid ${activeBorder}`,
+                                fontSize: `${studioConfig.typography.tableFontPt}pt`,
+                              }}
+                            >
+                              <tbody>
+                                {grp.items.map((d, i) => (
+                                  <tr key={d.id}>
+                                    <td className="border border-[#9A7B2C]/50 px-2.5 py-1 w-9 text-center font-semibold">
+                                      {i + 1}
+                                    </td>
+                                    <td className="border border-[#9A7B2C]/50 px-2.5 py-1 font-medium">
+                                      <EditableText
+                                        value={normalizeVNText(d.name)}
+                                        editMode={editMode && isAdmin}
+                                        onCommit={(val) =>
+                                          updateBeverage(false, d.id, { name: val })
+                                        }
+                                      />
+                                    </td>
+                                    <td className="border border-[#9A7B2C]/50 px-2.5 py-1 w-40 text-right font-bold whitespace-nowrap tabular-nums">
+                                      <EditableText
+                                        value={normalizeVNText(d.priceLabel)}
+                                        editMode={editMode && isAdmin}
+                                        onCommit={(val) =>
+                                          updateBeverage(false, d.id, { priceLabel: val })
+                                        }
+                                      />
+                                    </td>
+                                    {editMode && isAdmin && (
+                                      <td className="print:hidden border border-[#9A7B2C]/50 px-1 w-8 text-center">
+                                        <button
+                                          type="button"
+                                          onClick={() => removeBeverageRow(false, d.id)}
+                                          className="text-rose-600 font-bold cursor-pointer"
+                                        >
+                                          ×
+                                        </button>
+                                      </td>
+                                    )}
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                }
+
+                if (blockName === 'corkage') {
+                  return (
+                    <div
+                      key={blockName}
+                      onClick={bWrap.onClick}
+                      style={bStyle}
+                      className={`space-y-2 ${bWrap.className}`}
+                    >
+                      {bWrap.badge}
+                      <div
+                        className="px-3 py-1.5 font-bold uppercase text-xs tracking-wider flex items-center justify-between"
+                        style={{
+                          border: `1.5px solid ${activeBorder}`,
+                          backgroundColor: activeTint,
+                          color: activeAccent,
+                        }}
+                      >
+                        <span>PHẦN II. QUY ĐỊNH VÀ PHÍ MANG ĐỒ UỐNG TỪ NGOÀI VÀO</span>
+                        {editMode && isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => addBeverageRow(true)}
+                            className="print:hidden px-2 py-0.5 bg-emerald-600 text-white rounded text-[10px] font-bold cursor-pointer"
+                          >
+                            + Thêm dòng
+                          </button>
+                        )}
+                      </div>
+                      <table
+                        className="w-full border-collapse text-left"
+                        style={{
+                          border: `1.5px solid ${activeBorder}`,
+                          fontSize: `${studioConfig.typography.tableFontPt}pt`,
+                        }}
+                      >
+                        <thead>
+                          <tr
+                            style={{
+                              backgroundColor: activeTint,
+                              borderBottom: `2px solid ${activeBorder}`,
+                            }}
+                          >
+                            <th className="border border-[#9A7B2C]/60 p-1.5 w-9 text-center">
+                              STT
+                            </th>
+                            <th className="border border-[#9A7B2C]/60 p-1.5">
+                              LOẠI ĐỒ UỐNG MANG VÀO
+                            </th>
+                            <th className="border border-[#9A7B2C]/60 p-1.5 w-44 text-right">
+                              MỨC PHÍ DỊCH VỤ
+                            </th>
+                            {editMode && isAdmin && (
+                              <th className="print:hidden border border-[#9A7B2C]/60 p-1 w-8 text-center">
+                                Xóa
+                              </th>
+                            )}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {corkageState.map((f, idx) => (
+                            <tr key={f.id}>
+                              <td className="border border-[#9A7B2C]/50 px-2.5 py-1 text-center font-semibold">
+                                {idx + 1}
+                              </td>
+                              <td className="border border-[#9A7B2C]/50 px-2.5 py-1 font-medium">
+                                <EditableText
+                                  value={normalizeVNText(f.name)}
+                                  editMode={editMode && isAdmin}
+                                  onCommit={(val) =>
+                                    updateBeverage(true, f.id, { name: val })
+                                  }
+                                />
+                              </td>
+                              <td className="border border-[#9A7B2C]/50 px-2.5 py-1 text-right font-bold whitespace-nowrap tabular-nums">
+                                <EditableText
+                                  value={normalizeVNText(f.priceLabel)}
+                                  editMode={editMode && isAdmin}
+                                  onCommit={(val) =>
+                                    updateBeverage(true, f.id, { priceLabel: val })
+                                  }
+                                />
+                              </td>
+                              {editMode && isAdmin && (
+                                <td className="print:hidden border border-[#9A7B2C]/50 px-1 text-center">
+                                  <button
+                                    type="button"
+                                    onClick={() => removeBeverageRow(true, f.id)}
+                                    className="text-rose-600 font-bold cursor-pointer"
+                                  >
+                                    ×
+                                  </button>
+                                </td>
+                              )}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div
+                    key={blockName}
+                    onClick={bWrap.onClick}
+                    style={{
+                      border: `2px solid ${activeBorder}`,
+                      backgroundColor: activeTint,
+                      fontSize: `${studioConfig.typography.bodyFontPt}pt`,
+                      ...bStyle,
+                    }}
+                    className={`p-3 leading-relaxed ${bWrap.className}`}
+                  >
+                    {bWrap.badge}
+                    <strong>Lưu ý quan trọng:</strong> Nhà hàng không bán đồ uống theo thùng cố định — tiền đồ uống tính theo số lượng thực tế sử dụng sau tiệc. Phí mang vào đã bao gồm đá lạnh, ly cốc, nậm sứ đựng rượu mạnh và nhân viên phục vụ tận bàn (Chưa gồm 10% VAT đồ uống, 8% VAT nước lọc).
+                  </div>
+                );
+              })}
+
+              {renderCustomBoxesForPage(11)}
+            </div>
+
+            <MasterFooter
+              pageNum={11}
+              releaseDate={releaseDate}
+              isBW={isBW}
+              siteConfig={{ ...cfg, address: addressState, hotline: hotlineState }}
+              studioColors={{ accentColor: activeAccent }}
+            />
+          </section>
+        </div>
+      </div>
+
+      {/* ═══ PPT PHOTO EDITOR & CROP MODAL (ADMIN EDIT MODE ONLY) ═══ */}
+      {photoModal && editMode && isAdmin && (
+        <div className="print:hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-stone-900 border border-amber-500/40 text-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="p-4 border-b border-stone-800 flex items-center justify-between">
+              <h3 className="font-playfair font-bold text-lg text-amber-300">
+                Studio Ảnh (Chọn / Upload / Cắt &amp; Zoom)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPhotoModal(null)}
+                className="w-8 h-8 rounded-full bg-stone-800 hover:bg-stone-700 flex items-center justify-center cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
+            </div>
+
+            <div className="p-4 overflow-y-auto space-y-4">
+              {/* Live Crop Preview + Sliders */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-stone-950 p-3.5 rounded-xl border border-stone-800">
+                <div className="aspect-[16/10] rounded-xl overflow-hidden border border-amber-500/40 bg-black">
+                  <img
+                    src={photoModal.currentUrl}
+                    alt="Xem trước cắt ảnh"
+                    style={{
+                      objectPosition: `${photoModal.posX}% ${photoModal.posY}%`,
+                      transform:
+                        Number(photoModal.zoom) > 1
+                          ? `scale(${photoModal.zoom})`
+                          : undefined,
+                      transformOrigin: `${photoModal.posX}% ${photoModal.posY}%`,
+                    }}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="space-y-2.5 text-xs flex flex-col justify-between">
+                  <div className="space-y-2">
+                    <div>
+                      <label className="flex justify-between text-stone-300 font-semibold">
+                        <span>Căn ngang (X)</span>
+                        <span>{photoModal.posX}%</span>
+                      </label>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={photoModal.posX}
+                        onChange={(e) =>
+                          setPhotoModal((p) => ({ ...p, posX: Number(e.target.value) }))
+                        }
+                        className="w-full accent-amber-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="flex justify-between text-stone-300 font-semibold">
+                        <span>Căn dọc (Y)</span>
+                        <span>{photoModal.posY}%</span>
+                      </label>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        value={photoModal.posY}
+                        onChange={(e) =>
+                          setPhotoModal((p) => ({ ...p, posY: Number(e.target.value) }))
+                        }
+                        className="w-full accent-amber-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="flex justify-between text-stone-300 font-semibold">
+                        <span>Mức thu phóng (Zoom)</span>
+                        <span>{Number(photoModal.zoom).toFixed(1)}x</span>
+                      </label>
+                      <input
+                        type="range"
+                        min={1}
+                        max={2.2}
+                        step={0.1}
+                        value={photoModal.zoom}
+                        onChange={(e) =>
+                          setPhotoModal((p) => ({ ...p, zoom: Number(e.target.value) }))
+                        }
+                        className="w-full accent-amber-500"
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => applyPhotoChoice(photoModal.currentUrl)}
+                    className="w-full py-2 bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold rounded-lg cursor-pointer"
+                  >
+                    Áp dụng Vị trí &amp; Ảnh hiện tại
+                  </button>
+                </div>
+              </div>
+
+              {/* URL / File Upload */}
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={customPhotoInput}
+                  onChange={(e) => setCustomPhotoInput(e.target.value)}
+                  placeholder="Dán URL ảnh mới (/images/... hoặc https://...)"
+                  className="flex-1 px-3 py-2 bg-stone-800 border border-stone-700 rounded-lg text-xs text-white"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPhotoModal((p) => ({
+                      ...p,
+                      currentUrl: customPhotoInput.trim() || p.currentUrl,
+                    }))
+                  }
+                  className="px-4 py-2 bg-amber-500 text-stone-950 font-bold text-xs rounded-lg cursor-pointer shrink-0"
+                >
+                  Nạp URL
+                </button>
+                <label
+                  htmlFor="print-brochure-photo-upload"
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-lg cursor-pointer text-center shrink-0"
+                >
+                  Tải ảnh từ máy tính
+                </label>
+                <input
+                  id="print-brochure-photo-upload"
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const jpegDataUrl = await compressImageToJpeg(file);
+                    setPhotoModal((p) => ({ ...p, currentUrl: jpegDataUrl }));
+                  }}
+                />
+              </div>
+
+              {/* Gallery Picker */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {(photoModal.gallery || []).map((gUrl, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setPhotoModal((p) => ({ ...p, currentUrl: gUrl }))}
+                    className={`aspect-[4/3] rounded-xl overflow-hidden border-2 cursor-pointer transition-all ${
+                      gUrl === photoModal.currentUrl
+                        ? 'border-amber-400 ring-2 ring-amber-400/50'
+                        : 'border-stone-700 hover:border-amber-400'
+                    }`}
+                  >
+                    <img
+                      src={gUrl}
+                      alt={`Thư viện ảnh ${idx + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
