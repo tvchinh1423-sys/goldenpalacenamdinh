@@ -82,6 +82,7 @@ function EditableText({
   tag: Tag = 'span',
 }) {
   const ref = useRef(null);
+  const [blurTick, setBlurTick] = useState(0);
 
   useEffect(() => {
     if (!editMode || !ref.current) return;
@@ -91,7 +92,7 @@ function EditableText({
         ref.current.textContent = nextStr;
       }
     }
-  }, [value, editMode]);
+  }, [value, editMode, blurTick]);
 
   if (!editMode) {
     return (
@@ -115,8 +116,11 @@ function EditableText({
         document.execCommand('insertText', false, plain);
       }}
       onInput={(e) => {
-        if (!isNumeric) {
-          onCommit(e.currentTarget.textContent ?? '');
+        const text = e.currentTarget.textContent ?? '';
+        if (isNumeric) {
+          onCommit(parseNumber(text, 0));
+        } else {
+          onCommit(text);
         }
       }}
       onKeyDown={(e) => {
@@ -133,6 +137,7 @@ function EditableText({
         } else {
           onCommit(nextVal.trim());
         }
+        setBlurTick((t) => t + 1);
       }}
       className={`${className} outline-1 outline-dashed outline-amber-600/80 rounded px-0.5 bg-amber-50/40 focus:outline-2 focus:outline-amber-700 focus:bg-amber-50 print:outline-none print:bg-transparent cursor-text`}
     />
@@ -372,6 +377,8 @@ export default function PrintBrochureClient({
   // Track deleted DB records for real CRUD sync
   const [deletedAddOnIds, setDeletedAddOnIds] = useState([]);
   const [deletedBeverageIds, setDeletedBeverageIds] = useState([]);
+  // Track only modified venue photo slots so PUT never sends 8MB+ untouched gallery arrays
+  const venueImageSlotUpdatesRef = useRef({});
 
   // Page 01 & Page 10 Editable Config Blocks
   const [coverImageUrl, setCoverImageUrl] = useState(
@@ -961,6 +968,7 @@ export default function PrintBrochureClient({
     setAddOnsState(structuredClone(initialAddOns));
     setDeletedAddOnIds([]);
     setDeletedBeverageIds([]);
+    venueImageSlotUpdatesRef.current = {};
     setCoverImageUrl(
       cfg.coverImageUrl ||
         initialVenues.find((v) => v.slug === 'tang-2')?.images?.[0] ||
@@ -1035,14 +1043,31 @@ export default function PrintBrochureClient({
       }
 
       const payload = latestDraftRef.current;
+      // Chỉ gửi imageSlotUpdates cho những sảnh thực sự đổi ảnh, loại bỏ mảng images/pricings nặng khỏi body PUT
+      const slimVenues = (payload.venues || []).map(
+        ({ images, pricings, ...rest }) => {
+          const slotUpdates = venueImageSlotUpdatesRef.current[rest.id];
+          return slotUpdates ? { ...rest, imageSlotUpdates: slotUpdates } : rest;
+        }
+      );
       const res = await fetch('/api/admin/print-brochure', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, venues: slimVenues }),
       });
-      const data = await res.json();
+
+      const rawText = await res.text();
+      let data = null;
+      try {
+        data = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        throw new Error(
+          `Lỗi máy chủ (HTTP ${res.status}): ${rawText.slice(0, 140) || 'Phản hồi không hợp lệ'}`
+        );
+      }
+
       if (!res.ok || !data?.success) {
-        throw new Error(data?.error || 'Lỗi lưu dữ liệu vào Database');
+        throw new Error(data?.error || `Lỗi lưu dữ liệu vào Database (HTTP ${res.status})`);
       }
 
       if (data.data) {
@@ -1082,6 +1107,7 @@ export default function PrintBrochureClient({
 
       setDeletedAddOnIds([]);
       setDeletedBeverageIds([]);
+      venueImageSlotUpdatesRef.current = {};
       const timeStr = new Intl.DateTimeFormat('vi-VN', {
         timeZone: 'Asia/Ho_Chi_Minh',
         hour: '2-digit',
@@ -1157,6 +1183,10 @@ export default function PrintBrochureClient({
     if (photoModal.type === 'cover') {
       setCoverImageUrl(finalUrl);
     } else if (photoModal.type === 'venue') {
+      venueImageSlotUpdatesRef.current[photoModal.venueId] = {
+        ...(venueImageSlotUpdatesRef.current[photoModal.venueId] || {}),
+        [photoModal.slotIdx]: finalUrl,
+      };
       setVenuesState((prev) =>
         prev.map((v) => {
           if (v.id !== photoModal.venueId) return v;
@@ -2974,6 +3004,29 @@ export default function PrintBrochureClient({
         </div>
       </div>
 
+      {/* ═══ THÔNG BÁO TRẠNG THÁI NỔI (DỄ THẤY KỂ CẢ KHI CUỘN SIDEBAR) ═══ */}
+      {syncMessage && (
+        <div
+          className={`print:hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 max-w-md w-[90vw] px-4 py-2.5 rounded-xl shadow-xl border text-xs font-semibold flex items-start justify-between gap-3 ${
+            syncMessage.type === 'success'
+              ? 'bg-emerald-950/95 border-emerald-400 text-emerald-100'
+              : syncMessage.type === 'error'
+              ? 'bg-rose-950/95 border-rose-400 text-rose-100'
+              : 'bg-stone-900/95 border-amber-400 text-amber-100'
+          }`}
+        >
+          <span>{syncMessage.text}</span>
+          <button
+            type="button"
+            onClick={() => setSyncMessage(null)}
+            className="text-sm font-bold leading-none opacity-80 hover:opacity-100 cursor-pointer shrink-0"
+            aria-label="Đóng thông báo"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       {/* ═══ THANH DỌC BÊN PHẢI (260px, TỰ ẨN KHI IN) ═══ */}
       <aside className="print:hidden w-full lg:w-[260px] shrink-0 bg-stone-900 border-t lg:border-t-0 lg:border-l border-stone-800 text-white h-auto lg:h-full overflow-y-auto p-3 space-y-3">
         {/* Xuất PDF */}
@@ -3677,7 +3730,7 @@ export default function PrintBrochureClient({
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
                     if (!file) return;
-                    const jpegDataUrl = await compressImageToJpeg(file);
+                    const jpegDataUrl = await compressImageToJpeg(file, 1200, 0.75);
                     setPhotoModal((p) => ({ ...p, currentUrl: jpegDataUrl }));
                   }}
                 />

@@ -11,6 +11,19 @@ function safeParseJson(str, fallback = []) {
   }
 }
 
+/**
+ * Giữ lại 3 slot ảnh chính của bản in (0..2) và các URL ảnh HD;
+ * loại bỏ các chuỗi base64 khổng lồ ở thư viện mở rộng (>=3) để tránh vượt giới hạn 4.5MB của Vercel.
+ */
+function sanitizeBrochureImages(images) {
+  if (!Array.isArray(images)) return [];
+  return images.filter((img, idx) => {
+    if (typeof img !== 'string' || !img.trim()) return false;
+    if (idx < 3) return true;
+    return !img.startsWith('data:');
+  });
+}
+
 export async function getBrochureLiveData() {
   // Chạy tuần tự để tránh P2024 connection pool timeout khi DATABASE_URL có connection_limit=1
   const venuesRaw = await prisma.venue.findMany({
@@ -59,7 +72,7 @@ export async function getBrochureLiveData() {
     description: v.description || '',
     minGuests: v.minGuests,
     maxGuests: v.maxGuests,
-    images: safeParseJson(v.images, []),
+    images: sanitizeBrochureImages(safeParseJson(v.images, [])),
     features: safeParseJson(v.features, []),
     fixedPackageName: v.fixedPackageName || `Gói cố định ${v.name}`,
     fixedPackageDesc: v.fixedPackageDesc || '',

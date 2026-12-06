@@ -18,6 +18,15 @@ function parsePriceNumeric(label, fallback = 0) {
   return m ? Number(m[0]) : Number(fallback) || 0;
 }
 
+function safeParseArray(str) {
+  try {
+    const parsed = typeof str === 'string' ? JSON.parse(str) : str;
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 function fmtDot(n) {
   return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
@@ -137,7 +146,22 @@ export async function PUT(req) {
       const nextName = String(v.name || '').trim();
       const nextFloor =
         v.floorTag !== undefined ? String(v.floorTag || '').trim() : existingVenue.floorTag;
-      const nextImagesJson = JSON.stringify(Array.isArray(v.images) ? v.images : []);
+
+      // Bảo toàn toàn bộ mảng images gốc trong DB nếu client không gửi images hoặc chỉ cập nhật từng slot
+      let nextImagesJson = existingVenue.images || '[]';
+      if (v.imageSlotUpdates && typeof v.imageSlotUpdates === 'object') {
+        const currentImgs = safeParseArray(existingVenue.images);
+        for (const [idxStr, imgUrl] of Object.entries(v.imageSlotUpdates)) {
+          const slotIdx = Number(idxStr);
+          if (Number.isInteger(slotIdx) && slotIdx >= 0 && typeof imgUrl === 'string' && imgUrl.trim()) {
+            currentImgs[slotIdx] = imgUrl;
+          }
+        }
+        nextImagesJson = JSON.stringify(currentImgs);
+      } else if (Array.isArray(v.images)) {
+        nextImagesJson = JSON.stringify(v.images);
+      }
+
       const nextPkgName = String(v.fixedPackageName || '');
       const nextItemsJson = JSON.stringify(normalizedItems);
 
