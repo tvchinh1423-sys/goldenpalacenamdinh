@@ -37,8 +37,8 @@ export default function TableMenuDesignerModal({
 
   // Customizable Font Sizes (in px)
   const [brideGroomFontSize, setBrideGroomFontSize] = useState(40);
-  const [sectionTitleFontSize, setSectionTitleFontSize] = useState(30);
-  const [dishItemFontSize, setDishItemFontSize] = useState(22);
+  const [sectionTitleFontSize, setSectionTitleFontSize] = useState(29);
+  const [dishItemFontSize, setDishItemFontSize] = useState(21);
   const [footerFontSize, setFooterFontSize] = useState(27);
   const [eventDateFontSize, setEventDateFontSize] = useState(30);
   const [coverHeaderFontSize, setCoverHeaderFontSize] = useState(36);
@@ -486,8 +486,8 @@ export default function TableMenuDesignerModal({
                   type="button"
                   onClick={() => {
                     setBrideGroomFontSize(40);
-                    setSectionTitleFontSize(30);
-                    setDishItemFontSize(22);
+                    setSectionTitleFontSize(29);
+                    setDishItemFontSize(21);
                     setFooterFontSize(27);
                     setEventDateFontSize(30);
                     setCoverHeaderFontSize(36);

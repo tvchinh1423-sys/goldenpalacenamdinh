@@ -49,8 +49,8 @@ export default function WeddingMenuCardCanvas({
   footerText = 'Chúc Quý Khách Ngon Miệng!',
   // Customizable Font Sizes (in px) - Defaulted to user requested baseline
   brideGroomFontSize = 40,
-  sectionTitleFontSize = 30,
-  dishItemFontSize = 22,
+  sectionTitleFontSize = 29,
+  dishItemFontSize = 21,
   footerFontSize = 27,
   eventDateFontSize = 30,
   coverHeaderFontSize = 36,
