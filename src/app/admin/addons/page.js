@@ -4,9 +4,7 @@ import { useState, useEffect } from 'react';
 const CATEGORIES = [
   'ALL',
   'Giải trí nâng cao',
-  'Phụ kiện & Hiệu ứng',
-  'Photobooth',
-  'Trang trí theo yêu cầu',
+  'Phụ kiện nâng cao',
 ];
 
 const fmt = (val) => new Intl.NumberFormat('vi-VN').format(Number(val) || 0);
@@ -282,9 +280,12 @@ export default function AddOnsAdminPage() {
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                   >
                     <option value="Giải trí nâng cao">Giải trí nâng cao</option>
-                    <option value="Phụ kiện & Hiệu ứng">Phụ kiện & Hiệu ứng</option>
-                    <option value="Photobooth">Photobooth</option>
-                    <option value="Trang trí theo yêu cầu">Trang trí theo yêu cầu</option>
+                    <option value="Phụ kiện nâng cao">Phụ kiện nâng cao</option>
+                    {form.category &&
+                      form.category !== 'Giải trí nâng cao' &&
+                      form.category !== 'Phụ kiện nâng cao' && (
+                        <option value={form.category}>{form.category}</option>
+                      )}
                   </select>
                 </div>
                 <div>

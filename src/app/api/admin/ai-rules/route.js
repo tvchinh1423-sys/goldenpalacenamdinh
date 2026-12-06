@@ -54,7 +54,7 @@ const INITIAL_TRAINED_RULES = [
   },
   {
     keywords: "giá mâm cỗ, giá 1 mâm, mâm cỗ bao nhiêu, giá tiệc cưới, giá sảnh, bảng giá, chi phí tiệc",
-    answer: "Dạ giá thực đơn tiệc và dịch vụ được tính toán linh hoạt tùy thuộc theo quy mô số lượng mâm và thời điểm tổ chức. Quý khách có thể tự tính chi phí trọn gói tự động tại trang [Dự toán Chi phí](/du-toan-chi-phi) hoặc gọi Hotline 0228 659 5959 ạ.",
+    answer: "Dạ giá thực đơn tiệc và dịch vụ được tính toán linh hoạt tùy thuộc theo quy mô số lượng mâm và thời điểm tổ chức. Quý khách có thể tự tính chi phí trọn gói tự động tại trang [Dự toán Chi phí](/du-toan-chi-phi) hoặc gọi Hotline 02286 595959 ạ.",
     category: "DU_TOAN",
     displayOrder: 9
   },
@@ -78,13 +78,13 @@ const INITIAL_TRAINED_RULES = [
   },
   {
     keywords: "ăn chay, thực đơn chay, món chay, dị ứng thực phẩm",
-    answer: "Dạ Golden Palace có thiết kế thực đơn tiệc chay riêng biệt theo yêu cầu của Quý khách. Vui lòng trao đổi trực tiếp với chuyên viên tư vấn qua Hotline 0228 659 5959 để được chuẩn bị chu đáo ạ.",
+    answer: "Dạ Golden Palace có thiết kế thực đơn tiệc chay riêng biệt theo yêu cầu của Quý khách. Vui lòng trao đổi trực tiếp với chuyên viên tư vấn qua Hotline 02286 595959 để được chuẩn bị chu đáo ạ.",
     category: "THUC_DON",
     displayOrder: 13
   },
   {
     keywords: "decor bên ngoài, tự trang trí, mang hoa vào, đơn vị decor, trang trí riêng",
-    answer: "Dạ Quý khách có thể tự mang đơn vị trang trí (decor) từ bên ngoài vào sảnh (nhà hàng có áp dụng phí mặt bằng & điện nước hỗ trợ). Vui lòng liên hệ Hotline 0228 659 5959 để trao đổi chi tiết.",
+    answer: "Dạ Quý khách có thể tự mang đơn vị trang trí (decor) từ bên ngoài vào sảnh (nhà hàng có áp dụng phí mặt bằng & điện nước hỗ trợ). Vui lòng liên hệ Hotline 02286 595959 để trao đổi chi tiết.",
     category: "DICH_VU",
     displayOrder: 14
   }

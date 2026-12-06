@@ -475,7 +475,7 @@ model SiteConfig {
   promoPeriod       String   @default("01/09/2026 - 31/12/2026") @map("promo_period")
   address           String   @default("98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình")
   hotline           String   @default("02286 595959")
-  hotlineDisplay    String   @default("0228 659 5959") @map("hotline_display")
+  hotlineDisplay    String   @default("02286 595959") @map("hotline_display")
   websiteUrl        String   @default("goldenpalacenamdinh.com") @map("website_url")
   openHours         String   @default("8h00 – 21h00") @map("open_hours")
   vatNote           String   @default("Báo giá chưa bao gồm thuế VAT (8% đối với Đồ ăn, Phí hội trường, Nước lọc; 10% đối với Đồ uống: Bia, Nước ngọt, Rượu).") @map("vat_note")

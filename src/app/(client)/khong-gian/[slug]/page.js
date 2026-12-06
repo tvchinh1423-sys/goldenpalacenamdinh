@@ -225,7 +225,7 @@ export default async function KhongGianPage({ params, searchParams }) {
                     href="tel:02286595959"
                     className="inline-block w-full py-3.5 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-semibold uppercase text-xs tracking-wider rounded-lg shadow-md hover:opacity-90 transition-opacity"
                   >
-                    Gọi Đặt Phòng: 0228 659 5959
+                    Gọi Đặt Phòng: 02286 595959
                   </a>
                   <Link
                     href="/thuc-don"

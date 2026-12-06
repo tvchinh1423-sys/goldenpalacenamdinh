@@ -206,7 +206,7 @@ export default function BrochureOnlineClient({
 
           <div className="relative z-10 flex flex-wrap justify-between items-center gap-2 text-[11px] sm:text-xs text-amber-200/90 border-t border-amber-400/30 pt-3.5">
             <span>Áp dụng: 01/09/2026 – 31/12/2026 • Giá chưa gồm VAT</span>
-            <span className="font-bold">Hotline: 0228 659 5959</span>
+            <span className="font-bold">Hotline: 02286 595959</span>
           </div>
         </div>
       );
@@ -594,7 +594,7 @@ export default function BrochureOnlineClient({
           Sẵn Sàng Cho Ngày Trọng Đại Của Hai Bạn
         </h2>
         <p className="text-sm text-gray-300 max-w-2xl mx-auto font-light leading-relaxed">
-          98 Đông A, KĐT Hòa Vượng, TP Nam Định • Mở cửa đón khách tham quan: 8h00 – 21h00 hàng ngày • Hotline / Zalo: <strong className="text-[#e3a638]">0228 659 5959</strong>
+          98 Đông A, KĐT Hòa Vượng, TP Nam Định • Mở cửa đón khách tham quan: 8h00 – 21h00 hàng ngày • Hotline / Zalo: <strong className="text-[#e3a638]">02286 595959</strong>
         </p>
         <div className="flex flex-col sm:flex-row flex-wrap justify-center gap-3 pt-2">
           <Link
@@ -613,7 +613,7 @@ export default function BrochureOnlineClient({
             href="tel:02286595959"
             className="w-full sm:w-auto min-h-[44px] px-6 py-3.5 border border-[#e3a638] text-[#e3a638] text-xs font-bold uppercase tracking-wider rounded-xl hover:bg-[#e3a638]/10 flex items-center justify-center"
           >
-            Gọi Hotline 0228 659 5959
+            Gọi Hotline 02286 595959
           </a>
         </div>
       </div>

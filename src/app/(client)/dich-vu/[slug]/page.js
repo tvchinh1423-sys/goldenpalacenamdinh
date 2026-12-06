@@ -207,7 +207,7 @@ export default async function DichVuDetailPage({ params }) {
                 className="w-full py-3 bg-gray-900 text-amber-300 font-medium text-xs tracking-wider rounded-lg hover:bg-black transition-colors flex items-center justify-center gap-2"
               >
                 <span className="material-symbols-outlined text-base">call</span>
-                Hotline: 0228 659 5959
+                Hotline: 02286 595959
               </a>
             </div>
           </div>

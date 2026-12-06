@@ -464,7 +464,7 @@ function MenuContent() {
                     href="tel:02286595959"
                     className="w-full py-3 bg-[#e3a638] text-gray-900 font-bold text-xs uppercase tracking-wider rounded-xl hover:bg-amber-400 transition-colors shadow-lg block"
                   >
-                    Liên Hệ Hotline 0228 659 5959
+                    Liên Hệ Hotline 02286 595959
                   </a>
                 </div>
               </div>

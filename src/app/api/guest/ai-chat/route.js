@@ -250,8 +250,8 @@ export async function POST(request) {
     return NextResponse.json(
       {
         reply:
-          'Dạ em chào Quý khách! Hiện tại hệ thống đang bận. Quý khách vui lòng gọi Hotline **0228 659 5959** hoặc thử công cụ **[Dự toán chi phí](/du-toan-chi-phi)** ạ!',
-        suggestions: ['📞 Gọi Hotline 0228 659 5959', '📝 Tính dự toán ngay'],
+          'Dạ em chào Quý khách! Hiện tại hệ thống đang bận. Quý khách vui lòng gọi Hotline **02286 595959** hoặc thử công cụ **[Dự toán chi phí](/du-toan-chi-phi)** ạ!',
+        suggestions: ['📞 Gọi Hotline 02286 595959', '📝 Tính dự toán ngay'],
       },
       { status: 500 }
     );
@@ -264,7 +264,7 @@ function matchAny(text, keywords) {
 
 function generateSmartResponse(msg, liveData) {
   const { venues, menus, beverages, addOns, siteConfig = DEFAULT_SITE_CONFIG } = liveData;
-  const hotline = siteConfig.hotlineDisplay || '0228 659 5959';
+  const hotline = siteConfig.hotlineDisplay || '02286 595959';
   const guestNumberMatch = msg.match(/(\d+)\s*(khách|người|mâm|bàn)/);
 
   if (guestNumberMatch) {
@@ -350,7 +350,7 @@ function generateSmartResponse(msg, liveData) {
     };
   }
 
-  if (matchAny(msg, ['photobooth', 'mc', 'ca sĩ', 'ban nhạc', 'rót gạo', 'laser', 'flycam', 'bướm', 'tưới cây', 'dịch vụ', 'múa lân', 'bóng bay'])) {
+  if (matchAny(msg, ['photobooth', 'mc', 'ca sĩ', 'ban nhạc', 'rót gạo', 'laser', 'flycam', 'bướm', 'tưới cây', 'dịch vụ', 'múa lân', 'bóng bay', 'thiên thần', 'violin'])) {
     const lines = addOns.map(
       (a) => `• **${a.name}** *(${a.category || 'Nâng cao'})*: **${a.priceLabel || a.description}**`
     );

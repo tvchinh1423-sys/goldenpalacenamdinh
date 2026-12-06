@@ -227,9 +227,12 @@ export default function Step3Services() {
                             <p className="text-[11px] text-amber-800 font-semibold">{details.note}</p>
                           )}
 
-                          <p className="text-xs text-gray-500 font-light leading-relaxed">
-                            {addon.description}
-                          </p>
+                          {addon.description &&
+                            addon.description.trim() !== (addon.priceLabel || '').trim() && (
+                              <p className="text-xs text-gray-500 font-light leading-relaxed">
+                                {addon.description}
+                              </p>
+                            )}
                         </div>
                       </div>
                     );

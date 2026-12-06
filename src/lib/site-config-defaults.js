@@ -24,7 +24,7 @@ export const DEFAULT_SITE_CONFIG = {
   promoPeriod: '01/09/2026 - 31/12/2026',
   address: '98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình',
   hotline: '02286 595959',
-  hotlineDisplay: '0228 659 5959',
+  hotlineDisplay: '02286 595959',
   hotlineDigits: '02286595959',
   websiteUrl: 'goldenpalacenamdinh.com',
   openHours: '8h00 – 21h00',

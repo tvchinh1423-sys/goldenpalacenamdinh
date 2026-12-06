@@ -1,6 +1,16 @@
 import prisma from '@/lib/prisma';
 import { getSiteConfig } from '@/lib/site-config';
 import { getPrintStudioConfig } from '@/lib/print-studio-config';
+import { groupAndSortAddOns } from '@/lib/addon-utils';
+
+const WEDDING_VENUE_ORDER = ['tang-2', 'tang-3', 'tang-4', 'quay-bar'];
+
+const DEFAULT_VENUE_IMAGES_BY_SLUG = {
+  'tang-2': ['/images/hd-venues/tang-2-hd-15.jpg', '/images/hd-venues/tang-2-hd-1.jpg', '/images/hd-venues/tang-2-hd-2.jpg'],
+  'tang-3': ['/images/hd-venues/tang-3-hd-1.jpg', '/images/hd-venues/tang-3-hd-2.jpg', '/images/hd-venues/tang-3-hd-3.jpg'],
+  'tang-4': ['/images/hd-venues/tang-4-hd-7.jpg', '/images/hd-venues/tang-4-hd-10.jpg', '/images/hd-venues/tang-4-hd-15.jpg'],
+  'quay-bar': ['/images/hd-venues/quay-bar-hd-14.jpg', '/images/hd-venues/quay-bar-hd-20.jpg', '/images/hd-venues/quay-bar-hd-15.jpg'],
+};
 
 function safeParseJson(str, fallback = []) {
   try {
@@ -56,37 +66,50 @@ export async function getBrochureLiveData() {
     orderBy: { displayOrder: 'asc' },
   });
 
-  const venues = venuesRaw.map((v) => ({
-    id: v.id,
-    name: v.name,
-    slug: v.slug || v.id,
-    subTitle: v.subTitle || '',
-    floorTag: v.floorTag || '',
-    badgeTag: v.badgeTag || '',
-    category: v.category || 'LARGE',
-    purpose: v.purpose || 'Tiệc',
-    ledHighlight: v.ledHighlight || '',
-    servicesSummary: v.servicesSummary || '',
-    decorPolicy: v.decorPolicy || '',
-    bestFor: v.bestFor || '',
-    description: v.description || '',
-    minGuests: v.minGuests,
-    maxGuests: v.maxGuests,
-    images: sanitizeBrochureImages(safeParseJson(v.images, [])),
-    features: safeParseJson(v.features, []),
-    fixedPackageName: v.fixedPackageName || `Gói cố định ${v.name}`,
-    fixedPackageDesc: v.fixedPackageDesc || '',
-    fixedPackageItems: safeParseJson(v.fixedPackageItems, []),
-    fixedPackageListedTotal: v.fixedPackageListedTotal ? Number(v.fixedPackageListedTotal) : 0,
-    fixedPackagePromoPrice: v.fixedPackagePromoPrice ? Number(v.fixedPackagePromoPrice) : 0,
-    fixedPackageDiscountNote: v.fixedPackageDiscountNote || '',
-    pricings: (v.pricings || []).map((p) => ({
-      id: p.id,
-      guestRangeMin: p.guestRangeMin,
-      guestRangeMax: p.guestRangeMax,
-      price: Number(p.price),
-    })),
-  }));
+  const venues = venuesRaw
+    .map((v) => {
+      const sanitizedImgs = sanitizeBrochureImages(safeParseJson(v.images, []));
+      const fallbackImgs = DEFAULT_VENUE_IMAGES_BY_SLUG[v.slug] || [];
+      return {
+        id: v.id,
+        name: v.name,
+        slug: v.slug || v.id,
+        subTitle: v.subTitle || '',
+        floorTag: v.floorTag || '',
+        badgeTag: v.badgeTag || '',
+        category: v.category || 'LARGE',
+        purpose: v.purpose || 'Tiệc',
+        ledHighlight: v.ledHighlight || '',
+        servicesSummary: v.servicesSummary || '',
+        decorPolicy: v.decorPolicy || '',
+        bestFor: v.bestFor || '',
+        description: v.description || '',
+        minGuests: v.minGuests,
+        maxGuests: v.maxGuests,
+        images: sanitizedImgs.length > 0 ? sanitizedImgs : fallbackImgs,
+        features: safeParseJson(v.features, []),
+        fixedPackageName: v.fixedPackageName || `Gói cố định ${v.name}`,
+        fixedPackageDesc: v.fixedPackageDesc || '',
+        fixedPackageItems: safeParseJson(v.fixedPackageItems, []),
+        fixedPackageListedTotal: v.fixedPackageListedTotal ? Number(v.fixedPackageListedTotal) : 0,
+        fixedPackagePromoPrice: v.fixedPackagePromoPrice ? Number(v.fixedPackagePromoPrice) : 0,
+        fixedPackageDiscountNote: v.fixedPackageDiscountNote || '',
+        pricings: (v.pricings || []).map((p) => ({
+          id: p.id,
+          guestRangeMin: p.guestRangeMin,
+          guestRangeMax: p.guestRangeMax,
+          price: Number(p.price),
+        })),
+      };
+    })
+    .sort((a, b) => {
+      const ia = WEDDING_VENUE_ORDER.indexOf(a.slug);
+      const ib = WEDDING_VENUE_ORDER.indexOf(b.slug);
+      if (ia !== -1 && ib !== -1) return ia - ib;
+      if (ia !== -1) return -1;
+      if (ib !== -1) return 1;
+      return 0;
+    });
 
   const setMenus = menusRaw.map((m, idx) => ({
     id: m.id,
@@ -121,15 +144,18 @@ export async function getBrochureLiveData() {
       priceLabel: b.priceLabel || '',
     }));
 
-  const addOns = addOnsRaw.map((a) => ({
-    id: a.id,
-    name: a.name,
-    category: a.category || 'Dịch vụ nâng cao',
-    price: Number(a.price) || 0,
-    unit: a.unit || '',
-    priceLabel: a.priceLabel || a.description || 'Liên hệ',
-    description: a.description,
-  }));
+  const addOns = groupAndSortAddOns(
+    addOnsRaw.map((a) => ({
+      id: a.id,
+      name: a.name,
+      category: a.category || 'Phụ kiện nâng cao',
+      price: Number(a.price) || 0,
+      unit: a.unit || '',
+      priceLabel: a.priceLabel || a.description || 'Liên hệ',
+      description: a.description,
+      displayOrder: a.displayOrder || 0,
+    }))
+  ).orderedAll;
 
   const siteConfig = await getSiteConfig();
   const printStudioConfig = await getPrintStudioConfig();

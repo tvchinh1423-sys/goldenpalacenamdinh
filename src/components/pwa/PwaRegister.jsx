@@ -1,8 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 
 export default function PwaRegister() {
+  const pathname = usePathname();
+  const isCatalogueRoute = pathname === '/catalogue-tiec-cuoi' || pathname?.startsWith('/catalogue-tiec-cuoi/');
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showInstallBanner, setShowInstallBanner] = useState(false);
   const [isIos, setIsIos] = useState(false);
@@ -64,7 +67,7 @@ export default function PwaRegister() {
     localStorage.setItem('pwa_banner_dismissed', 'true');
   };
 
-  if (!showInstallBanner) return null;
+  if (!showInstallBanner || isCatalogueRoute) return null;
 
   return (
     <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-6 md:max-w-md z-50 animate-in slide-in-from-bottom duration-500 font-sans">

@@ -102,8 +102,8 @@ export default function AIChatModal({ isOpen, onClose }) {
           ...prev,
           {
             role: 'assistant',
-            content: 'Dạ, hiện tại hệ thống đang bận một chút. Quý khách có thể liên hệ trực tiếp Hotline **0228 659 5959** hoặc trải nghiệm công cụ **[Dự toán chi phí](/du-toan-chi-phi)** ạ!',
-            suggestions: ["📞 Gọi Hotline 0228 659 5959", "📝 Tính dự toán ngay"]
+            content: 'Dạ, hiện tại hệ thống đang bận một chút. Quý khách có thể liên hệ trực tiếp Hotline **02286 595959** hoặc trải nghiệm công cụ **[Dự toán chi phí](/du-toan-chi-phi)** ạ!',
+            suggestions: ["📞 Gọi Hotline 02286 595959", "📝 Tính dự toán ngay"]
           }
         ]);
       }
@@ -113,8 +113,8 @@ export default function AIChatModal({ isOpen, onClose }) {
         ...prev,
         {
           role: 'assistant',
-          content: 'Dạ, em chưa nhận được phản hồi. Quý khách có thể gọi trực tiếp Hotline **0228 659 5959** để được tư vấn nhanh nhất ạ!',
-          suggestions: ["📞 Gọi Hotline 0228 659 5959"]
+          content: 'Dạ, em chưa nhận được phản hồi. Quý khách có thể gọi trực tiếp Hotline **02286 595959** để được tư vấn nhanh nhất ạ!',
+          suggestions: ["📞 Gọi Hotline 02286 595959"]
         }
       ]);
     } finally {

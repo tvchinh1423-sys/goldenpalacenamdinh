@@ -109,7 +109,7 @@ export default function FloatingCTA() {
           >
             <span className="material-symbols-outlined text-xl">call</span>
             <span className="absolute right-14 bg-black/90 text-white text-xs px-3 py-1.5 rounded-lg whitespace-nowrap opacity-0 group-hover/item:opacity-100 transition-all duration-200 pointer-events-none shadow-xl border border-white/10 backdrop-blur-sm font-medium">
-              📞 Hotline: <strong className="text-[#e3a638] whitespace-nowrap">0228 659 5959</strong>
+              📞 Hotline: <strong className="text-[#e3a638] whitespace-nowrap">02286 595959</strong>
             </span>
           </a>
 

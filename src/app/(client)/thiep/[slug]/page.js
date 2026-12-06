@@ -258,7 +258,7 @@ function PublicInvitationContent({ params }) {
         {/* Footer */}
         <div className="mt-6 pt-3 border-t border-stone-200 text-center text-[10px] text-stone-500 relative z-10">
           <Link href="/" target="_blank" className="hover:text-[#a66a3a] transition-colors underline font-medium">
-            Golden Palace Wedding & Convention Center • Hotline: 0228 659 5959
+            Golden Palace Wedding & Convention Center • Hotline: 02286 595959
           </Link>
         </div>
 

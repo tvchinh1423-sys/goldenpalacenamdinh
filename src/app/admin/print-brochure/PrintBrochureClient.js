@@ -8,6 +8,7 @@ import {
   DEFAULT_PRINT_STUDIO_CONFIG,
   mergeStudioConfig,
 } from '@/lib/print-studio-defaults';
+import { isEntertainmentAddOn, sortAddOnsByPriceAsc } from '@/lib/addon-utils';
 
 /* Định dạng số chuẩn Việt Nam dùng dấu chấm (.) phân tách hàng nghìn */
 function fmt(n) {
@@ -425,19 +426,19 @@ export default function PrintBrochureClient({
       .filter(Boolean);
   }, [venuesState]);
 
-  // Page 05: Split Add-Ons into 2 tables
+  // Page 05: Split Add-Ons into 2 tables (giá tăng dần, "Liên hệ" cuối bảng)
   const entertainmentAddOns = useMemo(
     () =>
-      addOnsState.filter((a) =>
-        String(a.category || '').toLowerCase().includes('giải trí')
+      sortAddOnsByPriceAsc(
+        addOnsState.filter((a) => isEntertainmentAddOn(a))
       ),
     [addOnsState]
   );
 
   const accessoryAddOns = useMemo(
     () =>
-      addOnsState.filter(
-        (a) => !String(a.category || '').toLowerCase().includes('giải trí')
+      sortAddOnsByPriceAsc(
+        addOnsState.filter((a) => !isEntertainmentAddOn(a))
       ),
     [addOnsState]
   );
