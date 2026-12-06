@@ -13,6 +13,12 @@ function AdminLayoutContent({ children }) {
 
   const isMember = session?.user?.role === 'MEMBER';
   const isStaff = session?.user?.role === 'STAFF';
+  const isPrintStudio = pathname?.startsWith('/admin/print-brochure');
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(Boolean(isPrintStudio));
+
+  useEffect(() => {
+    setIsSidebarCollapsed(Boolean(isPrintStudio));
+  }, [isPrintStudio]);
 
   // Route protection for MEMBER role
   useEffect(() => {
@@ -32,7 +38,7 @@ function AdminLayoutContent({ children }) {
 
   const allNavItems = [
     { name: 'Bảng điều khiển', href: '/admin', icon: 'dashboard' },
-    { name: 'Studio Bản In & Đồng Bộ Giá', href: '/admin/print-brochure', icon: 'design_services', featured: true },
+    { name: 'Ấn phẩm', href: '/admin/print-brochure', icon: 'design_services', featured: true },
     { name: 'Quản lý Khách hàng', href: '/admin/leads', icon: 'group' },
     { name: 'Huấn Luyện AI Chat', href: '/admin/ai-training', icon: 'psychology' },
     { name: 'Hội trường & Gói cố định', href: '/admin/venues', icon: 'apartment' },
@@ -51,7 +57,7 @@ function AdminLayoutContent({ children }) {
     ];
   } else if (isStaff) {
     navItems = [
-      { name: 'Studio Bản In & Đồng Bộ Giá', href: '/admin/print-brochure', icon: 'design_services', featured: true },
+      { name: 'Ấn phẩm', href: '/admin/print-brochure', icon: 'design_services', featured: true },
       { name: 'Quản lý Khách hàng', href: '/admin/leads', icon: 'group' },
       { name: 'Kỹ Thuật & Cá Nhân Hóa', href: '/admin/personalize', icon: 'auto_awesome' }
     ];
@@ -83,15 +89,21 @@ function AdminLayoutContent({ children }) {
         />
       )}
 
-      {/* Sidebar (Responsive Overlay Drawer on Mobile, Fixed Sidebar on Desktop) */}
+      {/* Sidebar (Responsive Overlay Drawer on Mobile, Fixed/Collapsible Sidebar on Desktop) */}
       <aside className={`
-        fixed inset-y-0 left-0 z-50 w-72 bg-stone-900 border-r border-stone-800 flex flex-col transition-transform duration-300 transform shadow-2xl
-        lg:static lg:translate-x-0 lg:w-64 shrink-0 print:hidden
+        fixed inset-y-0 left-0 z-50 w-72 bg-stone-900 border-r border-stone-800 flex flex-col transition-all duration-200 transform shadow-2xl
+        lg:static lg:translate-x-0 shrink-0 print:hidden
+        ${isSidebarCollapsed ? 'lg:w-16' : 'lg:w-64'}
         ${isMobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
       `}>
-        <div className="h-16 flex items-center justify-between px-6 border-b border-stone-800 bg-stone-950">
-          <span className="font-bold text-lg text-amber-400 font-playfair tracking-wider">
-            {brandTitle}
+        <div className={`${isPrintStudio ? 'h-12' : 'h-16'} flex items-center ${isSidebarCollapsed ? 'lg:justify-center lg:px-2' : 'justify-between px-6'} border-b border-stone-800 bg-stone-950 transition-all`}>
+          <span className="font-bold text-lg text-amber-400 font-playfair tracking-wider whitespace-nowrap">
+            {isSidebarCollapsed ? (
+              <>
+                <span className="lg:hidden">{brandTitle}</span>
+                <span className="hidden lg:inline">GP</span>
+              </>
+            ) : brandTitle}
           </span>
           <button 
             onClick={() => setIsMobileOpen(false)}
@@ -101,14 +113,15 @@ function AdminLayoutContent({ children }) {
           </button>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1.5 overflow-y-auto">
+        <nav className={`flex-1 ${isSidebarCollapsed ? 'lg:p-2' : 'p-3'} p-3 space-y-1.5 overflow-y-auto`}>
           {navItems.map(item => {
             const isActive = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href));
             return (
               <Link 
                 key={item.name}
-                href={item.href} 
-                className={`flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-semibold transition-all ${
+                href={item.href}
+                title={item.name}
+                className={`flex items-center gap-3 ${isSidebarCollapsed ? 'lg:justify-center lg:px-0 lg:py-2.5' : ''} px-3.5 py-3 rounded-xl text-xs font-semibold transition-all whitespace-nowrap ${
                   isActive 
                     ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30 shadow-md font-bold' 
                     : item.featured
@@ -116,20 +129,21 @@ function AdminLayoutContent({ children }) {
                     : 'text-stone-300 hover:bg-stone-800 hover:text-white'
                 }`}
               >
-                <span className="material-symbols-outlined text-lg">{item.icon}</span>
-                <span>{item.name}</span>
+                <span className="material-symbols-outlined text-lg shrink-0">{item.icon}</span>
+                <span className={isSidebarCollapsed ? 'lg:hidden' : 'truncate'}>{item.name}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div className="p-4 border-t border-stone-800 bg-stone-950">
+        <div className={`${isSidebarCollapsed ? 'lg:p-2' : 'p-4'} p-4 border-t border-stone-800 bg-stone-950`}>
           <button 
             onClick={() => signOut({ callbackUrl: '/admin/login' })}
-            className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-rose-400 hover:bg-rose-500/10 border border-rose-500/20 transition-colors cursor-pointer"
+            title="Đăng xuất"
+            className={`w-full flex items-center gap-2.5 ${isSidebarCollapsed ? 'lg:justify-center lg:px-0' : 'px-3.5'} py-2.5 rounded-xl text-xs font-bold text-rose-400 hover:bg-rose-500/10 border border-rose-500/20 transition-colors cursor-pointer whitespace-nowrap`}
           >
-            <span className="material-symbols-outlined text-lg">logout</span>
-            <span>Đăng xuất</span>
+            <span className="material-symbols-outlined text-lg shrink-0">logout</span>
+            <span className={isSidebarCollapsed ? 'lg:hidden' : ''}>Đăng xuất</span>
           </button>
         </div>
       </aside>
@@ -138,8 +152,8 @@ function AdminLayoutContent({ children }) {
       <main className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden bg-stone-950 print:min-h-0 print:h-auto print:m-0 print:p-0 print:overflow-visible print:bg-white print:block">
         
         {/* Topbar */}
-        <header className="h-16 bg-stone-900 border-b border-stone-800 flex items-center justify-between px-4 sm:px-6 shrink-0 shadow-sm print:hidden">
-          <div className="flex items-center gap-3">
+        <header className={`${isPrintStudio ? 'h-12' : 'h-16'} bg-stone-900 border-b border-stone-800 flex items-center justify-between px-4 sm:px-6 shrink-0 shadow-sm print:hidden`}>
+          <div className="flex items-center gap-2.5">
             {/* Hamburger Button for Mobile */}
             <button 
               onClick={() => setIsMobileOpen(true)}
@@ -148,7 +162,18 @@ function AdminLayoutContent({ children }) {
             >
               <span className="material-symbols-outlined text-xl">menu</span>
             </button>
-            <h1 className="text-sm sm:text-base font-bold font-playfair text-stone-100 truncate">
+            {/* Desktop Sidebar Collapse Toggle */}
+            <button
+              type="button"
+              onClick={() => setIsSidebarCollapsed(prev => !prev)}
+              className="hidden lg:inline-flex p-1.5 rounded-lg bg-stone-800 text-amber-400 hover:bg-stone-700 transition-colors cursor-pointer"
+              title={isSidebarCollapsed ? 'Mở rộng menu trái' : 'Thu gọn menu trái'}
+            >
+              <span className="material-symbols-outlined text-lg">
+                {isSidebarCollapsed ? 'chevron_right' : 'chevron_left'}
+              </span>
+            </button>
+            <h1 className="text-sm sm:text-base font-bold font-playfair text-stone-100 truncate whitespace-nowrap">
               {navItems.find(item => pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href)))?.name || 'Golden Palace Admin'}
             </h1>
           </div>
@@ -162,14 +187,18 @@ function AdminLayoutContent({ children }) {
                 {roleLabel}
               </span>
             </div>
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center text-stone-950 font-bold text-xs shadow-md border border-amber-400/30">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center text-stone-950 font-bold text-xs shadow-md border border-amber-400/30">
               {avatarInitial}
             </div>
           </div>
         </header>
 
         {/* Responsive Content Container */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-6 lg:p-8 space-y-6 print:overflow-visible print:m-0 print:p-0 print:space-y-0">
+        <div className={
+          isPrintStudio
+            ? 'flex-1 min-h-0 overflow-hidden p-0 space-y-0 print:overflow-visible print:m-0 print:p-0 print:space-y-0'
+            : 'flex-1 overflow-y-auto p-3 sm:p-6 lg:p-8 space-y-6 print:overflow-visible print:m-0 print:p-0 print:space-y-0'
+        }>
           {children}
         </div>
       </main>

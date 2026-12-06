@@ -214,6 +214,9 @@ export default function PrintBrochureClient({
   const cfg = { ...DEFAULT_SITE_CONFIG, ...(initialSiteConfig || {}) };
 
   const [colorMode, setColorMode] = useState('color'); // 'color' | 'bw'
+  const [zoomPercent, setZoomPercent] = useState(90); // 75 | 90 | 100
+  const [studioTab, setStudioTab] = useState('layout'); // 'layout' | 'block' | 'common'
+  const [activePageNum, setActivePageNum] = useState(1);
   const [editMode, setEditMode] = useState(false);
   const [savingSync, setSavingSync] = useState(false);
   const [syncMessage, setSyncMessage] = useState(null);
@@ -427,6 +430,17 @@ export default function PrintBrochureClient({
     if (!editMode || !isAdmin) return;
     e.stopPropagation();
     setSelectedBlockId(blockId);
+    setStudioTab('block');
+  };
+
+  const jumpToPage = (p) => {
+    setActivePageNum(p);
+    setNewBoxPageNum(p);
+    const id = `print-page-${String(p).padStart(2, '0')}`;
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   const blockWrapperProps = (blockId, pageKey, blockName, orderIdx, orderTotal) => {
@@ -1103,7 +1117,7 @@ export default function PrintBrochureClient({
     : {};
 
   return (
-    <div className="space-y-4 print:space-y-0 font-montserrat">
+    <div className="flex flex-col lg:flex-row h-full min-h-0 print:block print:h-auto font-montserrat">
       {/* Hard-Locked 11-Page A4 Portrait Print CSS */}
       <style jsx global>{`
         @media print {
@@ -1116,6 +1130,10 @@ export default function PrintBrochureClient({
             margin: 0 !important;
             padding: 0 !important;
             background: #ffffff !important;
+          }
+          #printable-brochure {
+            zoom: 1 !important;
+            transform: none !important;
           }
           #printable-brochure,
           #printable-brochure * {
@@ -1144,496 +1162,22 @@ export default function PrintBrochureClient({
         }
       `}</style>
 
-      {/* ═══ MASTER PRINT & SYNC STUDIO TOOLBAR (STICKY, HIDDEN WHEN PRINTING) ═══ */}
-      <div className="print:hidden sticky top-0 z-30 bg-stone-900/95 backdrop-blur-md text-white rounded-2xl border border-amber-500/40 p-4 shadow-2xl space-y-3">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 border-b border-stone-800 pb-3">
-          <div>
-            <span className="text-[10.5px] uppercase tracking-widest text-amber-400 font-bold">
-              Master Print &amp; Sync Studio • 11 Trang A4 Tiệc Cưới (Không gồm Phòng VIP)
-            </span>
-            <h2 className="text-lg sm:text-xl font-playfair font-bold text-amber-300">
-              Studio Bản In &amp; Đồng Bộ Giá Toàn Hệ Thống
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div className="grid grid-cols-2 bg-stone-950 p-1 rounded-xl border border-stone-700 text-xs">
-              <button
-                type="button"
-                onClick={() => setColorMode('color')}
-                className={`py-1.5 px-2.5 rounded-lg font-bold cursor-pointer ${
-                  colorMode === 'color'
-                    ? 'bg-amber-500 text-stone-950'
-                    : 'text-stone-300'
-                }`}
-              >
-                Bản Màu
-              </button>
-              <button
-                type="button"
-                onClick={() => setColorMode('bw')}
-                className={`py-1.5 px-2.5 rounded-lg font-bold cursor-pointer ${
-                  colorMode === 'bw' ? 'bg-white text-black' : 'text-stone-300'
-                }`}
-              >
-                Đen Trắng
-              </button>
-            </div>
-
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => setEditMode((p) => !p)}
-                className={`min-h-[38px] px-3.5 py-2 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 cursor-pointer ${
-                  editMode
-                    ? 'bg-emerald-500 text-stone-950 border border-emerald-300'
-                    : 'bg-stone-800 text-amber-300 border border-amber-500/40 hover:bg-stone-700'
-                }`}
-              >
-                <span className="material-symbols-outlined text-base">
-                  {editMode ? 'edit_off' : 'design_services'}
-                </span>
-                <span>{editMode ? 'Đang BẬT Studio' : 'Bật Studio Thiết Kế'}</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={handleCheckOverflow}
-              className="min-h-[38px] px-3 py-2 bg-stone-800 hover:bg-stone-700 text-amber-200 border border-stone-600 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-base">fit_screen</span>
-              <span>Kiểm tra tràn A4</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleCopyBrochureLink}
-              className={`min-h-[38px] px-3.5 py-2 font-bold text-xs rounded-xl cursor-pointer flex items-center gap-1.5 ${
-                copiedBrochureLink
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-[#0068FF] hover:bg-[#0055d4] text-white'
-              }`}
-            >
-              <span className="material-symbols-outlined text-base">
-                {copiedBrochureLink ? 'check_circle' : 'content_copy'}
-              </span>
-              <span>{copiedBrochureLink ? 'Đã copy!' : 'Copy link Catalogue'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handlePrint}
-              className="min-h-[38px] px-4 py-2 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md hover:opacity-90 cursor-pointer flex items-center gap-1.5"
-            >
-              <span className="material-symbols-outlined text-base">print</span>
-              <span>In / Xuất PDF (11 Trang)</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Overflow Check Banner */}
-        {checkedOverflow && (
-          <div
-            className={`px-3 py-2 rounded-xl text-xs flex flex-wrap items-center justify-between gap-2 border ${
-              overflowPages.length > 0
-                ? 'bg-amber-950/80 border-amber-400 text-amber-200'
-                : 'bg-emerald-950/70 border-emerald-400 text-emerald-200'
-            }`}
-          >
-            {overflowPages.length > 0 ? (
-              <>
-                <span>
-                  ⚠️ Cảnh báo chiều cao vượt 296.5mm tại:{' '}
-                  {overflowPages
-                    .map((p) => `Trang ${String(p.pageNum).padStart(2, '0')} (+${p.extraPx}px)`)
-                    .join(', ')}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleAutoFitOverflow}
-                  className="px-3 py-1 bg-amber-500 text-stone-950 font-bold rounded-lg cursor-pointer"
-                >
-                  Tự động thu gọn vừa A4
-                </button>
-              </>
-            ) : (
-              <span>✅ Toàn bộ 11 trang A4 đều vừa khít chuẩn 210mm × 296.5mm (không bị tràn trang).</span>
-            )}
-          </div>
-        )}
-
-        {/* PPT-STYLE FORMATTING RIBBON (ADMIN EDIT MODE ONLY) */}
-        {isAdmin && editMode && (
-          <div className="bg-stone-950/90 border border-amber-400/40 rounded-xl p-3 space-y-2.5 text-xs">
-            {/* Row A: Sync Actions & Global Metadata */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-800 pb-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleSaveSync}
-                  disabled={savingSync}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold rounded-lg flex items-center gap-1.5 cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-sm">cloud_upload</span>
-                  <span>
-                    {savingSync ? 'Đang lưu...' : 'Lưu & Đồng bộ Toàn Hệ Thống'}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleResetDefault}
-                  className="px-3 py-2 bg-stone-800 hover:bg-stone-700 text-stone-200 rounded-lg border border-stone-600 cursor-pointer"
-                >
-                  Khôi phục gốc
-                </button>
-              </div>
-
-              {/* Add Custom Note Box */}
-              <div className="flex items-center gap-1.5 bg-stone-900 px-2.5 py-1.5 rounded-lg border border-stone-700">
-                <span className="text-stone-300 font-semibold">Trang:</span>
-                <select
-                  value={newBoxPageNum}
-                  onChange={(e) => setNewBoxPageNum(Number(e.target.value))}
-                  className="bg-stone-800 border border-stone-600 text-white rounded px-1.5 py-1 text-xs"
-                >
-                  {Array.from({ length: 11 }, (_, i) => i + 1).map((p) => (
-                    <option key={p} value={p}>
-                      Trang {String(p).padStart(2, '0')}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={addCustomBox}
-                  className="px-2.5 py-1 bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold rounded cursor-pointer"
-                >
-                  + Thêm Hộp Ghi Chú
-                </button>
-              </div>
-            </div>
-
-            {/* Row B: PPT Typography, Color & Spacing Controls */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 items-end">
-              <div>
-                <label className="block text-[10px] text-stone-400 font-semibold mb-0.5">
-                  Cỡ chữ chung (pt)
-                </label>
-                <input
-                  type="number"
-                  min={8}
-                  max={14}
-                  step={0.5}
-                  value={studioConfig.typography.bodyFontPt}
-                  onChange={(e) =>
-                    updateStudioGlobal('typography', 'bodyFontPt', Number(e.target.value) || 10.5)
-                  }
-                  className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] text-stone-400 font-semibold mb-0.5">
-                  Cỡ chữ Menu (pt)
-                </label>
-                <input
-                  type="number"
-                  min={8}
-                  max={13}
-                  step={0.2}
-                  value={studioConfig.typography.menuFontPt}
-                  onChange={(e) =>
-                    updateStudioGlobal('typography', 'menuFontPt', Number(e.target.value) || 10.2)
-                  }
-                  className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] text-stone-400 font-semibold mb-0.5">
-                  Giãn dòng
-                </label>
-                <input
-                  type="number"
-                  min={1.05}
-                  max={1.7}
-                  step={0.05}
-                  value={studioConfig.typography.lineHeight}
-                  onChange={(e) =>
-                    updateStudioGlobal('typography', 'lineHeight', Number(e.target.value) || 1.32)
-                  }
-                  className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] text-stone-400 font-semibold mb-0.5">
-                  Đệm lề trang (mm)
-                </label>
-                <input
-                  type="number"
-                  min={6}
-                  max={16}
-                  step={1}
-                  value={studioConfig.spacing.pagePadYmm}
-                  onChange={(e) =>
-                    updateStudioGlobal('spacing', 'pagePadYmm', Number(e.target.value) || 10)
-                  }
-                  className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] text-stone-400 font-semibold mb-0.5">
-                  Cao ảnh bìa (mm)
-                </label>
-                <input
-                  type="number"
-                  min={70}
-                  max={130}
-                  step={2}
-                  value={studioConfig.spacing.coverPhotoHeightMm}
-                  onChange={(e) =>
-                    updateStudioGlobal(
-                      'spacing',
-                      'coverPhotoHeightMm',
-                      Number(e.target.value) || 102
-                    )
-                  }
-                  className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] text-stone-400 font-semibold mb-0.5">
-                  Cao ảnh sảnh (mm)
-                </label>
-                <input
-                  type="number"
-                  min={30}
-                  max={70}
-                  step={2}
-                  value={studioConfig.spacing.hallPhotoHeightMm}
-                  onChange={(e) =>
-                    updateStudioGlobal(
-                      'spacing',
-                      'hallPhotoHeightMm',
-                      Number(e.target.value) || 46
-                    )
-                  }
-                  className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] text-stone-400 font-semibold mb-0.5">
-                  Màu nhấn / Viền
-                </label>
-                <div className="flex gap-1">
-                  <input
-                    type="color"
-                    value={studioConfig.colors.accentColor}
-                    onChange={(e) => {
-                      updateStudioGlobal('colors', 'accentColor', e.target.value);
-                      updateStudioGlobal('colors', 'borderColor', e.target.value);
-                    }}
-                    className="w-8 h-7 rounded bg-stone-800 border border-stone-700 cursor-pointer"
-                    title="Màu nhấn vàng kim & viền"
-                  />
-                  <input
-                    type="color"
-                    value={studioConfig.colors.textColor}
-                    onChange={(e) =>
-                      updateStudioGlobal('colors', 'textColor', e.target.value)
-                    }
-                    className="w-8 h-7 rounded bg-stone-800 border border-stone-700 cursor-pointer"
-                    title="Màu chữ chính"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[10px] text-stone-400 font-semibold mb-0.5">
-                  Khoảng cách khối (px)
-                </label>
-                <input
-                  type="number"
-                  min={4}
-                  max={24}
-                  step={2}
-                  value={studioConfig.spacing.sectionGapPx}
-                  onChange={(e) =>
-                    updateStudioGlobal('spacing', 'sectionGapPx', Number(e.target.value) || 12)
-                  }
-                  className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
-                />
-              </div>
-            </div>
-
-            {/* Row C: Selected Block Inspector (if a block on paper is clicked) */}
-            {selectedBlockId && (
-              <div className="bg-blue-950/60 border border-blue-400/50 rounded-lg px-3 py-2 flex flex-wrap items-center gap-2.5">
-                <span className="font-bold text-blue-200">
-                  Khối đang chọn: {BLOCK_LABELS[selectedBlockId] || selectedBlockId}
-                </span>
-                <label className="flex items-center gap-1">
-                  <span>Cỡ chữ (pt):</span>
-                  <input
-                    type="number"
-                    min={8}
-                    max={28}
-                    step={0.5}
-                    value={selectedBlockStyle.fontSizePt || ''}
-                    placeholder="Mặc định"
-                    onChange={(e) =>
-                      updateSelectedBlockStyle({
-                        fontSizePt: e.target.value ? Number(e.target.value) : undefined,
-                      })
-                    }
-                    className="w-16 px-1.5 py-0.5 bg-stone-900 border border-stone-600 rounded text-white"
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateSelectedBlockStyle({
-                      fontWeight: selectedBlockStyle.fontWeight === '700' ? '400' : '700',
-                    })
-                  }
-                  className={`px-2 py-0.5 rounded font-bold border cursor-pointer ${
-                    selectedBlockStyle.fontWeight === '700'
-                      ? 'bg-blue-500 text-white border-blue-300'
-                      : 'bg-stone-800 text-stone-200 border-stone-600'
-                  }`}
-                >
-                  B
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateSelectedBlockStyle({
-                      fontStyle: selectedBlockStyle.fontStyle === 'italic' ? 'normal' : 'italic',
-                    })
-                  }
-                  className={`px-2 py-0.5 rounded italic border cursor-pointer ${
-                    selectedBlockStyle.fontStyle === 'italic'
-                      ? 'bg-blue-500 text-white border-blue-300'
-                      : 'bg-stone-800 text-stone-200 border-stone-600'
-                  }`}
-                >
-                  I
-                </button>
-                <label className="flex items-center gap-1">
-                  <span>Đệm (px):</span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={30}
-                    value={selectedBlockStyle.paddingPx ?? ''}
-                    placeholder="Auto"
-                    onChange={(e) =>
-                      updateSelectedBlockStyle({
-                        paddingPx: e.target.value === '' ? undefined : Number(e.target.value),
-                      })
-                    }
-                    className="w-14 px-1.5 py-0.5 bg-stone-900 border border-stone-600 rounded text-white"
-                  />
-                </label>
-                <label className="flex items-center gap-1">
-                  <span>Màu chữ:</span>
-                  <input
-                    type="color"
-                    value={selectedBlockStyle.color || studioConfig.colors.textColor}
-                    onChange={(e) => updateSelectedBlockStyle({ color: e.target.value })}
-                    className="w-7 h-6 rounded bg-stone-900 border border-stone-600 cursor-pointer"
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={resetSelectedBlockStyle}
-                  className="px-2 py-0.5 bg-stone-800 hover:bg-stone-700 text-stone-200 rounded border border-stone-600 cursor-pointer"
-                >
-                  Đặt lại khối
-                </button>
-              </div>
-            )}
-
-            {/* Row D: Global SiteConfig Sync Fields */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-2 pt-1.5 border-t border-stone-800">
-              <div>
-                <label className="block text-[10px] font-bold text-amber-200 mb-0.5">
-                  Thời gian áp dụng
-                </label>
-                <input
-                  type="text"
-                  value={promoPeriod}
-                  onChange={(e) => setPromoPeriod(e.target.value)}
-                  className="w-full px-2.5 py-1 rounded-lg bg-stone-900 border border-stone-700 text-white"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-bold text-amber-200 mb-0.5">
-                  Địa chỉ (Website, Catalogue, AI)
-                </label>
-                <input
-                  type="text"
-                  value={addressState}
-                  onChange={(e) => setAddressState(e.target.value)}
-                  className="w-full px-2.5 py-1 rounded-lg bg-stone-900 border border-stone-700 text-white"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-bold text-amber-200 mb-0.5">
-                  Hotline toàn hệ thống
-                </label>
-                <input
-                  type="text"
-                  value={hotlineState}
-                  onChange={(e) => setHotlineState(e.target.value)}
-                  className="w-full px-2.5 py-1 rounded-lg bg-stone-900 border border-stone-700 text-white"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-bold text-amber-200 mb-0.5">
-                  Chính sách VAT (Dự toán, AI)
-                </label>
-                <input
-                  type="text"
-                  value={vatNoteState}
-                  onChange={(e) => setVatNoteState(e.target.value)}
-                  className="w-full px-2.5 py-1 rounded-lg bg-stone-900 border border-stone-700 text-white"
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {syncMessage && (
-          <div
-            className={`p-2.5 rounded-xl text-xs font-semibold border ${
-              syncMessage.type === 'success'
-                ? 'bg-emerald-950/70 border-emerald-400 text-emerald-200'
-                : syncMessage.type === 'error'
-                ? 'bg-rose-950/70 border-rose-400 text-rose-200'
-                : 'bg-stone-800 border-amber-400/50 text-amber-200'
-            }`}
-          >
-            {syncMessage.text}
-          </div>
-        )}
-      </div>
-
-      {/* ═══ PRINTABLE 11-PAGE A4 CONTAINER ═══ */}
+      {/* ═══ VÙNG GIỮA: 100% CHIỀU DỌC CHO MẶT GIẤY A4 (KHÔNG THANH CHE) ═══ */}
       <div
         ref={pagesContainerRef}
         onClick={() => setSelectedBlockId(null)}
-        className="overflow-x-auto pb-8 print:overflow-visible print:pb-0"
+        className="flex-1 min-w-0 h-full overflow-auto bg-stone-950 py-5 px-3 sm:px-6 print:overflow-visible print:p-0 print:bg-white print:block"
       >
-        <div id="printable-brochure" className="text-[#111111]">
+        <div
+          id="printable-brochure"
+          style={{ zoom: zoomPercent / 100 }}
+          className="text-[#111111] print:!zoom-100"
+        >
           {/* ════════════ TRANG 01: BÌA CHƯƠNG TRÌNH QUÀ TẶNG TIỆC CƯỚI 2026 ════════════ */}
           <section
+            id="print-page-01"
             style={pagePadStyle}
-            className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-xl mx-auto mb-8"
+            className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6"
           >
             <div
               className="flex flex-col"
@@ -1908,8 +1452,9 @@ export default function PrintBrochureClient({
             return (
               <section
                 key={v.id}
+                id={`print-page-${String(pageNum).padStart(2, '0')}`}
                 style={pagePadStyle}
-                className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-xl mx-auto mb-8"
+                className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6"
               >
                 <div
                   className="flex flex-col"
@@ -2266,8 +1811,9 @@ export default function PrintBrochureClient({
 
           {/* ════════════ TRANG 05: DỊCH VỤ THEO YÊU CẦU + MÃ QR ════════════ */}
           <section
+            id="print-page-05"
             style={pagePadStyle}
-            className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-xl mx-auto mb-8"
+            className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6"
           >
             <div
               className="flex flex-col"
@@ -2484,8 +2030,9 @@ export default function PrintBrochureClient({
             return (
               <section
                 key={chunkIdx}
+                id={`print-page-${String(pageNum).padStart(2, '0')}`}
                 style={pagePadStyle}
-                className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-xl mx-auto mb-8"
+                className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6"
               >
                 <div className="flex-1 flex flex-col gap-3 min-h-0">
                   <div
@@ -2540,8 +2087,9 @@ export default function PrintBrochureClient({
 
           {/* ════════════ TRANG 10: SET 17–18 + QUY CHUẨN & LƯU Ý THỰC ĐƠN ════════════ */}
           <section
+            id="print-page-10"
             style={pagePadStyle}
-            className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-xl mx-auto mb-8"
+            className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6"
           >
             <div className="flex-1 flex flex-col gap-4 min-h-0">
               <div
@@ -2624,8 +2172,9 @@ export default function PrintBrochureClient({
 
           {/* ════════════ TRANG 11: ĐỒ UỐNG & PHÍ MANG VÀO (LATIN CHUẨN: 2. BIA) ════════════ */}
           <section
+            id="print-page-11"
             style={pagePadStyle}
-            className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-xl mx-auto mb-8"
+            className="print-a4-page w-[210mm] h-[296.5mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6"
           >
             <div
               className="flex flex-col"
@@ -2894,6 +2443,577 @@ export default function PrintBrochureClient({
           </section>
         </div>
       </div>
+
+      {/* ═══ THANH DỌC BÊN PHẢI (260px, TỰ ẨN KHI IN) ═══ */}
+      <aside className="print:hidden w-full lg:w-[260px] shrink-0 bg-stone-900 border-t lg:border-t-0 lg:border-l border-stone-800 text-white h-auto lg:h-full overflow-y-auto p-3 space-y-3">
+        {/* Xuất PDF */}
+        <button
+          type="button"
+          onClick={handlePrint}
+          className="w-full h-10 px-3 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md hover:opacity-90 cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
+        >
+          <span className="material-symbols-outlined text-base shrink-0">print</span>
+          <span>Xuất PDF</span>
+        </button>
+
+        {/* Gạt Màu | Đen trắng & Mức thu phóng 75% | 90% | 100% */}
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 bg-stone-950 p-1 rounded-xl border border-stone-800 text-[11px]">
+            <button
+              type="button"
+              onClick={() => setColorMode('color')}
+              className={`py-1.5 rounded-lg font-bold cursor-pointer whitespace-nowrap ${
+                colorMode === 'color'
+                  ? 'bg-amber-500 text-stone-950'
+                  : 'text-stone-300 hover:text-white'
+              }`}
+            >
+              Màu
+            </button>
+            <button
+              type="button"
+              onClick={() => setColorMode('bw')}
+              className={`py-1.5 rounded-lg font-bold cursor-pointer whitespace-nowrap ${
+                colorMode === 'bw'
+                  ? 'bg-white text-black'
+                  : 'text-stone-300 hover:text-white'
+              }`}
+            >
+              Đen trắng
+            </button>
+          </div>
+
+          <div className="grid grid-cols-3 bg-stone-950 p-1 rounded-xl border border-stone-800 text-[11px]">
+            {[75, 90, 100].map((pct) => (
+              <button
+                key={pct}
+                type="button"
+                onClick={() => setZoomPercent(pct)}
+                className={`py-1 rounded-lg font-bold cursor-pointer whitespace-nowrap ${
+                  zoomPercent === pct
+                    ? 'bg-stone-700 text-amber-300'
+                    : 'text-stone-400 hover:text-white'
+                }`}
+              >
+                {pct}%
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Nút Chỉnh sửa + Lưu đồng bộ (ADMIN) */}
+        {isAdmin && (
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => setEditMode((p) => !p)}
+              className={`h-9 px-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap ${
+                editMode
+                  ? 'bg-emerald-500 text-stone-950 border border-emerald-300'
+                  : 'bg-stone-800 text-amber-300 border border-amber-500/40 hover:bg-stone-700'
+              }`}
+            >
+              <span className="material-symbols-outlined text-sm shrink-0">
+                {editMode ? 'edit_off' : 'edit'}
+              </span>
+              <span>{editMode ? 'Đang sửa' : 'Chỉnh sửa'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleSaveSync}
+              disabled={savingSync}
+              className="h-9 px-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-sm shrink-0">cloud_upload</span>
+              <span>{savingSync ? 'Đang lưu...' : 'Lưu đồng bộ'}</span>
+            </button>
+          </div>
+        )}
+
+        {/* Copy link + Kiểm tra trang */}
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={handleCopyBrochureLink}
+            className={`h-9 px-2 font-bold text-xs rounded-xl cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap ${
+              copiedBrochureLink
+                ? 'bg-emerald-600 text-white'
+                : 'bg-[#0068FF] hover:bg-[#0055d4] text-white'
+            }`}
+          >
+            <span className="material-symbols-outlined text-sm shrink-0">
+              {copiedBrochureLink ? 'check' : 'content_copy'}
+            </span>
+            <span>{copiedBrochureLink ? 'Đã copy' : 'Copy link'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleCheckOverflow}
+            className="h-9 px-2 bg-stone-800 hover:bg-stone-700 text-amber-200 border border-stone-700 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-sm shrink-0">fit_screen</span>
+            <span>Kiểm tra trang</span>
+          </button>
+        </div>
+
+        {/* Thông báo trạng thái / cảnh báo tràn A4 */}
+        {syncMessage && (
+          <div
+            className={`p-2 rounded-xl text-[11px] leading-snug border ${
+              syncMessage.type === 'success'
+                ? 'bg-emerald-950/70 border-emerald-400 text-emerald-200'
+                : syncMessage.type === 'error'
+                ? 'bg-rose-950/70 border-rose-400 text-rose-200'
+                : 'bg-stone-800 border-amber-400/50 text-amber-200'
+            }`}
+          >
+            {syncMessage.text}
+          </div>
+        )}
+
+        {checkedOverflow && (
+          <div
+            className={`p-2 rounded-xl text-[11px] leading-snug space-y-1.5 border ${
+              overflowPages.length > 0
+                ? 'bg-amber-950/80 border-amber-400 text-amber-200'
+                : 'bg-emerald-950/70 border-emerald-400 text-emerald-200'
+            }`}
+          >
+            {overflowPages.length > 0 ? (
+              <>
+                <div>
+                  Tràn A4 tại:{' '}
+                  {overflowPages
+                    .map((p) => `${String(p.pageNum).padStart(2, '0')} (+${p.extraPx}px)`)
+                    .join(', ')}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAutoFitOverflow}
+                  className="w-full py-1 bg-amber-500 text-stone-950 font-bold rounded-lg cursor-pointer"
+                >
+                  Thu gọn vừa A4
+                </button>
+              </>
+            ) : (
+              <div>11/11 trang vừa khít A4.</div>
+            )}
+          </div>
+        )}
+
+        {/* Dãy số nhảy trang nhanh 01 - 11 */}
+        <div className="bg-stone-950/90 border border-stone-800 rounded-xl p-2.5 space-y-1.5">
+          <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-stone-400">
+            <span>Nhảy trang</span>
+            <span className="text-amber-300">
+              {String(activePageNum).padStart(2, '0')} / 11
+            </span>
+          </div>
+          <div className="grid grid-cols-6 gap-1">
+            {Array.from({ length: 11 }, (_, i) => i + 1).map((p) => {
+              const isOverflow = overflowPages.some((ov) => ov.pageNum === p);
+              const isCur = activePageNum === p;
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => jumpToPage(p)}
+                  className={`h-7 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+                    isOverflow
+                      ? 'bg-rose-600 text-white'
+                      : isCur
+                      ? 'bg-amber-500 text-stone-950'
+                      : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
+                  }`}
+                >
+                  {String(p).padStart(2, '0')}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Bảng Thuộc Tính Chỉnh Sửa (khi bật Chỉnh sửa) */}
+        {isAdmin && editMode && (
+          <div className="bg-stone-950/90 border border-amber-500/30 rounded-xl p-2.5 space-y-2.5 text-xs">
+            <div className="grid grid-cols-3 bg-stone-900 p-0.5 rounded-lg border border-stone-800 text-[11px]">
+              {[
+                { id: 'layout', label: 'Bố cục' },
+                { id: 'block', label: 'Khối' },
+                { id: 'common', label: 'Chung' },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setStudioTab(t.id)}
+                  className={`py-1 rounded font-bold cursor-pointer whitespace-nowrap ${
+                    studioTab === t.id
+                      ? 'bg-amber-500 text-stone-950'
+                      : 'text-stone-300 hover:text-white'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            {studioTab === 'layout' && (
+              <div className="space-y-2 text-[11px]">
+                <div className="grid grid-cols-2 gap-1.5">
+                  <div>
+                    <label className="block text-[10px] text-stone-400 mb-0.5">
+                      Cỡ chữ (pt)
+                    </label>
+                    <input
+                      type="number"
+                      min={8}
+                      max={14}
+                      step={0.5}
+                      value={studioConfig.typography.bodyFontPt}
+                      onChange={(e) =>
+                        updateStudioGlobal(
+                          'typography',
+                          'bodyFontPt',
+                          Number(e.target.value) || 10.5
+                        )
+                      }
+                      className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-stone-400 mb-0.5">
+                      Cỡ Menu (pt)
+                    </label>
+                    <input
+                      type="number"
+                      min={8}
+                      max={13}
+                      step={0.2}
+                      value={studioConfig.typography.menuFontPt}
+                      onChange={(e) =>
+                        updateStudioGlobal(
+                          'typography',
+                          'menuFontPt',
+                          Number(e.target.value) || 10.2
+                        )
+                      }
+                      className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-stone-400 mb-0.5">
+                      Giãn dòng
+                    </label>
+                    <input
+                      type="number"
+                      min={1.05}
+                      max={1.7}
+                      step={0.05}
+                      value={studioConfig.typography.lineHeight}
+                      onChange={(e) =>
+                        updateStudioGlobal(
+                          'typography',
+                          'lineHeight',
+                          Number(e.target.value) || 1.32
+                        )
+                      }
+                      className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-stone-400 mb-0.5">
+                      Lề trang (mm)
+                    </label>
+                    <input
+                      type="number"
+                      min={6}
+                      max={16}
+                      step={1}
+                      value={studioConfig.spacing.pagePadYmm}
+                      onChange={(e) =>
+                        updateStudioGlobal(
+                          'spacing',
+                          'pagePadYmm',
+                          Number(e.target.value) || 10
+                        )
+                      }
+                      className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-stone-400 mb-0.5">
+                      Ảnh bìa (mm)
+                    </label>
+                    <input
+                      type="number"
+                      min={70}
+                      max={130}
+                      step={2}
+                      value={studioConfig.spacing.coverPhotoHeightMm}
+                      onChange={(e) =>
+                        updateStudioGlobal(
+                          'spacing',
+                          'coverPhotoHeightMm',
+                          Number(e.target.value) || 102
+                        )
+                      }
+                      className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-stone-400 mb-0.5">
+                      Ảnh sảnh (mm)
+                    </label>
+                    <input
+                      type="number"
+                      min={30}
+                      max={70}
+                      step={2}
+                      value={studioConfig.spacing.hallPhotoHeightMm}
+                      onChange={(e) =>
+                        updateStudioGlobal(
+                          'spacing',
+                          'hallPhotoHeightMm',
+                          Number(e.target.value) || 46
+                        )
+                      }
+                      className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-stone-400 mb-0.5">
+                      Cách khối (px)
+                    </label>
+                    <input
+                      type="number"
+                      min={4}
+                      max={24}
+                      step={2}
+                      value={studioConfig.spacing.sectionGapPx}
+                      onChange={(e) =>
+                        updateStudioGlobal(
+                          'spacing',
+                          'sectionGapPx',
+                          Number(e.target.value) || 12
+                        )
+                      }
+                      className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-stone-400 mb-0.5">
+                      Màu nhấn / Chữ
+                    </label>
+                    <div className="flex gap-1">
+                      <input
+                        type="color"
+                        value={studioConfig.colors.accentColor}
+                        onChange={(e) => {
+                          updateStudioGlobal('colors', 'accentColor', e.target.value);
+                          updateStudioGlobal('colors', 'borderColor', e.target.value);
+                        }}
+                        className="w-full h-7 rounded bg-stone-800 border border-stone-700 cursor-pointer"
+                      />
+                      <input
+                        type="color"
+                        value={studioConfig.colors.textColor}
+                        onChange={(e) =>
+                          updateStudioGlobal('colors', 'textColor', e.target.value)
+                        }
+                        className="w-full h-7 rounded bg-stone-800 border border-stone-700 cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Thêm Hộp Ghi Chú */}
+                <div className="pt-2 border-t border-stone-800 flex items-center gap-1.5">
+                  <select
+                    value={newBoxPageNum}
+                    onChange={(e) => setNewBoxPageNum(Number(e.target.value))}
+                    className="bg-stone-800 border border-stone-700 text-white rounded px-1.5 py-1 text-[11px] shrink-0"
+                  >
+                    {Array.from({ length: 11 }, (_, i) => i + 1).map((p) => (
+                      <option key={p} value={p}>
+                        Tr.{String(p).padStart(2, '0')}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={addCustomBox}
+                    className="flex-1 py-1.5 px-2 bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold rounded cursor-pointer whitespace-nowrap"
+                  >
+                    + Ghi chú
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleResetDefault}
+                  className="w-full py-1.5 bg-stone-800 hover:bg-stone-700 text-stone-300 rounded-lg border border-stone-700 cursor-pointer"
+                >
+                  Khôi phục gốc
+                </button>
+              </div>
+            )}
+
+            {studioTab === 'block' && (
+              <div className="space-y-2 text-[11px]">
+                {selectedBlockId ? (
+                  <>
+                    <div className="font-bold text-blue-300 truncate">
+                      {BLOCK_LABELS[selectedBlockId] || selectedBlockId}
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <div>
+                        <label className="block text-[10px] text-stone-400 mb-0.5">
+                          Cỡ chữ (pt)
+                        </label>
+                        <input
+                          type="number"
+                          min={8}
+                          max={28}
+                          step={0.5}
+                          value={selectedBlockStyle.fontSizePt || ''}
+                          placeholder="Mặc định"
+                          onChange={(e) =>
+                            updateSelectedBlockStyle({
+                              fontSizePt: e.target.value ? Number(e.target.value) : undefined,
+                            })
+                          }
+                          className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-stone-400 mb-0.5">
+                          Đệm (px)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={30}
+                          value={selectedBlockStyle.paddingPx ?? ''}
+                          placeholder="Auto"
+                          onChange={(e) =>
+                            updateSelectedBlockStyle({
+                              paddingPx:
+                                e.target.value === '' ? undefined : Number(e.target.value),
+                            })
+                          }
+                          className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateSelectedBlockStyle({
+                            fontWeight: selectedBlockStyle.fontWeight === '700' ? '400' : '700',
+                          })
+                        }
+                        className={`flex-1 py-1 rounded font-bold border cursor-pointer ${
+                          selectedBlockStyle.fontWeight === '700'
+                            ? 'bg-blue-500 text-white border-blue-300'
+                            : 'bg-stone-800 text-stone-200 border-stone-700'
+                        }`}
+                      >
+                        B
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateSelectedBlockStyle({
+                            fontStyle:
+                              selectedBlockStyle.fontStyle === 'italic' ? 'normal' : 'italic',
+                          })
+                        }
+                        className={`flex-1 py-1 rounded italic border cursor-pointer ${
+                          selectedBlockStyle.fontStyle === 'italic'
+                            ? 'bg-blue-500 text-white border-blue-300'
+                            : 'bg-stone-800 text-stone-200 border-stone-700'
+                        }`}
+                      >
+                        I
+                      </button>
+                      <input
+                        type="color"
+                        value={selectedBlockStyle.color || studioConfig.colors.textColor}
+                        onChange={(e) => updateSelectedBlockStyle({ color: e.target.value })}
+                        className="w-9 h-7 rounded bg-stone-800 border border-stone-700 cursor-pointer"
+                        title="Màu chữ khối"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={resetSelectedBlockStyle}
+                      className="w-full py-1 bg-stone-800 hover:bg-stone-700 text-stone-300 rounded border border-stone-700 cursor-pointer"
+                    >
+                      Đặt lại khối
+                    </button>
+                  </>
+                ) : (
+                  <p className="text-stone-400 leading-relaxed">
+                    Click vào bất kỳ khung/bảng nào trên tờ giấy A4 để chỉnh cỡ chữ, màu sắc, đệm và đẩy thứ tự khối (↑/↓).
+                  </p>
+                )}
+              </div>
+            )}
+
+            {studioTab === 'common' && (
+              <div className="space-y-2 text-[11px]">
+                <div>
+                  <label className="block text-[10px] text-amber-200 mb-0.5">
+                    Thời gian áp dụng
+                  </label>
+                  <input
+                    type="text"
+                    value={promoPeriod}
+                    onChange={(e) => setPromoPeriod(e.target.value)}
+                    className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-amber-200 mb-0.5">
+                    Địa chỉ hệ thống
+                  </label>
+                  <input
+                    type="text"
+                    value={addressState}
+                    onChange={(e) => setAddressState(e.target.value)}
+                    className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-amber-200 mb-0.5">
+                    Hotline
+                  </label>
+                  <input
+                    type="text"
+                    value={hotlineState}
+                    onChange={(e) => setHotlineState(e.target.value)}
+                    className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-amber-200 mb-0.5">
+                    Ghi chú VAT
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={vatNoteState}
+                    onChange={(e) => setVatNoteState(e.target.value)}
+                    className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white resize-none"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </aside>
 
       {/* ═══ PPT PHOTO EDITOR & CROP MODAL (ADMIN EDIT MODE ONLY) ═══ */}
       {photoModal && editMode && isAdmin && (
