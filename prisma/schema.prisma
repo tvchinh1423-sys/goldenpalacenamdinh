@@ -472,7 +472,7 @@ model SiteConfig {
   id                String   @id @default("default")
   brandName         String   @default("GOLDEN PALACE NAM ĐỊNH") @map("brand_name")
   brandSubtitle     String   @default("Trung tâm hội nghị, tiệc cưới & nhà hàng") @map("brand_subtitle")
-  promoPeriod       String   @default("01/09/2026 - 31/12/2026") @map("promo_period")
+  promoPeriod       String   @default("01/01/2027 - 31/12/2027") @map("promo_period")
   address           String   @default("98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình")
   hotline           String   @default("02286 595959")
   hotlineDisplay    String   @default("02286 595959") @map("hotline_display")

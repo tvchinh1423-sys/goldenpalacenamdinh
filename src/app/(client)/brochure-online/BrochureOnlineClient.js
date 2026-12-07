@@ -160,7 +160,7 @@ export default function BrochureOnlineClient({
             <div className="flex items-center gap-2.5 sm:gap-3">
               <img src="/logo-icon.png" alt="Golden Palace" className="h-9 sm:h-10 w-auto shrink-0" />
               <div>
-                <div className="text-[11px] sm:text-xs uppercase tracking-[0.2em] text-[#e3a638] font-bold">E-Brochure 2026</div>
+                <div className="text-[11px] sm:text-xs uppercase tracking-[0.2em] text-[#e3a638] font-bold">E-Brochure 2027</div>
                 <div className="text-sm font-playfair font-bold">Golden Palace Nam Định</div>
               </div>
             </div>
@@ -171,7 +171,7 @@ export default function BrochureOnlineClient({
 
           <div className="relative z-10 my-auto py-5 sm:py-8 max-w-3xl space-y-4 sm:space-y-5">
             <span className="inline-block text-[11px] sm:text-xs uppercase tracking-[0.22em] sm:tracking-[0.3em] text-[#e3a638] font-bold">
-              Chương Trình Quà Tặng Tiệc Cưới 2026
+              Chương Trình Quà Tặng Tiệc Cưới 2027
             </span>
             <h1 className="text-2xl sm:text-5xl lg:text-6xl font-playfair font-bold leading-tight">
               Cẩm Nang Đặt Tiệc Cưới Dành Cho Dâu Rể
@@ -205,7 +205,7 @@ export default function BrochureOnlineClient({
           </div>
 
           <div className="relative z-10 flex flex-wrap justify-between items-center gap-2 text-[11px] sm:text-xs text-amber-200/90 border-t border-amber-400/30 pt-3.5">
-            <span>Áp dụng: 01/09/2026 – 31/12/2026 • Giá chưa gồm VAT</span>
+            <span>Áp dụng: 01/01/2027 – 31/12/2027 • Giá chưa gồm VAT</span>
             <span className="font-bold">Hotline: 02286 595959</span>
           </div>
         </div>
@@ -635,7 +635,7 @@ export default function BrochureOnlineClient({
             <span className="material-symbols-outlined text-[#a66a3a] shrink-0">auto_stories</span>
             <div className="min-w-0">
               <h2 className="text-sm sm:text-base font-playfair font-bold text-gray-900 truncate">
-                E-Brochure Golden Palace 2026
+                E-Brochure Golden Palace 2027
               </h2>
               <p className="text-[11px] text-gray-500 truncate">
                 {viewMode === 'SLIDE'

@@ -397,7 +397,7 @@ export async function PUT(req) {
         brandSubtitle: String(
           siteConfig.brandSubtitle || 'Trung tâm hội nghị, tiệc cưới & nhà hàng'
         ).trim(),
-        promoPeriod: String(siteConfig.promoPeriod || '01/09/2026 - 31/12/2026').trim(),
+        promoPeriod: String(siteConfig.promoPeriod || '01/01/2027 - 31/12/2027').trim(),
         address: addressVal,
         hotline: hotlineVal,
         hotlineDisplay: hotlineDisp,

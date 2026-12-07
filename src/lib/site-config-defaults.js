@@ -21,7 +21,7 @@ export const DEFAULT_SITE_CONFIG = {
   id: 'default',
   brandName: 'GOLDEN PALACE NAM ĐỊNH',
   brandSubtitle: 'Trung tâm hội nghị, tiệc cưới & nhà hàng',
-  promoPeriod: '01/09/2026 - 31/12/2026',
+  promoPeriod: '01/01/2027 - 31/12/2027',
   address: '98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình',
   hotline: '02286 595959',
   hotlineDisplay: '02286 595959',

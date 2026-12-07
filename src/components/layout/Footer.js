@@ -79,7 +79,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link href="/thuc-don" className="hover:text-[#a66a3a] transition-colors">
-                  Thực đơn 2026
+                  Thực đơn 2027
                 </Link>
               </li>
               <li>
@@ -182,7 +182,7 @@ export default function Footer() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 border-t border-[#e3a638]/20 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs font-light text-center sm:text-left">
-        <p>© 2026 Toàn bộ bản quyền thuộc GoldenPalace</p>
+        <p>© 2027 Toàn bộ bản quyền thuộc GoldenPalace</p>
         <div className="text-gray-500">
           Design by Trần Vân Chinh
         </div>

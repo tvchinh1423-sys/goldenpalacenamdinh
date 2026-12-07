@@ -9,6 +9,34 @@ const WEDDING_VENUE_ORDER = ['tang-2', 'tang-3', 'tang-4', 'quay-bar'];
 const DEFAULT_DECOR_POLICY =
   'Sử dụng gói dịch vụ cố định của sảnh; trang trí phát sinh bên ngoài có phụ phí tùy mức độ.';
 
+function renderAddressNoOrphan(address = '') {
+  const clean = String(address || '').trim();
+  const marker = 'Tỉnh Ninh Bình';
+  const idx = clean.indexOf(marker);
+  if (idx > 0) {
+    const head = clean.slice(0, idx).trim();
+    const tail = clean.slice(idx).trim();
+    return (
+      <>
+        {head}{' '}
+        <span className="whitespace-nowrap">{tail}</span>
+      </>
+    );
+  }
+  const parts = clean.split(/\s+/);
+  if (parts.length > 2) {
+    const head = parts.slice(0, -2).join(' ');
+    const tail = parts.slice(-2).join(' ');
+    return (
+      <>
+        {head}{' '}
+        <span className="whitespace-nowrap">{tail}</span>
+      </>
+    );
+  }
+  return clean;
+}
+
 const fmt = (n) => new Intl.NumberFormat('vi-VN').format(Number(n) || 0);
 
 function sanitizeWeddingText(str = '') {
@@ -155,9 +183,10 @@ export default function WeddingCatalogueClient({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activePage, goToPage]);
 
-  const isPhotoBackdrop = activePage === 0 || activePage === totalPages - 1;
+  const isCover = activePage === 0;
   const coverImage =
     cfg.coverImageUrl || weddingVenues[0]?.images?.[0] || '/images/hd-venues/tang-2-hd-15.jpg';
+  const closingImage = '/images/hd-venues/tang-3-hd-2.jpg';
   const hotlineDisplay = cfg.hotlineDisplay || cfg.hotline || '02286 595959';
   const totalFormatted = String(totalPages).padStart(2, '0');
   const currentFormatted = String(activePage + 1).padStart(2, '0');
@@ -168,24 +197,38 @@ export default function WeddingCatalogueClient({
       {/* Ultra-thin Top Hairline Bar */}
       <header
         className={`fixed top-0 inset-x-0 z-30 h-12 px-5 sm:px-8 flex items-center justify-between transition-colors duration-300 ${
-          isPhotoBackdrop
-            ? 'text-[#1C1917] bg-[#FFFDF9]/85 backdrop-blur-md'
+          isCover
+            ? 'bg-transparent pointer-events-none'
             : 'text-[#1C1917] bg-[#FAF7F0]/90 backdrop-blur-sm'
         }`}
       >
-        <Link
-          href="/"
-          className="text-[11px] sm:text-xs font-playfair font-bold tracking-[0.26em] uppercase whitespace-nowrap transition-opacity hover:opacity-75 text-[#8A6327]"
-        >
-          GOLDEN PALACE
-        </Link>
+        {isCover ? (
+          <span aria-hidden="true" />
+        ) : (
+          <Link
+            href="/"
+            className="text-[11px] sm:text-xs font-playfair font-bold tracking-[0.26em] uppercase whitespace-nowrap transition-opacity hover:opacity-75 text-[#8A6327]"
+          >
+            GOLDEN PALACE
+          </Link>
+        )}
 
-        <span className="text-[11px] tracking-[0.2em] font-semibold tabular-nums text-[#8A6327]">
+        <span
+          className={`text-[11px] tracking-[0.2em] font-semibold tabular-nums ${
+            isCover
+              ? 'px-2.5 py-0.5 rounded-full bg-black/35 backdrop-blur-sm text-[#FFFDF9] border border-white/20'
+              : 'text-[#8A6327]'
+          }`}
+        >
           {currentFormatted} / {totalFormatted}
         </span>
 
         {/* 1px Gold Hairline Progress */}
-        <div className="absolute bottom-0 inset-x-0 h-[1px] bg-[#c59a3f]/25">
+        <div
+          className={`absolute inset-x-0 h-[1px] ${
+            isCover ? 'top-0 bg-[#c59a3f]/30' : 'bottom-0 bg-[#c59a3f]/25'
+          }`}
+        >
           <div
             className="h-full bg-[#c59a3f] transition-all duration-300 ease-out"
             style={{ width: progressWidth }}
@@ -228,65 +271,61 @@ export default function WeddingCatalogueClient({
         {pages.map((pg, pageIdx) => {
           const pageNo = String(pageIdx + 1).padStart(2, '0');
 
-          /* ═══ TRANG 1: BÌA SÁCH TIỆC CƯỚI (FROSTED TOP 1/3 + BRIGHT STAGE BELOW) ═══ */
+          /* ═══ TRANG 1: BÌA SÁCH TIỆC CƯỚI (EDITORIAL BOTTOM-SHEET Ở 1/3 CHÂN TRANG) ═══ */
           if (pg.type === 'cover') {
             return (
               <section
                 key={pg.id}
-                className="w-screen h-[100dvh] shrink-0 snap-start relative overflow-hidden bg-[#14110f] flex flex-col justify-between"
+                className="w-screen h-[100dvh] shrink-0 snap-start relative overflow-hidden bg-[#14110f] flex flex-col justify-end"
               >
                 <div
-                  className="absolute inset-0 bg-cover bg-center"
+                  className="absolute inset-0 bg-cover bg-top"
                   style={{ backgroundImage: `url('${coverImage}')` }}
                 />
 
-                {/* Khu vực 1/3 phía trên: Tấm nền kính mờ trắng ngà sang trọng */}
-                <div className="relative z-10 pt-14 sm:pt-16 px-4 sm:px-6 w-full flex justify-center shrink-0">
-                  <div
-                    data-testid="cover-glass-card"
-                    className="w-full max-w-[348px] sm:max-w-lg rounded-2xl sm:rounded-3xl bg-[#FFFDF9]/85 backdrop-blur-md border border-[#C59A3F]/65 shadow-[0_12px_36px_rgba(28,25,23,0.18)] px-4 py-3 sm:px-8 sm:py-5 text-center flex flex-col items-center"
-                  >
+                {/* Giải phóng 2/3 phía trên bức ảnh; hạ toàn bộ nội dung vào dải Editorial Bottom-Sheet ở chân trang */}
+                <div
+                  data-testid="cover-bottom-sheet"
+                  style={{
+                    background:
+                      'linear-gradient(to top, #FFFDF9 0%, rgba(255,253,249,0.97) 56%, rgba(255,253,249,0.85) 77%, rgba(255,253,249,0) 100%)',
+                  }}
+                  className="relative z-10 w-full pt-14 pb-4 sm:pt-20 sm:pb-6 px-4 sm:px-8 shrink-0"
+                >
+                  <div className="max-w-lg mx-auto flex flex-col items-center text-center">
                     <img
                       src="/logo-icon.png"
                       alt="Golden Palace Nam Định"
-                      className="h-9 sm:h-12 w-auto mx-auto object-contain"
+                      className="h-8 sm:h-10 w-auto mx-auto object-contain"
                     />
-                    <div className="text-[10.5px] sm:text-xs tracking-[0.26em] uppercase font-bold text-[#8A6327] mt-1.5">
+                    <div className="text-[10.5px] sm:text-xs tracking-[0.26em] uppercase font-bold text-[#8A6327] mt-1">
                       GOLDEN PALACE NAM ĐỊNH
                     </div>
-                    <div className="text-[10px] sm:text-xs tracking-[0.06em] text-[#44403C] font-medium mt-0.5">
+                    <div className="text-[10px] sm:text-xs tracking-[0.05em] text-[#57534E] font-medium mt-0.5">
                       Trung tâm hội nghị, tiệc cưới &amp; nhà hàng
                     </div>
-                    <div className="w-12 h-[1px] bg-[#C59A3F]/75 my-1.5 sm:my-2" />
-                    <h1 className="text-[23px] sm:text-4xl font-playfair font-bold text-[#1C1917] leading-tight">
-                      Catalogue Tiệc Cưới 2026
+                    <h1 className="text-[25px] sm:text-4xl font-playfair font-bold text-[#1C1917] leading-tight mt-1.5">
+                      Catalogue Tiệc Cưới 2027
                     </h1>
-                    <div className="mt-1.5 sm:mt-2 px-3 py-0.5 sm:py-1 rounded-full bg-[#F8EFE0]/90 border border-[#C59A3F]/60 text-[#8A6327] text-[10px] sm:text-xs font-semibold tracking-[0.12em] uppercase">
-                      Áp dụng: {cfg.promoPeriod}
-                    </div>
                     <button
                       type="button"
                       onClick={() => goToPage(1)}
-                      className="mt-2.5 sm:mt-3 min-h-[40px] sm:min-h-[44px] px-6 py-2 rounded-full bg-gradient-to-r from-[#8A6327] to-[#B68635] text-white hover:opacity-95 shadow-sm transition-all text-[11px] sm:text-xs uppercase tracking-[0.18em] font-bold cursor-pointer touch-manipulation"
+                      className="mt-2.5 sm:mt-3 min-h-[44px] px-7 py-2.5 rounded-full bg-gradient-to-r from-[#8A6327] via-[#B68635] to-[#8A6327] text-white hover:opacity-95 shadow-md transition-all text-[11px] sm:text-xs uppercase tracking-[0.18em] font-bold cursor-pointer touch-manipulation"
                     >
                       KHÁM PHÁ CHI TIẾT →
                     </button>
-                  </div>
-                </div>
-
-                {/* 2/3 khung hình phía dưới giữ sáng rõ hoàn toàn, chỉ có dải mờ nhẹ sát đáy cho lưu ý */}
-                <div className="relative z-10 w-full bg-gradient-to-t from-black/75 via-black/40 to-transparent pt-10 pb-3.5 sm:pb-5 px-4 text-center shrink-0">
-                  <div className="max-w-xl mx-auto space-y-0.5 text-[10.5px] sm:text-xs leading-snug">
-                    <p className="text-white/90 font-light">* Báo giá chưa bao gồm thuế VAT</p>
-                    <p className="text-white/95 font-medium">{cfg.address}</p>
-                    <p>
-                      <a
-                        href={`tel:${cfg.hotlineDigits}`}
-                        className="font-bold text-[#F6DC97] hover:underline whitespace-nowrap"
-                      >
-                        Hotline: {hotlineDisplay}
-                      </a>
-                    </p>
+                    <div className="mt-2.5 space-y-0.5 text-[10px] sm:text-[11px] text-[#57534E] leading-snug">
+                      <p>* Báo giá chưa bao gồm thuế VAT</p>
+                      <p>
+                        {renderAddressNoOrphan(cfg.address)} •{' '}
+                        <a
+                          href={`tel:${cfg.hotlineDigits}`}
+                          className="font-bold text-[#8A6327] hover:underline whitespace-nowrap"
+                        >
+                          Hotline: {hotlineDisplay}
+                        </a>
+                      </p>
+                    </div>
                   </div>
                 </div>
               </section>
@@ -901,31 +940,32 @@ export default function WeddingCatalogueClient({
             );
           }
 
-          /* ═══ TRANG KẾT: LIÊN HỆ & ĐẶT LỊCH TIỆC CƯỚI (SẢNH CƯỚI LUNG LINH + GLASS CARD) ═══ */
+          /* ═══ TRANG KẾT: LIÊN HỆ & ĐẶT LỊCH TIỆC CƯỚI (ẢNH SẢNH RIÊNG BIỆT + GLASS CARD GỌN) ═══ */
           return (
             <section
               key={pg.id}
               className="w-screen h-[100dvh] shrink-0 snap-start relative overflow-hidden bg-[#14110f] pt-14 pb-6 px-4 sm:px-10 flex flex-col justify-center"
             >
               <div
+                data-testid="closing-bg-image"
                 className="absolute inset-0 bg-cover bg-center"
-                style={{ backgroundImage: `url('${coverImage}')` }}
+                style={{ backgroundImage: `url('${closingImage}')` }}
               />
               <div className="absolute inset-0 bg-black/25" />
 
               <div
                 data-testid="closing-glass-card"
-                className="relative z-10 max-w-[348px] sm:max-w-lg mx-auto w-full text-center border border-[#C59A3F]/65 rounded-3xl bg-[#FFFDF9]/90 backdrop-blur-md px-5 py-6 sm:px-10 sm:py-9 space-y-4 shadow-[0_20px_50px_rgba(0,0,0,0.28)]"
+                className="relative z-10 max-w-[322px] sm:max-w-md mx-auto w-full text-center border border-[#C59A3F]/65 rounded-3xl bg-[#FFFDF9]/90 backdrop-blur-md px-5 py-5 sm:px-9 sm:py-8 space-y-3.5 shadow-[0_20px_50px_rgba(0,0,0,0.28)]"
               >
                 <img
                   src="/logo-icon.png"
                   alt="Golden Palace Nam Định"
-                  className="h-11 sm:h-12 w-auto mx-auto object-contain"
+                  className="h-10 sm:h-12 w-auto mx-auto object-contain"
                 />
 
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <span className="text-[10px] uppercase tracking-[0.26em] text-[#8A6327] font-bold block">
-                    {pageNo} • Golden Palace Nam Định
+                    GOLDEN PALACE NAM ĐỊNH
                   </span>
                   <h2 className="text-[22px] sm:text-3xl font-playfair font-bold text-[#1C1917] leading-snug text-balance">
                     Trọn Vẹn Khoảnh Khắc
@@ -939,10 +979,15 @@ export default function WeddingCatalogueClient({
 
                 <div className="w-12 h-[1px] bg-[#C59A3F] mx-auto" />
 
-                <div className="space-y-1 text-xs sm:text-sm text-[#44403C]">
-                  <p className="font-medium">{cfg.address}</p>
-                  <p className="text-[11px] text-stone-600">
-                    Đón khách tham quan sảnh cưới: {cfg.openHours} hàng ngày
+                <div className="space-y-1.5 text-xs sm:text-sm text-[#44403C]">
+                  <p data-testid="closing-address" className="font-medium leading-snug">
+                    {renderAddressNoOrphan(cfg.address)}
+                  </p>
+                  <p data-testid="closing-hours" className="text-[11px] sm:text-xs text-stone-600 leading-snug">
+                    <span>Đón khách tham quan sảnh cưới:</span>{' '}
+                    <span className="whitespace-nowrap font-medium text-[#44403C]">
+                      {cfg.openHours} hàng ngày
+                    </span>
                   </p>
                 </div>
 

@@ -6,7 +6,7 @@ export const DEFAULT_PRINT_STUDIO_TEXTS = {
   // Trang 01 (Bìa)
   coverHotlinePrefix: 'Hotline:',
   coverBadge: 'Ấn phẩm tư vấn chính thức dành riêng cho Tiệc Cưới',
-  coverTitle: 'CHƯƠNG TRÌNH QUÀ TẶNG TIỆC CƯỚI 2026',
+  coverTitle: 'CHƯƠNG TRÌNH QUÀ TẶNG TIỆC CƯỚI 2027',
   coverPeriodLabel: 'Thời gian áp dụng:',
   coverNotesTitle: 'THÔNG TIN CHUNG & LƯU Ý QUAN TRỌNG',
   coverContactTitle: 'TRỰC TIẾP THAM QUAN & ĐẶT TIỆC CƯỚI',

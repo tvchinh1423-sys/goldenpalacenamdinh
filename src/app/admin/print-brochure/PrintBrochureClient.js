@@ -1383,7 +1383,7 @@ export default function PrintBrochureClient({
           style={{ zoom: zoomPercent / 100 }}
           className="text-[#111111] print:!zoom-100"
         >
-          {/* ════════════ TRANG 01: BÌA CHƯƠNG TRÌNH QUÀ TẶNG TIỆC CƯỚI 2026 ════════════ */}
+          {/* ════════════ TRANG 01: BÌA CHƯƠNG TRÌNH QUÀ TẶNG TIỆC CƯỚI 2027 ════════════ */}
           <section
             id="print-page-01"
             style={pagePadStyle}
