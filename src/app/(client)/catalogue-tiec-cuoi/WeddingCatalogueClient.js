@@ -184,9 +184,8 @@ export default function WeddingCatalogueClient({
   }, [activePage, goToPage]);
 
   const isCover = activePage === 0;
-  const coverImage =
-    cfg.coverImageUrl || weddingVenues[0]?.images?.[0] || '/images/hd-venues/tang-2-hd-15.jpg';
-  const closingImage = '/images/hd-venues/tang-3-hd-2.jpg';
+  const coverImage = '/images/hd-venues/tang-3-hd-14.jpg';
+  const closingImage = '/images/hd-venues/tang-2-hd-30.jpg';
   const hotlineDisplay = cfg.hotlineDisplay || cfg.hotline || '02286 595959';
   const totalFormatted = String(totalPages).padStart(2, '0');
   const currentFormatted = String(activePage + 1).padStart(2, '0');
@@ -278,9 +277,11 @@ export default function WeddingCatalogueClient({
                 key={pg.id}
                 className="w-screen h-[100dvh] shrink-0 snap-start relative overflow-hidden bg-[#14110f] flex flex-col justify-end"
               >
-                <div
-                  className="absolute inset-0 bg-cover bg-top"
-                  style={{ backgroundImage: `url('${coverImage}')` }}
+                <img
+                  data-testid="cover-bg-image"
+                  src={coverImage}
+                  alt="Không gian sảnh cưới Golden Palace Nam Định"
+                  className="absolute inset-0 w-full h-full object-cover object-top"
                 />
 
                 {/* Giải phóng 2/3 phía trên bức ảnh; hạ toàn bộ nội dung vào dải Editorial Bottom-Sheet ở chân trang */}
@@ -946,10 +947,11 @@ export default function WeddingCatalogueClient({
               key={pg.id}
               className="w-screen h-[100dvh] shrink-0 snap-start relative overflow-hidden bg-[#14110f] pt-14 pb-6 px-4 sm:px-10 flex flex-col justify-center"
             >
-              <div
+              <img
                 data-testid="closing-bg-image"
-                className="absolute inset-0 bg-cover bg-center"
-                style={{ backgroundImage: `url('${closingImage}')` }}
+                src={closingImage}
+                alt="Tháp ly champagne & hoa cưới Golden Palace Nam Định"
+                className="absolute inset-0 w-full h-full object-cover object-center"
               />
               <div className="absolute inset-0 bg-black/25" />
 
