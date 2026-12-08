@@ -45,14 +45,9 @@ export const metadata = {
   },
   manifest: '/manifest.json',
   icons: {
-    icon: [
-      { url: '/favicon.ico?v=2027', sizes: 'any' },
-      { url: '/favicon-32x32.png?v=2027', sizes: '32x32', type: 'image/png' },
-      { url: '/favicon-48x48.png?v=2027', sizes: '48x48', type: 'image/png' },
-      { url: '/logo-icon.png?v=2027', type: 'image/png' },
-    ],
-    shortcut: [{ url: '/favicon.ico?v=2027' }],
-    apple: [{ url: '/logo-icon.png?v=2027', type: 'image/png' }],
+    icon: '/logo-favicon.png?v=2027',
+    shortcut: '/logo-favicon.png?v=2027',
+    apple: '/logo-favicon.png?v=2027',
   },
   appleWebApp: {
     capable: true,
