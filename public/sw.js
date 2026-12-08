@@ -1,8 +1,9 @@
 // Service Worker for Golden Palace PWA
-const CACHE_NAME = 'golden-palace-pwa-v1';
+const CACHE_NAME = 'golden-palace-pwa-v2';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
+  '/favicon.ico',
   '/logo-icon.png',
   '/logo.png'
 ];
