@@ -92,7 +92,7 @@ async function main() {
       );
     }
 
-    // 5. Update DB tang-2: prepend 19 new URLs before existing ones (deduplicated)
+    // 5. Update DB tang-2: append 19 new URLs after existing ones (deduplicated)
     const tang2 = await prisma.venue.findUnique({ where: { slug: 'tang-2' } });
     if (!tang2) throw new Error('Venue tang-2 not found in DB');
 
@@ -105,8 +105,8 @@ async function main() {
     }
 
     const mergedImgs = [
-      ...uploadedUrls,
       ...existingImgs.filter((url) => !uploadedUrls.includes(url)),
+      ...uploadedUrls,
     ];
 
     await prisma.venue.update({
