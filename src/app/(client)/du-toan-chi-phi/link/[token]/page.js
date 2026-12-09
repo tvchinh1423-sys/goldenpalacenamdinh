@@ -2,8 +2,13 @@ import prisma from '@/lib/prisma';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { format } from 'date-fns';
+import { getSiteConfig } from '@/lib/site-config';
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export default async function LinkView({ params }) {
+  const siteConfig = await getSiteConfig();
   const resolvedParams = await params;
   const token = resolvedParams?.token;
   
@@ -154,15 +159,16 @@ export default async function LinkView({ params }) {
         <div className="bg-amber-50/80 border border-amber-200 p-4 rounded-xl text-xs text-amber-950 leading-relaxed font-serif mb-6">
           <p className="font-bold text-amber-900 mb-1">Lưu ý quan trọng:</p>
           <ul className="list-disc list-inside space-y-1 text-[11px] font-light">
-            <li>Báo giá tạm tính chưa bao gồm thuế VAT (8% đối với Đồ ăn, Phí hội trường, Nước lọc; 10% đối với Đồ uống: Bia, Nước ngọt, Rượu) và đồ uống chốt thực tế sau tiệc.</li>
-            <li><strong>Với số lượng khách khác nhau thì sẽ có mức ưu đãi khác nhau, quý khách vui lòng liên hệ để nhận báo giá chính xác nhất.</strong></li>
+            {siteConfig.vatNote && <li>{siteConfig.vatNote}</li>}
+            {siteConfig.drinksSubNote && <li>{siteConfig.drinksSubNote}</li>}
+            {siteConfig.drinksNote && <li>{siteConfig.drinksNote}</li>}
           </ul>
         </div>
 
         {/* Actions */}
         <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
           <a
-            href="tel:02286595959"
+            href={`tel:${siteConfig.hotlineDigits}`}
             className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-bold text-xs uppercase tracking-wider shadow-md hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
           >
             <span className="material-symbols-outlined text-base">call</span>

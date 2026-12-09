@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useEstimate } from '@/components/guest/EstimateContext';
+import { useSiteConfig } from '@/components/guest/SiteConfigContext';
 
 const FALLBACK_MIN_BUDGET_PER_TABLE = 3200000;
 const FALLBACK_PRESETS = [3200000, 3800000, 4500000, 6000000];
@@ -17,6 +18,7 @@ function safeParseJson(str, fallback = []) {
 
 export default function Step4Menu() {
   const { estimateData, updateEstimate } = useEstimate();
+  const siteConfig = useSiteConfig();
   const { guestCount, budgetPerTable } = estimateData;
 
   const [currentBudget, setCurrentBudget] = useState(budgetPerTable || FALLBACK_MIN_BUDGET_PER_TABLE);
@@ -192,8 +194,15 @@ export default function Step4Menu() {
                   <span>Mức ngân sách niêm yết tối thiểu: {formatCurrency(minBudgetPerTable)} / mâm</span>
                 </div>
                 <p className="text-gray-500 text-[11px] font-light leading-relaxed">
-                  Mức ngân sách tối thiểu cho tiệc tại Golden Palace là {formatCurrency(minBudgetPerTable)} / mâm 10 khách. Bạn có thể chọn các mức ngân sách cao hơn để nâng cấp các món hải sản & món đặc sắc.
+                  Mức ngân sách tối thiểu cho tiệc tại Golden Palace là {formatCurrency(minBudgetPerTable)} / mâm 10 khách{siteConfig.menuSubNote ? ` (${siteConfig.menuSubNote})` : ''}.
                 </p>
+                {Array.isArray(siteConfig.menuStandardNotes) && siteConfig.menuStandardNotes.filter(Boolean).length > 0 && (
+                  <ul className="space-y-0.5 text-[11px] text-gray-600 font-light pt-1">
+                    {siteConfig.menuStandardNotes.filter(Boolean).map((note, idx) => (
+                      <li key={idx}>• {note}</li>
+                    ))}
+                  </ul>
+                )}
               </div>
 
               <div>
@@ -403,21 +412,25 @@ export default function Step4Menu() {
                           </div>
                         ))}
                       </div>
-                      <div className="p-3 bg-white/10 rounded-xl text-[11px] text-amber-100 font-light">
-                        <em>Ghi chú: Phí đã bao gồm đá lạnh, ly, cốc, nậm sứ đựng rượu mạnh cao cấp, nhân viên phục vụ.</em>
-                      </div>
+                      {siteConfig.drinksNote && (
+                        <div className="p-3 bg-white/10 rounded-xl text-[11px] text-amber-100 font-light">
+                          <em>Ghi chú: {siteConfig.drinksNote}</em>
+                        </div>
+                      )}
                     </div>
                   </div>
 
-                  <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-3">
-                    <span className="material-symbols-outlined text-amber-700 text-xl shrink-0 mt-0.5">info</span>
-                    <div>
-                      <strong className="block text-sm font-bold mb-1 text-amber-900">Lưu ý quan trọng về Đồ uống:</strong>
-                      <p className="font-light leading-relaxed text-amber-950">
-                        Nhà hàng Golden Palace không bán đồ uống theo thùng cố định. <strong>Tiền đồ uống sẽ được chốt theo số lượng thực tế sử dụng sau khi kết thúc tiệc cưới.</strong>
-                      </p>
+                  {siteConfig.drinksSubNote && (
+                    <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-3">
+                      <span className="material-symbols-outlined text-amber-700 text-xl shrink-0 mt-0.5">info</span>
+                      <div>
+                        <strong className="block text-sm font-bold mb-1 text-amber-900">Lưu ý về Đồ uống:</strong>
+                        <p className="font-light leading-relaxed text-amber-950">
+                          {siteConfig.drinksSubNote}
+                        </p>
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               )}
             </>

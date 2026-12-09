@@ -300,15 +300,45 @@ export default function PrintBrochureClient({
   const [checkedOverflow, setCheckedOverflow] = useState(false);
   const pagesContainerRef = useRef(null);
 
-  // Site Config fields
+  // Site Config fields (Single Source of Truth)
   const [brandNameState, setBrandNameState] = useState(cfg.brandName);
   const [brandSubtitleState, setBrandSubtitleState] = useState(cfg.brandSubtitle);
+  const [programTitleState, setProgramTitleState] = useState(
+    cfg.programTitle ||
+      initialStudioConfig?.texts?.coverTitle ||
+      DEFAULT_SITE_CONFIG.programTitle
+  );
+  const [catalogueTitleState, setCatalogueTitleState] = useState(
+    cfg.catalogueTitle || DEFAULT_SITE_CONFIG.catalogueTitle
+  );
   const [websiteUrlState, setWebsiteUrlState] = useState(cfg.websiteUrl);
   const [openHoursState, setOpenHoursState] = useState(cfg.openHours);
   const [promoPeriod, setPromoPeriod] = useState(cfg.promoPeriod);
   const [addressState, setAddressState] = useState(cfg.address);
   const [hotlineState, setHotlineState] = useState(cfg.hotline);
   const [vatNoteState, setVatNoteState] = useState(cfg.vatNote);
+  const [addonsNotes, setAddonsNotes] = useState(() =>
+    structuredClone(
+      Array.isArray(cfg.addonsNotes) && cfg.addonsNotes.length > 0
+        ? cfg.addonsNotes
+        : DEFAULT_SITE_CONFIG.addonsNotes
+    )
+  );
+  const [menuSubNoteState, setMenuSubNoteState] = useState(
+    cfg.menuSubNote ??
+      initialStudioConfig?.texts?.menuSubNote ??
+      DEFAULT_SITE_CONFIG.menuSubNote
+  );
+  const [drinksSubNoteState, setDrinksSubNoteState] = useState(
+    cfg.drinksSubNote ??
+      initialStudioConfig?.texts?.drinksSubNote ??
+      DEFAULT_SITE_CONFIG.drinksSubNote
+  );
+  const [drinksNoteState, setDrinksNoteState] = useState(
+    cfg.drinksNote ??
+      initialStudioConfig?.texts?.drinksNoteBody ??
+      DEFAULT_SITE_CONFIG.drinksNote
+  );
   const [releaseDate, setReleaseDate] = useState(() => todayDate || getTodayVN());
 
   const liveSiteConfig = useMemo(
@@ -378,8 +408,7 @@ export default function PrintBrochureClient({
   // Track deleted DB records for real CRUD sync
   const [deletedAddOnIds, setDeletedAddOnIds] = useState([]);
   const [deletedBeverageIds, setDeletedBeverageIds] = useState([]);
-  // Track only modified venue photo slots so PUT never sends 8MB+ untouched gallery arrays
-  const venueImageSlotUpdatesRef = useRef({});
+  const [uploadingPhotoModal, setUploadingPhotoModal] = useState(false);
 
   // Page 01 & Page 10 Editable Config Blocks
   const [coverImageUrl, setCoverImageUrl] = useState(
@@ -969,7 +998,6 @@ export default function PrintBrochureClient({
     setAddOnsState(structuredClone(initialAddOns));
     setDeletedAddOnIds([]);
     setDeletedBeverageIds([]);
-    venueImageSlotUpdatesRef.current = {};
     setCoverImageUrl(
       cfg.coverImageUrl ||
         initialVenues.find((v) => v.slug === 'tang-2')?.images?.[0] ||
@@ -977,12 +1005,18 @@ export default function PrintBrochureClient({
     );
     setBrandNameState(cfg.brandName);
     setBrandSubtitleState(cfg.brandSubtitle);
+    setProgramTitleState(cfg.programTitle || DEFAULT_SITE_CONFIG.programTitle);
+    setCatalogueTitleState(cfg.catalogueTitle || DEFAULT_SITE_CONFIG.catalogueTitle);
     setWebsiteUrlState(cfg.websiteUrl);
     setOpenHoursState(cfg.openHours);
     setPromoPeriod(cfg.promoPeriod);
     setAddressState(cfg.address);
     setHotlineState(cfg.hotline);
     setVatNoteState(cfg.vatNote);
+    setAddonsNotes(structuredClone(cfg.addonsNotes || DEFAULT_SITE_CONFIG.addonsNotes));
+    setMenuSubNoteState(cfg.menuSubNote ?? DEFAULT_SITE_CONFIG.menuSubNote);
+    setDrinksSubNoteState(cfg.drinksSubNote ?? DEFAULT_SITE_CONFIG.drinksSubNote);
+    setDrinksNoteState(cfg.drinksNote ?? DEFAULT_SITE_CONFIG.drinksNote);
     setReleaseDate(todayDate || getTodayVN());
     setCoverNotes(structuredClone(cfg.coverNotes || DEFAULT_SITE_CONFIG.coverNotes));
     setMenuStandardNotes(
@@ -1011,6 +1045,8 @@ export default function PrintBrochureClient({
     siteConfig: {
       brandName: brandNameState,
       brandSubtitle: brandSubtitleState,
+      programTitle: programTitleState,
+      catalogueTitle: catalogueTitleState,
       websiteUrl: websiteUrlState,
       openHours: openHoursState,
       promoPeriod,
@@ -1020,7 +1056,11 @@ export default function PrintBrochureClient({
       vatNote: vatNoteState,
       coverImageUrl,
       coverNotes,
+      addonsNotes,
+      menuSubNote: menuSubNoteState,
       menuStandardNotes,
+      drinksSubNote: drinksSubNoteState,
+      drinksNote: drinksNoteState,
     },
     printStudioConfig: studioConfig,
   };
@@ -1044,12 +1084,9 @@ export default function PrintBrochureClient({
       }
 
       const payload = latestDraftRef.current;
-      // Chỉ gửi imageSlotUpdates cho những sảnh thực sự đổi ảnh, loại bỏ mảng images/pricings nặng khỏi body PUT
+      // Tách biệt tuyệt đối: Lưu đồng bộ chỉ gửi văn bản & số liệu giá, TUYỆT ĐỐI KHÔNG gửi hay chạm vào cột images của sảnh
       const slimVenues = (payload.venues || []).map(
-        ({ images, pricings, ...rest }) => {
-          const slotUpdates = venueImageSlotUpdatesRef.current[rest.id];
-          return slotUpdates ? { ...rest, imageSlotUpdates: slotUpdates } : rest;
-        }
+        ({ images, pricings, ...rest }) => rest
       );
       const res = await fetch('/api/admin/print-brochure', {
         method: 'PUT',
@@ -1087,6 +1124,8 @@ export default function PrintBrochureClient({
         if (d.siteConfig) {
           setBrandNameState(d.siteConfig.brandName || cfg.brandName);
           setBrandSubtitleState(d.siteConfig.brandSubtitle || cfg.brandSubtitle);
+          if (d.siteConfig.programTitle) setProgramTitleState(d.siteConfig.programTitle);
+          if (d.siteConfig.catalogueTitle) setCatalogueTitleState(d.siteConfig.catalogueTitle);
           setWebsiteUrlState(d.siteConfig.websiteUrl || cfg.websiteUrl);
           setOpenHoursState(d.siteConfig.openHours || cfg.openHours);
           setPromoPeriod(d.siteConfig.promoPeriod || cfg.promoPeriod);
@@ -1097,8 +1136,20 @@ export default function PrintBrochureClient({
           if (Array.isArray(d.siteConfig.coverNotes)) {
             setCoverNotes(structuredClone(d.siteConfig.coverNotes));
           }
+          if (Array.isArray(d.siteConfig.addonsNotes)) {
+            setAddonsNotes(structuredClone(d.siteConfig.addonsNotes));
+          }
+          if (d.siteConfig.menuSubNote !== undefined) {
+            setMenuSubNoteState(d.siteConfig.menuSubNote);
+          }
           if (Array.isArray(d.siteConfig.menuStandardNotes)) {
             setMenuStandardNotes(structuredClone(d.siteConfig.menuStandardNotes));
+          }
+          if (d.siteConfig.drinksSubNote !== undefined) {
+            setDrinksSubNoteState(d.siteConfig.drinksSubNote);
+          }
+          if (d.siteConfig.drinksNote !== undefined) {
+            setDrinksNoteState(d.siteConfig.drinksNote);
           }
         }
         if (d.printStudioConfig) {
@@ -1108,7 +1159,6 @@ export default function PrintBrochureClient({
 
       setDeletedAddOnIds([]);
       setDeletedBeverageIds([]);
-      venueImageSlotUpdatesRef.current = {};
       const timeStr = new Intl.DateTimeFormat('vi-VN', {
         timeZone: 'Asia/Ho_Chi_Minh',
         hour: '2-digit',
@@ -1176,7 +1226,7 @@ export default function PrintBrochureClient({
     });
   };
 
-  const applyPhotoChoice = (url, cropOverride) => {
+  const applyPhotoChoice = async (url, cropOverride) => {
     if (!photoModal) return;
     const finalUrl = url || photoModal.currentUrl;
     if (!finalUrl) return;
@@ -1184,18 +1234,26 @@ export default function PrintBrochureClient({
     if (photoModal.type === 'cover') {
       setCoverImageUrl(finalUrl);
     } else if (photoModal.type === 'venue') {
-      venueImageSlotUpdatesRef.current[photoModal.venueId] = {
-        ...(venueImageSlotUpdatesRef.current[photoModal.venueId] || {}),
-        [photoModal.slotIdx]: finalUrl,
-      };
+      const targetVenue = venuesState.find((v) => v.id === photoModal.venueId);
+      const nextImgs = [...(targetVenue?.images || [])];
+      nextImgs[photoModal.slotIdx] = finalUrl;
+
       setVenuesState((prev) =>
-        prev.map((v) => {
-          if (v.id !== photoModal.venueId) return v;
-          const imgs = [...(v.images || [])];
-          imgs[photoModal.slotIdx] = finalUrl;
-          return { ...v, images: imgs };
-        })
+        prev.map((v) => (v.id === photoModal.venueId ? { ...v, images: nextImgs } : v))
       );
+
+      // Lưu trực tiếp mảng ảnh vào API riêng của sảnh, tách biệt hoàn toàn với nút Lưu đồng bộ văn bản
+      if (isAdmin && photoModal.venueId) {
+        try {
+          await fetch(`/api/admin/venues/${photoModal.venueId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ images: JSON.stringify(nextImgs) }),
+          });
+        } catch (err) {
+          console.error('Lỗi cập nhật ảnh sảnh:', err);
+        }
+      }
     }
 
     const posX = cropOverride?.posX ?? photoModal.posX ?? 50;
@@ -1493,9 +1551,16 @@ export default function PrintBrochureClient({
                       </span>
                       <h2 className="text-[25pt] font-playfair font-bold uppercase leading-[1.15]">
                         <EditableText
-                          value={getText('coverTitle')}
+                          value={programTitleState}
                           editMode={editMode && isAdmin}
-                          onCommit={(val) => setText('coverTitle', val)}
+                          onCommit={(val) => {
+                            setProgramTitleState(val);
+                            setText('coverTitle', val);
+                            const yrMatch = String(val || '').match(/\b(20\d{2})\b/);
+                            if (yrMatch) {
+                              setCatalogueTitleState(`Catalogue Tiệc Cưới ${yrMatch[1]}`);
+                            }
+                          }}
                         />
                       </h2>
                       <p className="text-sm font-bold">
@@ -2171,6 +2236,25 @@ export default function PrintBrochureClient({
                     );
                   })}
 
+                  {/* Chính sách Decor sảnh (đồng bộ trực tiếp từ DB Venue.decorPolicy) */}
+                  <div
+                    className="px-3 py-1.5 text-[10pt] leading-snug"
+                    style={{
+                      border: `1px solid ${activeBorder}`,
+                      backgroundColor: activeTint,
+                    }}
+                  >
+                    <strong style={{ color: activeAccent }}>Chính sách Decor:</strong>{' '}
+                    <EditableText
+                      value={
+                        v.decorPolicy ||
+                        'Sử dụng gói dịch vụ cố định của sảnh; trang trí phát sinh bên ngoài có phụ phí tùy mức độ.'
+                      }
+                      editMode={editMode && isAdmin}
+                      onCommit={(val) => updateVenueField(v.id, { decorPolicy: val })}
+                    />
+                  </div>
+
                   {renderCustomBoxesForPage(pageNum)}
                 </div>
 
@@ -2378,9 +2462,9 @@ export default function PrintBrochureClient({
                     className={`bg-white p-3 flex items-center justify-between gap-4 ${bWrap.className}`}
                   >
                     {bWrap.badge}
-                    <div className="space-y-1 text-[10.5pt] leading-snug">
+                    <div className="space-y-1 text-[10.5pt] leading-snug flex-1">
                       <div
-                        className="font-bold uppercase text-xs"
+                        className="font-bold uppercase text-xs flex items-center justify-between gap-2"
                         style={{ color: activeAccent }}
                       >
                         <EditableText
@@ -2388,23 +2472,49 @@ export default function PrintBrochureClient({
                           editMode={editMode && isAdmin}
                           onCommit={(val) => setText('addonsPolicyTitle', val)}
                         />
+                        {editMode && isAdmin && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setAddonsNotes((prev) => [...prev, 'Chính sách mới...']);
+                            }}
+                            className="print:hidden px-2 py-0.5 bg-emerald-600 text-white rounded text-[10px] font-bold normal-case cursor-pointer"
+                          >
+                            + Thêm dòng
+                          </button>
+                        )}
                       </div>
-                      <div>
-                        •{' '}
-                        <EditableText
-                          value={getText('addonsPolicy1')}
-                          editMode={editMode && isAdmin}
-                          onCommit={(val) => setText('addonsPolicy1', val)}
-                        />
-                      </div>
-                      <div>
-                        •{' '}
-                        <EditableText
-                          value={getText('addonsPolicy2')}
-                          editMode={editMode && isAdmin}
-                          onCommit={(val) => setText('addonsPolicy2', val)}
-                        />
-                      </div>
+                      {addonsNotes.map((note, idx) => (
+                        <div key={idx} className="flex items-start justify-between gap-2">
+                          <div className="flex-1">
+                            •{' '}
+                            <EditableText
+                              value={note}
+                              editMode={editMode && isAdmin}
+                              onCommit={(val) => {
+                                setAddonsNotes((prev) =>
+                                  prev.map((n, i) => (i === idx ? val : n))
+                                );
+                                if (idx === 0) setText('addonsPolicy1', val);
+                                if (idx === 1) setText('addonsPolicy2', val);
+                              }}
+                            />
+                          </div>
+                          {editMode && isAdmin && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setAddonsNotes((prev) => prev.filter((_, i) => i !== idx));
+                              }}
+                              className="print:hidden text-rose-600 font-bold text-xs px-1 cursor-pointer shrink-0"
+                            >
+                              ×
+                            </button>
+                          )}
+                        </div>
+                      ))}
                     </div>
 
                     <div
@@ -2511,9 +2621,12 @@ export default function PrintBrochureClient({
                       <div className="text-[9.5px] text-gray-700 mt-1">
                         <EditableText
                           fieldKey="menuSubNote"
-                          value={getText('menuSubNote')}
+                          value={menuSubNoteState}
                           editMode={editMode && isAdmin}
-                          onCommit={(val) => setText('menuSubNote', val)}
+                          onCommit={(val) => {
+                            setMenuSubNoteState(val);
+                            setText('menuSubNote', val);
+                          }}
                         />
                       </div>
                     </div>
@@ -2729,9 +2842,12 @@ export default function PrintBrochureClient({
                       </div>
                       <span className="text-[10.5px] font-bold text-gray-800">
                         <EditableText
-                          value={getText('drinksSubNote')}
+                          value={drinksSubNoteState}
                           editMode={editMode && isAdmin}
-                          onCommit={(val) => setText('drinksSubNote', val)}
+                          onCommit={(val) => {
+                            setDrinksSubNoteState(val);
+                            setText('drinksSubNote', val);
+                          }}
                         />
                       </span>
                     </div>
@@ -2978,9 +3094,12 @@ export default function PrintBrochureClient({
                       />
                     </strong>{' '}
                     <EditableText
-                      value={getText('drinksNoteBody')}
+                      value={drinksNoteState}
                       editMode={editMode && isAdmin}
-                      onCommit={(val) => setText('drinksNoteBody', val)}
+                      onCommit={(val) => {
+                        setDrinksNoteState(val);
+                        setText('drinksNoteBody', val);
+                      }}
                     />
                   </div>
                 );
@@ -3719,9 +3838,11 @@ export default function PrintBrochureClient({
                 </button>
                 <label
                   htmlFor="print-brochure-photo-upload"
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-lg cursor-pointer text-center shrink-0"
+                  className={`px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-lg cursor-pointer text-center shrink-0 ${
+                    uploadingPhotoModal ? 'opacity-60 pointer-events-none' : ''
+                  }`}
                 >
-                  Tải ảnh từ máy tính
+                  {uploadingPhotoModal ? 'Đang tải lên Storage...' : 'Tải ảnh lên Supabase'}
                 </label>
                 <input
                   id="print-brochure-photo-upload"
@@ -3730,9 +3851,30 @@ export default function PrintBrochureClient({
                   className="hidden"
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
+                    e.target.value = '';
                     if (!file) return;
-                    const jpegDataUrl = await compressImageToJpeg(file, 1200, 0.75);
-                    setPhotoModal((p) => ({ ...p, currentUrl: jpegDataUrl }));
+                    setUploadingPhotoModal(true);
+                    try {
+                      const jpegDataUrl = await compressImageToJpeg(file, 1600, 0.84);
+                      const folder =
+                        photoModal?.type === 'venue'
+                          ? venuesState.find((v) => v.id === photoModal.venueId)?.slug || 'venues'
+                          : 'cover';
+                      const res = await fetch('/api/admin/upload-image', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ dataUrl: jpegDataUrl, folder }),
+                      });
+                      const data = await res.json();
+                      if (!res.ok || !data?.url) {
+                        throw new Error(data?.error || 'Lỗi tải ảnh lên Supabase Storage');
+                      }
+                      setPhotoModal((p) => (p ? { ...p, currentUrl: data.url } : null));
+                    } catch (err) {
+                      alert(err.message || 'Không thể tải ảnh lên Supabase Storage');
+                    } finally {
+                      setUploadingPhotoModal(false);
+                    }
                   }}
                 />
               </div>

@@ -239,11 +239,11 @@ export default function Step2Venues() {
                     },
                     {
                       label: 'Thiết bị & LED',
-                      render: (v) => v.ledHighlight || v.servicesSummary || 'Âm thanh, ánh sáng, màn LED'
+                      render: (v) => v.ledHighlight || v.servicesSummary || '—'
                     },
                     {
                       label: 'Gói trang trí',
-                      render: (v) => v.decorPolicy || 'Sử dụng gói cố định, phát sinh ngoài tính phụ phí'
+                      render: (v) => v.decorPolicy || '—'
                     },
                     {
                       label: `Phí hội trường (${guestCount} khách)`,
@@ -337,7 +337,7 @@ export default function Step2Venues() {
                         <td className="p-4 font-semibold text-gray-700 bg-gray-50/50">Dịch vụ (Tính phí nếu sử dụng)</td>
                         {compareObjects.map(v => (
                           <td key={v.id} className="p-4 text-center text-gray-700 border-l border-gray-100">
-                            <div className="font-bold text-gray-900">{v.ledHighlight || 'Âm thanh, ánh sáng, màn LED'}</div>
+                            <div className="font-bold text-gray-900">{v.ledHighlight || v.servicesSummary || '—'}</div>
                             {v.servicesSummary && (
                               <div className="text-[11px] text-gray-500 font-light mt-1 italic">
                                 ({v.servicesSummary})
@@ -351,7 +351,7 @@ export default function Step2Venues() {
                         <td className="p-4 font-semibold text-gray-700 bg-gray-50/50">Gói trang trí</td>
                         {compareObjects.map(v => (
                           <td key={v.id} className="p-4 text-center text-gray-700 border-l border-gray-100 leading-relaxed font-medium">
-                            {v.decorPolicy || 'Sử dụng gói cố định, Phát sinh ngoài có phụ phí tuỳ mức độ'}
+                            {v.decorPolicy || '—'}
                           </td>
                         ))}
                       </tr>
@@ -455,7 +455,7 @@ export default function Step2Venues() {
                         </td>
                         <td className="p-3.5 sm:p-4 border-r border-[#b8862d]/30 text-center sm:text-left pl-4">
                           <strong className="block text-gray-900 font-bold">
-                            {v.ledHighlight || 'Âm thanh, ánh sáng, màn LED'}
+                            {v.ledHighlight || v.servicesSummary || '—'}
                           </strong>
                           {v.servicesSummary && (
                             <span className="text-gray-600 block mt-0.5 text-[11px]">
@@ -464,7 +464,7 @@ export default function Step2Venues() {
                           )}
                         </td>
                         <td className="p-3.5 sm:p-4 text-center text-gray-700 bg-amber-50/20 align-middle leading-relaxed font-medium">
-                          {v.decorPolicy || 'Sử dụng gói cố định, Phát sinh ngoài có phụ phí tuỳ mức độ'}
+                          {v.decorPolicy || '—'}
                         </td>
                       </tr>
                     ))}

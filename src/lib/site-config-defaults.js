@@ -17,10 +17,17 @@ export function extractHotlineDigits(val = '') {
   return String(val || '02286595959').replace(/\D/g, '') || '02286595959';
 }
 
+export const DEFAULT_ADDONS_NOTES = [
+  'Vòng ánh sáng laser trao nhẫn: TẶNG MIỄN PHÍ cho tiệc cưới chốt từ 400 khách trở lên.',
+  'Toàn bộ dịch vụ Photobooth đã bao gồm 01 kỹ thuật viên túc trực, file mềm ảnh gốc, phụ kiện check-in & sổ lưu giữ kỷ niệm.',
+];
+
 export const DEFAULT_SITE_CONFIG = {
   id: 'default',
   brandName: 'GOLDEN PALACE NAM ĐỊNH',
   brandSubtitle: 'Trung tâm hội nghị, tiệc cưới & nhà hàng',
+  programTitle: 'CHƯƠNG TRÌNH QUÀ TẶNG TIỆC CƯỚI 2027',
+  catalogueTitle: 'Catalogue Tiệc Cưới 2027',
   promoPeriod: '01/01/2027 - 31/12/2027',
   address: '98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình',
   hotline: '02286 595959',
@@ -32,5 +39,10 @@ export const DEFAULT_SITE_CONFIG = {
     'Báo giá chưa bao gồm thuế VAT (8% đối với Đồ ăn, Phí hội trường, Nước lọc; 10% đối với Đồ uống: Bia, Nước ngọt, Rượu).',
   coverImageUrl: '/images/hd-venues/tang-2-hd-15.jpg',
   coverNotes: DEFAULT_COVER_NOTES,
+  addonsNotes: DEFAULT_ADDONS_NOTES,
+  menuSubNote: 'Thực phẩm có thể điều chỉnh theo thời giá • Chưa gồm VAT 8%',
   menuStandardNotes: DEFAULT_MENU_STANDARD_NOTES,
+  drinksSubNote: 'Chốt theo số lượng thực tế sử dụng sau tiệc',
+  drinksNote:
+    'Nhà hàng không bán đồ uống theo thùng cố định — tiền đồ uống tính theo số lượng thực tế sử dụng sau tiệc. Phí mang vào đã bao gồm đá lạnh, ly cốc, nậm sứ đựng rượu mạnh và nhân viên phục vụ tận bàn (Chưa gồm 10% VAT đồ uống, 8% VAT nước lọc).',
 };

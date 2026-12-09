@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
@@ -136,6 +137,10 @@ export async function PUT(request, { params }) {
       },
     });
 
+    try {
+      revalidatePath('/', 'layout');
+    } catch {}
+
     return NextResponse.json(venue);
   } catch (error) {
     console.error('Failed to update venue:', error);
@@ -180,6 +185,10 @@ export async function PATCH(request, { params }) {
       data: { images: JSON.stringify(merged) }
     });
 
+    try {
+      revalidatePath('/', 'layout');
+    } catch {}
+
     return NextResponse.json(venue);
   } catch (error) {
     console.error('Failed to append venue images:', error);
@@ -198,6 +207,10 @@ export async function DELETE(request, { params }) {
     await prisma.venue.delete({
       where: { id }
     });
+
+    try {
+      revalidatePath('/', 'layout');
+    } catch {}
 
     return NextResponse.json({ success: true });
   } catch (error) {

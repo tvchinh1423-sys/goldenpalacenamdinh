@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import {
+  DEFAULT_ADDONS_NOTES,
   DEFAULT_COVER_NOTES,
   DEFAULT_MENU_STANDARD_NOTES,
   DEFAULT_SITE_CONFIG,
@@ -18,7 +19,7 @@ function safeParseNotes(str, fallback) {
   }
 }
 
-export { DEFAULT_SITE_CONFIG, DEFAULT_COVER_NOTES, DEFAULT_MENU_STANDARD_NOTES };
+export { DEFAULT_SITE_CONFIG, DEFAULT_COVER_NOTES, DEFAULT_MENU_STANDARD_NOTES, DEFAULT_ADDONS_NOTES };
 
 export async function getSiteConfig() {
   try {
@@ -37,6 +38,8 @@ export async function getSiteConfig() {
       id: row.id || 'default',
       brandName: row.brandName || DEFAULT_SITE_CONFIG.brandName,
       brandSubtitle: row.brandSubtitle || DEFAULT_SITE_CONFIG.brandSubtitle,
+      programTitle: row.programTitle || DEFAULT_SITE_CONFIG.programTitle,
+      catalogueTitle: row.catalogueTitle || DEFAULT_SITE_CONFIG.catalogueTitle,
       promoPeriod: row.promoPeriod || DEFAULT_SITE_CONFIG.promoPeriod,
       address: row.address || DEFAULT_SITE_CONFIG.address,
       hotline,
@@ -47,7 +50,11 @@ export async function getSiteConfig() {
       vatNote: row.vatNote || DEFAULT_SITE_CONFIG.vatNote,
       coverImageUrl: row.coverImageUrl || DEFAULT_SITE_CONFIG.coverImageUrl,
       coverNotes: safeParseNotes(row.coverNotes, DEFAULT_COVER_NOTES),
+      addonsNotes: safeParseNotes(row.addonsNotes, DEFAULT_ADDONS_NOTES),
+      menuSubNote: row.menuSubNote ?? DEFAULT_SITE_CONFIG.menuSubNote,
       menuStandardNotes: safeParseNotes(row.menuStandardNotes, DEFAULT_MENU_STANDARD_NOTES),
+      drinksSubNote: row.drinksSubNote ?? DEFAULT_SITE_CONFIG.drinksSubNote,
+      drinksNote: row.drinksNote ?? DEFAULT_SITE_CONFIG.drinksNote,
       updatedAt: row.updatedAt ? row.updatedAt.toISOString() : null,
     };
   } catch (err) {

@@ -87,24 +87,33 @@ export default function VenueGalleryModal({ venue, isOpen, onClose, onSave }) {
     setStatusMsg('');
 
     try {
-      const compressedList = [];
+      const uploadedUrls = [];
+      const folder = venue.slug || venue.id || 'venues';
       for (const file of files) {
         const dataUrl = await compressImageToJpeg(file);
-        if (dataUrl) {
-          compressedList.push(dataUrl);
+        if (!dataUrl) continue;
+        const res = await fetch('/api/admin/upload-image', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dataUrl, folder }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data?.url) {
+          throw new Error(data?.error || 'Upload Supabase Storage thất bại');
         }
+        uploadedUrls.push(data.url);
       }
 
-      const uniqueNew = compressedList.filter((img) => !images.includes(img));
+      const uniqueNew = uploadedUrls.filter((img) => !images.includes(img));
       if (uniqueNew.length > 0) {
         setImages((prev) => [...prev, ...uniqueNew]);
-        setStatusMsg(`✅ Đã thêm ${uniqueNew.length} ảnh từ máy tính! Nhấn "Lưu Thay Đổi Thư Viện Ảnh" để cập nhật.`);
+        setStatusMsg(`✅ Đã tải ${uniqueNew.length} ảnh lên Supabase Storage! Nhấn "Lưu Thay Đổi Thư Viện Ảnh" để lưu vào cơ sở dữ liệu.`);
       } else {
         setStatusMsg('⚠️ Các ảnh được chọn đã có trong danh sách.');
       }
     } catch (err) {
-      console.error('Lỗi tải ảnh từ máy tính:', err);
-      alert('Không thể xử lý một số ảnh đã chọn. Vui lòng thử lại.');
+      console.error('Lỗi tải ảnh lên Supabase Storage:', err);
+      alert(err.message || 'Không thể tải ảnh lên Supabase Storage. Vui lòng thử lại.');
     } finally {
       setUploadingLocal(false);
     }
@@ -281,7 +290,7 @@ export default function VenueGalleryModal({ venue, isOpen, onClose, onSave }) {
                   <span className="material-symbols-outlined text-base">
                     {uploadingLocal ? 'progress_activity' : 'upload_file'}
                   </span>
-                  {uploadingLocal ? 'Đang Xử Lý...' : 'Tải Ảnh Từ Máy Tính'}
+                  {uploadingLocal ? 'Đang Tải Lên Storage...' : 'Tải Ảnh Lên Supabase'}
                 </label>
                 <input
                   id={uploadInputId}

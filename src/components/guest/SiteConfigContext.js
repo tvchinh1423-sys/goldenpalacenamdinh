@@ -15,7 +15,7 @@ export function SiteConfigProvider({ children }) {
         const res = await fetch('/api/guest/site-config', { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
-        if (!cancelled && data && data.address) {
+        if (!cancelled && data && !data.error) {
           setSiteConfig({ ...DEFAULT_SITE_CONFIG, ...data });
         }
       } catch (err) {

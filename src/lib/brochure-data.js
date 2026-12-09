@@ -5,13 +5,6 @@ import { groupAndSortAddOns } from '@/lib/addon-utils';
 
 const WEDDING_VENUE_ORDER = ['tang-2', 'tang-3', 'tang-4', 'quay-bar'];
 
-const DEFAULT_VENUE_IMAGES_BY_SLUG = {
-  'tang-2': ['/images/hd-venues/tang-2-hd-15.jpg', '/images/hd-venues/tang-2-hd-1.jpg', '/images/hd-venues/tang-2-hd-2.jpg'],
-  'tang-3': ['/images/hd-venues/tang-3-hd-1.jpg', '/images/hd-venues/tang-3-hd-2.jpg', '/images/hd-venues/tang-3-hd-3.jpg'],
-  'tang-4': ['/images/hd-venues/tang-4-hd-7.jpg', '/images/hd-venues/tang-4-hd-10.jpg', '/images/hd-venues/tang-4-hd-15.jpg'],
-  'quay-bar': ['/images/hd-venues/quay-bar-hd-14.jpg', '/images/hd-venues/quay-bar-hd-20.jpg', '/images/hd-venues/quay-bar-hd-15.jpg'],
-};
-
 function safeParseJson(str, fallback = []) {
   try {
     const parsed = typeof str === 'string' ? JSON.parse(str) : str;
@@ -21,17 +14,10 @@ function safeParseJson(str, fallback = []) {
   }
 }
 
-/**
- * Giữ lại 3 slot ảnh chính của bản in (0..2) và các URL ảnh HD;
- * loại bỏ các chuỗi base64 khổng lồ ở thư viện mở rộng (>=3) để tránh vượt giới hạn 4.5MB của Vercel.
- */
-function sanitizeBrochureImages(images) {
-  if (!Array.isArray(images)) return [];
-  return images.filter((img, idx) => {
-    if (typeof img !== 'string' || !img.trim()) return false;
-    if (idx < 3) return true;
-    return !img.startsWith('data:');
-  });
+function parseVenueImages(images) {
+  return safeParseJson(images, []).filter(
+    (img) => typeof img === 'string' && img.trim().length > 0
+  );
 }
 
 export async function getBrochureLiveData() {
@@ -68,8 +54,6 @@ export async function getBrochureLiveData() {
 
   const venues = venuesRaw
     .map((v) => {
-      const sanitizedImgs = sanitizeBrochureImages(safeParseJson(v.images, []));
-      const fallbackImgs = DEFAULT_VENUE_IMAGES_BY_SLUG[v.slug] || [];
       return {
         id: v.id,
         name: v.name,
@@ -86,7 +70,7 @@ export async function getBrochureLiveData() {
         description: v.description || '',
         minGuests: v.minGuests,
         maxGuests: v.maxGuests,
-        images: sanitizedImgs.length > 0 ? sanitizedImgs : fallbackImgs,
+        images: parseVenueImages(v.images),
         features: safeParseJson(v.features, []),
         fixedPackageName: v.fixedPackageName || `Gói cố định ${v.name}`,
         fixedPackageDesc: v.fixedPackageDesc || '',

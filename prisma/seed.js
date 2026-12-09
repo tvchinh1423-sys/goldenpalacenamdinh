@@ -142,29 +142,22 @@ async function main() {
   ];
 
   for (const v of venuesData) {
-    // Tách riêng images ra, TUYỆT ĐỐI KHÔNG cập nhật lại trường images nếu venue đã tồn tại
-    // để bảo toàn 100% thứ tự ảnh mà admin/người dùng đã sắp xếp và lọc trong giao diện
     const { pricings, images, ...vData } = v;
-    let targetVenue = await prisma.venue.findFirst({ where: { name: vData.name } });
+    const targetVenue = await prisma.venue.findFirst({ where: { name: vData.name } });
     if (targetVenue) {
-      targetVenue = await prisma.venue.update({
-        where: { id: targetVenue.id },
-        data: vData
-      });
-      await prisma.venuePricing.deleteMany({ where: { venueId: targetVenue.id } });
-    } else {
-      targetVenue = await prisma.venue.create({ data: { ...vData, images } });
+      // Bảo vệ 100% dữ liệu & thư viện ảnh live: bỏ qua nếu sảnh đã tồn tại
+      continue;
     }
-
+    const createdVenue = await prisma.venue.create({ data: { ...vData, images } });
     for (const p of pricings) {
       await prisma.venuePricing.create({
         data: {
           ...p,
-          venueId: targetVenue.id
+          venueId: createdVenue.id
         }
       });
     }
-    console.log(`🏰 Seeded/Updated venue: ${targetVenue.name}`);
+    console.log(`🏰 Seeded missing venue: ${createdVenue.name}`);
   }
 
   // 4. Seed Add-on Services (Including Thêm Trang Trí, Tưới cây hạnh phúc, Múa lân sung hỷ)
@@ -191,13 +184,9 @@ async function main() {
   for (const item of addOnsData) {
     const existing = await prisma.addOnService.findFirst({ where: { name: item.name } });
     if (existing) {
-      await prisma.addOnService.update({
-        where: { id: existing.id },
-        data: { description: item.description, displayOrder: item.displayOrder, status: item.status }
-      });
-    } else {
-      await prisma.addOnService.create({ data: item });
+      continue;
     }
+    await prisma.addOnService.create({ data: item });
   }
   console.log('✨ Seeded Add-on Services (including Tưới cây hạnh phúc & Múa lân sung hỷ)!');
 }

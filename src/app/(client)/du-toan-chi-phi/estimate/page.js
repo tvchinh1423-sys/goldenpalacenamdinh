@@ -6,11 +6,18 @@ import { useSiteConfig } from '@/components/guest/SiteConfigContext';
 import { format } from 'date-fns';
 import { getVenueFeeFromPricings } from '@/lib/venue-pricing';
 
-function parseAddonPrice(addon, guestCount) {
+function parseAddonPrice(addon, guestCount, addonsNotes = []) {
   const numeric = Number(addon?.price) || 0;
   if (addon?.name?.includes('Vòng ánh sáng laser')) {
-    if (Number(guestCount) >= 400) return { price: 0, text: '0 VNĐ (Tặng miễn phí)' };
-    return { price: numeric || 700000, text: addon.priceLabel || '700.000 VNĐ' };
+    const notesText = Array.isArray(addonsNotes) ? addonsNotes.join(' ').toLowerCase() : '';
+    const hasFreeOver400Policy = notesText.includes('laser') && notesText.includes('400') && notesText.includes('miễn phí');
+    if (hasFreeOver400Policy && Number(guestCount) >= 400) {
+      return { price: 0, text: '0 VNĐ (Tặng miễn phí)' };
+    }
+    return {
+      price: numeric,
+      text: addon.priceLabel || (numeric > 0 ? `${new Intl.NumberFormat('vi-VN').format(numeric)} VNĐ` : 'Báo giá: Liên hệ')
+    };
   }
   if (numeric > 0) {
     return {
@@ -102,7 +109,7 @@ export default function Step5Estimate() {
       (selectedAddOns || []).forEach(id => {
         const matched = dbAddons.find(a => a.id === id);
         if (matched) {
-          const pInfo = parseAddonPrice(matched, guestCount);
+          const pInfo = parseAddonPrice(matched, guestCount, siteConfig.addonsNotes);
           addonTotal += pInfo.price;
           // ALWAYS USE MATCHED.NAME - NEVER USE GENERIC "Dịch vụ nâng cao" PLACEHOLDER!
           addonItems.push({ 
@@ -127,7 +134,7 @@ export default function Step5Estimate() {
     }
 
     calculateSummary();
-  }, [guestCount, budgetPerTable, selectedVenues, selectedAddOns]);
+  }, [guestCount, budgetPerTable, selectedVenues, selectedAddOns, siteConfig.addonsNotes]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

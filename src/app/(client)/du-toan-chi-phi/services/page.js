@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useEstimate } from '@/components/guest/EstimateContext';
+import { useSiteConfig } from '@/components/guest/SiteConfigContext';
 
 function parseFixedItems(str) {
   try {
@@ -19,6 +20,7 @@ function parseFixedItems(str) {
 
 export default function Step3Services() {
   const { estimateData, updateEstimate } = useEstimate();
+  const siteConfig = useSiteConfig();
   const { guestCount, selectedVenues, selectedAddOns } = estimateData;
 
   const [allVenues, setAllVenues] = useState([]);
@@ -60,7 +62,13 @@ export default function Step3Services() {
     items: parseFixedItems(currentVenue?.fixedPackageItems)
   };
 
-  const isEligibleForFreeLaserRing = Number(guestCount) >= 400;
+  const addonsNotesList = Array.isArray(siteConfig.addonsNotes)
+    ? siteConfig.addonsNotes.filter(Boolean)
+    : [];
+  const laserPolicyNote = addonsNotesList.find((n) => n.toLowerCase().includes('laser')) || '';
+  const isEligibleForFreeLaserRing =
+    Boolean(laserPolicyNote && laserPolicyNote.toLowerCase().includes('miễn phí') && laserPolicyNote.includes('400')) &&
+    Number(guestCount) >= 400;
 
   const toggleAddon = (id) => {
     if (selectedAddOns.includes(id)) {
@@ -78,15 +86,15 @@ export default function Step3Services() {
       if (isEligibleForFreeLaserRing) {
         return {
           mainPrice: '0 VNĐ (Tặng miễn phí)',
-          note: '🎁 Tiệc từ 400 khách trở lên được TẶNG MIỄN PHÍ',
+          note: `🎁 ${laserPolicyNote}`,
           numericPrice: 0,
           isFree: true
         };
       }
       return {
-        mainPrice: addon.priceLabel || '700.000 VNĐ / lần',
-        note: '🎁 Tặng miễn phí cho tiệc từ 400 khách',
-        numericPrice: numeric || 700000,
+        mainPrice: addon.priceLabel || (numeric > 0 ? `${new Intl.NumberFormat('vi-VN').format(numeric)} VNĐ / lần` : 'Liên hệ'),
+        note: laserPolicyNote ? `🎁 ${laserPolicyNote}` : null,
+        numericPrice: numeric,
         isFree: false
       };
     }
@@ -174,6 +182,17 @@ export default function Step3Services() {
                   <span>Toàn bộ {venueIncludedInfo.items.length} hạng mục trang trí và thiết bị trên đã nằm trọn gói trong Phí dịch vụ hội trường ({currentVenueName}).</span>
                 </div>
 
+                {addonsNotesList.length > 0 && (
+                  <div className="mt-5 p-4 rounded-2xl bg-amber-50 border border-amber-200/80 text-xs text-amber-950 space-y-1.5 leading-relaxed">
+                    <div className="font-bold text-[#a66a3a] uppercase tracking-wider text-[11px]">
+                      Lưu ý &amp; Quyền lợi Dịch vụ Bổ Sung
+                    </div>
+                    {addonsNotesList.map((note, nIdx) => (
+                      <p key={nIdx} className="font-light">• {note}</p>
+                    ))}
+                  </div>
+                )}
+
               </div>
             </div>
 
@@ -238,6 +257,17 @@ export default function Step3Services() {
                     );
                   })}
                 </div>
+
+                {addonsNotesList.length > 0 && (
+                  <div className="mt-5 p-4 rounded-2xl bg-amber-50 border border-amber-200/80 text-xs text-amber-950 space-y-1.5 leading-relaxed">
+                    <div className="font-bold text-[#a66a3a] uppercase tracking-wider text-[11px]">
+                      Lưu ý &amp; Quyền lợi Dịch vụ Bổ Sung
+                    </div>
+                    {addonsNotesList.map((note, nIdx) => (
+                      <p key={nIdx} className="font-light">• {note}</p>
+                    ))}
+                  </div>
+                )}
 
               </div>
             </div>

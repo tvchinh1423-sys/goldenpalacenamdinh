@@ -6,6 +6,8 @@ import { authOptions } from '@/lib/auth-options';
 import { syncVenuePricingsWithPromo } from '@/lib/venue-sync';
 import { mergeStudioConfig } from '@/lib/print-studio-defaults';
 import { getBrochureLiveData } from '@/lib/brochure-data';
+import { groupAndSortAddOns } from '@/lib/addon-utils';
+import { DEFAULT_SITE_CONFIG } from '@/lib/site-config-defaults';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -16,15 +18,6 @@ function parsePriceNumeric(label, fallback = 0) {
   const str = raw.replace(/\./g, '').replace(/,/g, '');
   const m = str.match(/\d+/);
   return m ? Number(m[0]) : Number(fallback) || 0;
-}
-
-function safeParseArray(str) {
-  try {
-    const parsed = typeof str === 'string' ? JSON.parse(str) : str;
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
 }
 
 function fmtDot(n) {
@@ -146,31 +139,26 @@ export async function PUT(req) {
       const nextName = String(v.name || '').trim();
       const nextFloor =
         v.floorTag !== undefined ? String(v.floorTag || '').trim() : existingVenue.floorTag;
-
-      // Bảo toàn toàn bộ mảng images gốc trong DB nếu client không gửi images hoặc chỉ cập nhật từng slot
-      let nextImagesJson = existingVenue.images || '[]';
-      if (v.imageSlotUpdates && typeof v.imageSlotUpdates === 'object') {
-        const currentImgs = safeParseArray(existingVenue.images);
-        for (const [idxStr, imgUrl] of Object.entries(v.imageSlotUpdates)) {
-          const slotIdx = Number(idxStr);
-          if (Number.isInteger(slotIdx) && slotIdx >= 0 && typeof imgUrl === 'string' && imgUrl.trim()) {
-            currentImgs[slotIdx] = imgUrl;
-          }
-        }
-        nextImagesJson = JSON.stringify(currentImgs);
-      } else if (Array.isArray(v.images)) {
-        nextImagesJson = JSON.stringify(v.images);
-      }
+      const nextDecorPolicy =
+        v.decorPolicy !== undefined
+          ? String(v.decorPolicy || '').trim()
+          : existingVenue.decorPolicy || '';
+      const nextServicesSummary =
+        v.servicesSummary !== undefined
+          ? String(v.servicesSummary || '').trim()
+          : existingVenue.servicesSummary || '';
 
       const nextPkgName = String(v.fixedPackageName || '');
       const nextItemsJson = JSON.stringify(normalizedItems);
 
+      // Tách biệt tuyệt đối: Lưu đồng bộ KHÔNG BAO GIỜ động vào cột images của sảnh
       const changed =
         existingVenue.name !== nextName ||
         (existingVenue.floorTag || '') !== (nextFloor || '') ||
         existingVenue.minGuests !== nextMin ||
         existingVenue.maxGuests !== nextMax ||
-        (existingVenue.images || '[]') !== nextImagesJson ||
+        (existingVenue.decorPolicy || '') !== nextDecorPolicy ||
+        (existingVenue.servicesSummary || '') !== nextServicesSummary ||
         (existingVenue.fixedPackageName || '') !== nextPkgName ||
         (existingVenue.fixedPackageItems || '[]') !== nextItemsJson ||
         Number(existingVenue.fixedPackageListedTotal || 0) !== computedListedTotal ||
@@ -186,7 +174,8 @@ export async function PUT(req) {
           floorTag: nextFloor,
           minGuests: nextMin,
           maxGuests: nextMax,
-          images: nextImagesJson,
+          decorPolicy: nextDecorPolicy,
+          servicesSummary: nextServicesSummary,
           fixedPackageName: nextPkgName,
           fixedPackageItems: nextItemsJson,
           fixedPackageListedTotal: computedListedTotal,
@@ -282,6 +271,20 @@ export async function PUT(req) {
         },
       });
       addonCount++;
+    }
+
+    // Chuẩn hóa lại displayOrder tăng dần theo giá (mục "Liên hệ" = 0 cuối mỗi nhóm)
+    if (addonCount > 0) {
+      const latestAddOns = await prisma.addOnService.findMany();
+      const { orderedAll } = groupAndSortAddOns(latestAddOns);
+      for (let i = 0; i < orderedAll.length; i++) {
+        if (orderedAll[i].displayOrder !== i + 1) {
+          await prisma.addOnService.update({
+            where: { id: orderedAll[i].id },
+            data: { displayOrder: i + 1 },
+          });
+        }
+      }
     }
 
     // 3. MenuCombo (18 Set Menu SET_TIEC dùng chung — chỉ update Set thay đổi)
@@ -384,40 +387,74 @@ export async function PUT(req) {
       bevCount++;
     }
 
-    // 5. SiteConfig (Nhóm E)
+    // 5. SiteConfig (Single Source of Truth toàn Website & AI)
     if (siteConfig && typeof siteConfig === 'object') {
-      const hotlineVal = String(siteConfig.hotline || '02286 595959').trim();
+      const hotlineVal = String(siteConfig.hotline || DEFAULT_SITE_CONFIG.hotline).trim();
       const hotlineDisp = String(siteConfig.hotlineDisplay || hotlineVal).trim();
       const addressVal = String(
-        siteConfig.address || '98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình'
+        siteConfig.address || DEFAULT_SITE_CONFIG.address
+      ).trim();
+      const nextProgramTitle = String(
+        siteConfig.programTitle ||
+          printStudioConfig?.texts?.coverTitle ||
+          DEFAULT_SITE_CONFIG.programTitle
+      ).trim();
+      const yearMatch = nextProgramTitle.match(/\b(20\d{2})\b/);
+      const nextCatalogueTitle = String(
+        siteConfig.catalogueTitle ||
+          (yearMatch ? `Catalogue Tiệc Cưới ${yearMatch[1]}` : DEFAULT_SITE_CONFIG.catalogueTitle)
       ).trim();
 
+      const cleanedAddonsNotes = Array.isArray(siteConfig.addonsNotes)
+        ? siteConfig.addonsNotes.map((s) => String(s || '').trim()).filter(Boolean)
+        : [
+            printStudioConfig?.texts?.addonsPolicy1,
+            printStudioConfig?.texts?.addonsPolicy2,
+          ]
+            .map((s) => String(s || '').trim())
+            .filter(Boolean);
+
       const updatePayload = {
-        brandName: String(siteConfig.brandName || 'GOLDEN PALACE NAM ĐỊNH').trim(),
+        brandName: String(siteConfig.brandName || DEFAULT_SITE_CONFIG.brandName).trim(),
         brandSubtitle: String(
-          siteConfig.brandSubtitle || 'Trung tâm hội nghị, tiệc cưới & nhà hàng'
+          siteConfig.brandSubtitle || DEFAULT_SITE_CONFIG.brandSubtitle
         ).trim(),
-        promoPeriod: String(siteConfig.promoPeriod || '01/01/2027 - 31/12/2027').trim(),
+        programTitle: nextProgramTitle,
+        catalogueTitle: nextCatalogueTitle,
+        promoPeriod: String(siteConfig.promoPeriod || DEFAULT_SITE_CONFIG.promoPeriod).trim(),
         address: addressVal,
         hotline: hotlineVal,
         hotlineDisplay: hotlineDisp,
-        websiteUrl: String(siteConfig.websiteUrl || 'goldenpalacenamdinh.com').trim(),
-        openHours: String(siteConfig.openHours || '8h00 – 21h00').trim(),
-        vatNote: String(
-          siteConfig.vatNote ||
-            'Báo giá chưa bao gồm thuế VAT (8% đối với Đồ ăn, Phí hội trường, Nước lọc; 10% đối với Đồ uống: Bia, Nước ngọt, Rượu).'
-        ).trim(),
+        websiteUrl: String(siteConfig.websiteUrl || DEFAULT_SITE_CONFIG.websiteUrl).trim(),
+        openHours: String(siteConfig.openHours || DEFAULT_SITE_CONFIG.openHours).trim(),
+        vatNote: String(siteConfig.vatNote || DEFAULT_SITE_CONFIG.vatNote).trim(),
         coverImageUrl: String(
-          siteConfig.coverImageUrl || '/images/hd-venues/tang-2-hd-15.jpg'
+          siteConfig.coverImageUrl || DEFAULT_SITE_CONFIG.coverImageUrl
         ).trim(),
         coverNotes: JSON.stringify(
           Array.isArray(siteConfig.coverNotes) ? siteConfig.coverNotes : []
         ),
+        addonsNotes: JSON.stringify(cleanedAddonsNotes),
+        menuSubNote: String(
+          siteConfig.menuSubNote ??
+            printStudioConfig?.texts?.menuSubNote ??
+            DEFAULT_SITE_CONFIG.menuSubNote
+        ).trim(),
         menuStandardNotes: JSON.stringify(
           Array.isArray(siteConfig.menuStandardNotes)
             ? siteConfig.menuStandardNotes
             : []
         ),
+        drinksSubNote: String(
+          siteConfig.drinksSubNote ??
+            printStudioConfig?.texts?.drinksSubNote ??
+            DEFAULT_SITE_CONFIG.drinksSubNote
+        ).trim(),
+        drinksNote: String(
+          siteConfig.drinksNote ??
+            printStudioConfig?.texts?.drinksNoteBody ??
+            DEFAULT_SITE_CONFIG.drinksNote
+        ).trim(),
       };
 
       await prisma.siteConfig.upsert({
@@ -431,9 +468,31 @@ export async function PUT(req) {
       configSynced = true;
     }
 
-    // 6. PrintStudioConfig (Lưu vĩnh viễn toàn bộ văn bản fieldKey, cỡ chữ, màu, khoảng cách, crop, custom boxes)
+    // 6. PrintStudioConfig (Đồng bộ ngược các text chung từ SiteConfig để không lệch nhau)
     if (printStudioConfig && typeof printStudioConfig === 'object') {
       const mergedLayout = mergeStudioConfig(printStudioConfig);
+      if (siteConfig && typeof siteConfig === 'object') {
+        if (siteConfig.programTitle) {
+          mergedLayout.texts.coverTitle = String(siteConfig.programTitle).trim();
+        }
+        if (Array.isArray(siteConfig.addonsNotes)) {
+          if (siteConfig.addonsNotes[0] !== undefined) {
+            mergedLayout.texts.addonsPolicy1 = String(siteConfig.addonsNotes[0]).trim();
+          }
+          if (siteConfig.addonsNotes[1] !== undefined) {
+            mergedLayout.texts.addonsPolicy2 = String(siteConfig.addonsNotes[1]).trim();
+          }
+        }
+        if (siteConfig.menuSubNote !== undefined) {
+          mergedLayout.texts.menuSubNote = String(siteConfig.menuSubNote).trim();
+        }
+        if (siteConfig.drinksSubNote !== undefined) {
+          mergedLayout.texts.drinksSubNote = String(siteConfig.drinksSubNote).trim();
+        }
+        if (siteConfig.drinksNote !== undefined) {
+          mergedLayout.texts.drinksNoteBody = String(siteConfig.drinksNote).trim();
+        }
+      }
       await prisma.printStudioConfig.upsert({
         where: { id: 'default' },
         update: { layout: JSON.stringify(mergedLayout) },
@@ -445,10 +504,14 @@ export async function PUT(req) {
       studioSynced = true;
     }
 
-    // Revalidate tất cả trang liên quan để Website, Catalogue Online, Dự toán cập nhật ngay
+    // Revalidate toàn bộ layout & các route trọng yếu để cập nhật tức thì trên Vercel
+    try {
+      revalidatePath('/', 'layout');
+    } catch {}
     const pathsToRevalidate = [
       '/admin/print-brochure',
       '/catalogue-tiec-cuoi',
+      '/brochure-online',
       '/thuc-don',
       '/khong-gian',
       '/du-toan-chi-phi',

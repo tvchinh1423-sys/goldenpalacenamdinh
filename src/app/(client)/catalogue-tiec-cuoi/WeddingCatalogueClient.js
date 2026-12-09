@@ -300,13 +300,13 @@ export default function WeddingCatalogueClient({
                       className="h-8 sm:h-10 w-auto mx-auto object-contain"
                     />
                     <div className="text-[10.5px] sm:text-xs tracking-[0.26em] uppercase font-bold text-[#8A6327] mt-1">
-                      GOLDEN PALACE NAM ĐỊNH
+                      {cfg.brandName}
                     </div>
                     <div className="text-[10px] sm:text-xs tracking-[0.05em] text-[#57534E] font-medium mt-0.5">
-                      Trung tâm hội nghị, tiệc cưới &amp; nhà hàng
+                      {cfg.brandSubtitle}
                     </div>
                     <h1 className="text-[25px] sm:text-4xl font-playfair font-bold text-[#1C1917] leading-tight mt-1.5">
-                      Catalogue Tiệc Cưới 2027
+                      {cfg.catalogueTitle}
                     </h1>
                     <button
                       type="button"
@@ -316,7 +316,7 @@ export default function WeddingCatalogueClient({
                       KHÁM PHÁ CHI TIẾT →
                     </button>
                     <div className="mt-2.5 space-y-0.5 text-[10px] sm:text-[11px] text-[#57534E] leading-snug">
-                      <p>* Báo giá chưa bao gồm thuế VAT</p>
+                      {cfg.vatNote && <p>* {cfg.vatNote}</p>}
                       <p>
                         {renderAddressNoOrphan(cfg.address)} •{' '}
                         <a
@@ -579,9 +579,18 @@ export default function WeddingCatalogueClient({
                       ))}
                     </div>
 
-                    <div className="mt-4 rounded-2xl bg-white/70 border border-[#c59a3f]/30 p-3.5 sm:p-4 text-xs text-stone-700 leading-relaxed">
-                      <strong className="text-[#a66a3a]">Chính sách thuế &amp; báo giá Tiệc Cưới:</strong>{' '}
-                      Toàn bộ mức giá trong Catalogue chưa bao gồm thuế VAT (8% đối với Đồ ăn &amp; Phí sảnh tiệc; 10% đối với Đồ uống). Áp dụng riêng cho hạng mục Tiệc Cưới tại Golden Palace Nam Định.
+                    <div className="mt-4 rounded-2xl bg-white/70 border border-[#c59a3f]/30 p-3.5 sm:p-4 text-xs text-stone-700 leading-relaxed space-y-1">
+                      <p>
+                        <strong className="text-[#a66a3a]">Chính sách thuế &amp; báo giá Tiệc Cưới:</strong>{' '}
+                        {cfg.vatNote}
+                      </p>
+                      {Array.isArray(cfg.coverNotes) && cfg.coverNotes.filter(Boolean).length > 0 && (
+                        <ul className="space-y-0.5 text-[11px] text-stone-600">
+                          {cfg.coverNotes.filter(Boolean).map((note, nIdx) => (
+                            <li key={nIdx}>• {note}</li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -703,14 +712,13 @@ export default function WeddingCatalogueClient({
                       })}
                     </div>
 
-                    <div className="rounded-xl bg-[#FFFDF9] border border-[#c59a3f]/45 px-3 py-2 sm:px-4 sm:py-3 text-[10.5px] sm:text-xs text-stone-700 leading-snug space-y-1">
-                      <p>
-                        <strong className="text-[#8A6327]">Ưu đãi Vòng ánh sáng laser:</strong> TẶNG MIỄN PHÍ cho tiệc cưới chốt từ 400 khách trở lên.
-                      </p>
-                      <p>
-                        <strong className="text-[#8A6327]">Quyền lợi gói Photobooth:</strong> Đã gồm 01 kỹ thuật viên túc trực, bàn giao toàn bộ file mềm ảnh gốc, phụ kiện check-in &amp; sổ ký tên lưu giữ kỷ niệm.
-                      </p>
-                    </div>
+                    {Array.isArray(cfg.addonsNotes) && cfg.addonsNotes.filter(Boolean).length > 0 && (
+                      <div className="rounded-xl bg-[#FFFDF9] border border-[#c59a3f]/45 px-3 py-2 sm:px-4 sm:py-3 text-[10.5px] sm:text-xs text-stone-700 leading-snug space-y-1">
+                        {cfg.addonsNotes.filter(Boolean).map((note, idx) => (
+                          <p key={idx}>• {note}</p>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div className="shrink-0 pt-1.5 border-t border-[#c59a3f]/25 flex items-center justify-between">
@@ -837,17 +845,20 @@ export default function WeddingCatalogueClient({
                         </span>
                       </div>
                       <p className="text-xs sm:text-sm text-stone-700 font-light">
-                        Tương đương từ <strong className="font-semibold text-[#1C1917]">{fmt(minPerGuest)}đ đến {fmt(maxPerGuest)}đ / khách</strong> (Chưa bao gồm VAT 8%).
+                        Tương đương từ <strong className="font-semibold text-[#1C1917]">{fmt(minPerGuest)}đ đến {fmt(maxPerGuest)}đ / khách</strong>{cfg.menuSubNote ? ` (${cfg.menuSubNote})` : ''}.
                       </p>
                     </div>
 
-                    <div className="space-y-2 text-xs sm:text-sm text-stone-700 font-light leading-relaxed">
-                      <h3 className="font-playfair font-bold text-base text-[#1C1917]">
-                        Định hướng mâm cỗ cưới tròn đầy &amp; chỉn chu
-                      </h3>
-                      <p>• Cân đối 10 món đặc sắc từ khai vị thanh tao, hải sản tươi sống, món chính đặc sản đến canh và tráng miệng hài hòa khẩu vị ba thế hệ.</p>
-                      <p>• Linh hoạt tùy biến món ăn theo mùa và khẩu vị riêng của hai bên gia đình; hỗ trợ thêm Menu Chuyên món &amp; Combo Trẻ em riêng.</p>
-                    </div>
+                    {Array.isArray(cfg.menuStandardNotes) && cfg.menuStandardNotes.filter(Boolean).length > 0 && (
+                      <div className="space-y-2 text-xs sm:text-sm text-stone-700 font-light leading-relaxed">
+                        <h3 className="font-playfair font-bold text-base text-[#1C1917]">
+                          Quy chuẩn &amp; Lưu ý Thực Đơn Tiệc Cưới
+                        </h3>
+                        {cfg.menuStandardNotes.filter(Boolean).map((note, idx) => (
+                          <p key={idx}>• {note}</p>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div className="pt-2">
@@ -878,9 +889,11 @@ export default function WeddingCatalogueClient({
                     <h2 className="text-xl sm:text-3xl font-playfair font-bold text-[#1C1917] leading-tight">
                       Bảng Giá Đồ Uống &amp; Phí Mang Vào
                     </h2>
-                    <p className="text-xs sm:text-sm text-stone-600 font-light">
-                      Không bán theo thùng — chỉ tính tiền theo số lượng thực tế sử dụng sau tiệc cưới.
-                    </p>
+                    {cfg.drinksSubNote && (
+                      <p className="text-xs sm:text-sm text-stone-600 font-light">
+                        {cfg.drinksSubNote}
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar pr-0.5">
@@ -921,9 +934,11 @@ export default function WeddingCatalogueClient({
                             </div>
                           ))}
                         </div>
-                        <p className="text-[11px] text-amber-100/90 bg-white/10 p-3 rounded-xl leading-relaxed font-light">
-                          Phí đã bao gồm đá lạnh, ly cốc, nậm sứ đựng rượu và nhân viên phục vụ tận bàn.
-                        </p>
+                        {cfg.drinksNote && (
+                          <p className="text-[11px] text-amber-100/90 bg-white/10 p-3 rounded-xl leading-relaxed font-light">
+                            {cfg.drinksNote}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -967,7 +982,7 @@ export default function WeddingCatalogueClient({
 
                 <div className="space-y-1.5">
                   <span className="text-[10px] uppercase tracking-[0.26em] text-[#8A6327] font-bold block">
-                    GOLDEN PALACE NAM ĐỊNH
+                    {cfg.brandName}
                   </span>
                   <h2 className="text-[22px] sm:text-3xl font-playfair font-bold text-[#1C1917] leading-snug text-balance">
                     Trọn Vẹn Khoảnh Khắc

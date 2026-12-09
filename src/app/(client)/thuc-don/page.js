@@ -3,6 +3,7 @@ import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import BookingConsultationModal from '@/components/layout/BookingConsultationModal';
+import { useSiteConfig } from '@/components/guest/SiteConfigContext';
 
 function safeParseJson(str, fallback = []) {
   try {
@@ -16,6 +17,7 @@ function safeParseJson(str, fallback = []) {
 const ALACARTE_ICONS = ['soup_kitchen', 'flatware', 'icecream'];
 
 function MenuContent() {
+  const siteConfig = useSiteConfig();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get('tab');
   const fromCatalogue = searchParams.get('from') === 'catalogue';
@@ -348,7 +350,7 @@ function MenuContent() {
                     <div className="p-3 sm:p-5 bg-[#fcf9f2] border-t border-amber-200 flex flex-col gap-2.5">
                       <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
                         <span className="text-[11px] sm:text-xs text-gray-600 font-light text-center sm:text-left">
-                          Mâm 10 khách chuẩn chỉnh (Chưa bao gồm VAT)
+                          {siteConfig.menuSubNote || siteConfig.vatNote}
                         </span>
                         <button
                           onClick={() => setIsModalOpen(true)}
@@ -461,10 +463,10 @@ function MenuContent() {
                     </p>
                   </div>
                   <a
-                    href="tel:02286595959"
+                    href={`tel:${siteConfig.hotlineDigits}`}
                     className="w-full py-3 bg-[#e3a638] text-gray-900 font-bold text-xs uppercase tracking-wider rounded-xl hover:bg-amber-400 transition-colors shadow-lg block"
                   >
-                    Liên Hệ Hotline 02286 595959
+                    Liên Hệ Hotline {siteConfig.hotlineDisplay}
                   </a>
                 </div>
               </div>
@@ -661,9 +663,11 @@ function MenuContent() {
                 <h2 className="text-xl sm:text-2xl font-playfair font-bold text-gray-900">
                   Bảng Giá Đồ Uống & Phí Mang Đồ Vào Nhà Hàng
                 </h2>
-                <p className="text-gray-500 text-xs font-light mt-1">
-                  Bảng giá niêm yết chính thức áp dụng tại Golden Palace Nam Định (Chưa bao gồm VAT)
-                </p>
+                {siteConfig.drinksSubNote && (
+                  <p className="text-gray-500 text-xs font-light mt-1">
+                    {siteConfig.drinksSubNote}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
@@ -751,9 +755,11 @@ function MenuContent() {
                       </table>
                     </div>
                   </div>
-                  <div className="mt-5 sm:mt-6 p-4 rounded-xl bg-white/10 border border-[#e3a638]/40 text-xs text-amber-100 leading-relaxed font-light">
-                    <em>Ghi chú: Phí đã bao gồm đá lạnh, ly, cốc, nậm sứ đựng rượu mạnh cao cấp, nhân viên phục vụ.</em>
-                  </div>
+                  {siteConfig.drinksNote && (
+                    <div className="mt-5 sm:mt-6 p-4 rounded-xl bg-white/10 border border-[#e3a638]/40 text-xs text-amber-100 leading-relaxed font-light">
+                      <em>Ghi chú: {siteConfig.drinksNote}</em>
+                    </div>
+                  )}
                 </div>
               </div>
             </section>
