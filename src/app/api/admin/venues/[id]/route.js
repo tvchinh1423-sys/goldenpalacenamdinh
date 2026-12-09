@@ -100,11 +100,56 @@ export async function PUT(request, { params }) {
     const existing = await prisma.venue.findUnique({
       where: { id },
       select: {
+        images: true,
         minGuests: true,
         maxGuests: true,
         fixedPackagePromoPrice: true,
       },
     });
+
+    if (body.images !== undefined) {
+      let existingImages = [];
+      try {
+        const parsedOld = JSON.parse(existing?.images || '[]');
+        if (Array.isArray(parsedOld)) existingImages = parsedOld;
+      } catch {
+        existingImages = [];
+      }
+
+      let nextImages = [];
+      try {
+        const parsedNew = typeof body.images === 'string' ? JSON.parse(body.images) : body.images;
+        if (Array.isArray(parsedNew)) nextImages = parsedNew;
+      } catch {
+        return NextResponse.json({ error: 'Định dạng danh sách ảnh không hợp lệ' }, { status: 400 });
+      }
+
+      if (nextImages.some((img) => typeof img === 'string' && img.startsWith('data:image/'))) {
+        return NextResponse.json(
+          { error: 'Vui lòng tải ảnh qua Supabase Storage, không lưu trực tiếp dạng base64.' },
+          { status: 400 }
+        );
+      }
+
+      if (existingImages.length > 0 && nextImages.length === 0 && !body.confirmDeleteAll) {
+        return NextResponse.json(
+          { error: 'Chặn xóa sạch toàn bộ ảnh sảnh để bảo vệ dữ liệu. Vui lòng xác nhận lại nếu thực sự muốn xóa.' },
+          { status: 400 }
+        );
+      }
+
+      if (
+        existingImages.length >= 4 &&
+        existingImages.length - nextImages.length >= 3 &&
+        nextImages.length < Math.ceil(existingImages.length / 2) &&
+        !body.confirmBulkDelete
+      ) {
+        return NextResponse.json(
+          { error: `Phát hiện xóa hàng loạt (${existingImages.length} → ${nextImages.length} ảnh). Vui lòng xác nhận thao tác xóa số lượng lớn.` },
+          { status: 400 }
+        );
+      }
+    }
 
     const updatedVenue = await prisma.venue.update({
       where: { id },

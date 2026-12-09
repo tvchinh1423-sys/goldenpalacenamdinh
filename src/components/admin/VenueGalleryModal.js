@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 // Cross-Platform Canvas Image Auto-Compressor & HEIC/PNG/JPEG Normalizer
 function compressImageToJpeg(file, maxWidth = 1280, maxHeight = 1280, quality = 0.78) {
@@ -61,13 +61,18 @@ export default function VenueGalleryModal({ venue, isOpen, onClose, onSave }) {
   const [savingText, setSavingText] = useState('');
   const [draggedIdx, setDraggedIdx] = useState(null);
   const [statusMsg, setStatusMsg] = useState('');
+  const initialCountRef = useRef(0);
 
   useEffect(() => {
     if (isOpen && venue) {
       try {
-        setImages(JSON.parse(venue.images || '[]'));
+        const parsed = JSON.parse(venue.images || '[]');
+        const list = Array.isArray(parsed) ? parsed : [];
+        setImages(list);
+        initialCountRef.current = list.length;
       } catch (e) {
         setImages([]);
+        initialCountRef.current = 0;
       }
       setStatusMsg('');
       setNewUrl('');
@@ -153,6 +158,10 @@ export default function VenueGalleryModal({ venue, isOpen, onClose, onSave }) {
   };
 
   const handleDeleteImage = (index) => {
+    const confirmed = window.confirm(
+      `Bạn có chắc muốn gỡ ảnh #${index + 1} khỏi thư viện hiển thị của ${venue.name}? (Ảnh gốc vẫn được bảo toàn trên Supabase Storage)`
+    );
+    if (!confirmed) return;
     setImages(images.filter((_, idx) => idx !== index));
   };
 
@@ -180,6 +189,28 @@ export default function VenueGalleryModal({ venue, isOpen, onClose, onSave }) {
   };
 
   const handleSave = async () => {
+    const initialCount = initialCountRef.current;
+    let confirmDeleteAll = false;
+    let confirmBulkDelete = false;
+
+    if (initialCount > 0 && images.length === 0) {
+      const ok = window.confirm(
+        `CẢNH BÁO: Bạn đang chuẩn bị xóa SẠCH toàn bộ ${initialCount} ảnh của ${venue.name}. Bạn có chắc chắn muốn tiếp tục?`
+      );
+      if (!ok) return;
+      confirmDeleteAll = true;
+    } else if (
+      initialCount >= 4 &&
+      initialCount - images.length >= 3 &&
+      images.length < Math.ceil(initialCount / 2)
+    ) {
+      const ok = window.confirm(
+        `CẢNH BÁO: Thư viện ảnh sẽ giảm mạnh từ ${initialCount} ảnh xuống còn ${images.length} ảnh. Bạn có chắc muốn lưu thay đổi này?`
+      );
+      if (!ok) return;
+      confirmBulkDelete = true;
+    }
+
     setSaving(true);
     setSavingText('Đang lưu...');
     try {
@@ -214,16 +245,17 @@ export default function VenueGalleryModal({ venue, isOpen, onClose, onSave }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(
             isFirst
-              ? { images: JSON.stringify(batches[i]) }
+              ? { images: JSON.stringify(batches[i]), confirmDeleteAll, confirmBulkDelete }
               : { appendImages: batches[i] }
           )
         });
 
         if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
           if (res.status === 413) {
             alert('Một ảnh có dung lượng quá lớn (vượt giới hạn 4.5MB). Vui lòng giảm kích thước ảnh trước khi tải lên.');
           } else {
-            alert('Cập nhật bộ ảnh thất bại');
+            alert(errData.error || 'Cập nhật bộ ảnh thất bại');
           }
           return;
         }
@@ -249,6 +281,9 @@ export default function VenueGalleryModal({ venue, isOpen, onClose, onSave }) {
           <div>
             <span className="text-xs uppercase tracking-widest text-[#e3a638] font-bold">Quản lý thư viện ảnh Admin</span>
             <h3 className="text-2xl font-playfair font-bold text-white mt-1">{venue.name}</h3>
+            <span className="inline-flex items-center gap-1 mt-1.5 px-2.5 py-0.5 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-[11px] font-medium">
+              🔒 Ảnh lưu vĩnh viễn trên Supabase Storage &amp; tự động sao lưu lịch sử DB
+            </span>
           </div>
           <button 
             onClick={onClose}

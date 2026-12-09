@@ -9,6 +9,10 @@ import {
   mergeStudioConfig,
 } from '@/lib/print-studio-defaults';
 import { isEntertainmentAddOn, sortAddOnsByPriceAsc } from '@/lib/addon-utils';
+import {
+  downloadStandaloneBrochureHtml,
+  EXPORT_HTML_FILENAME,
+} from '@/lib/brochure-html-exporter';
 
 /* Định dạng số chuẩn Việt Nam dùng dấu chấm (.) phân tách hàng nghìn */
 function fmt(n) {
@@ -238,7 +242,10 @@ function MasterFooter({
           editMode={editMode}
           onCommit={(val) => setText('releaseDateLabel', val)}
         />{' '}
-        <span className="font-bold">
+        <span
+          id={pageNum === 1 ? 'dynamic-release-date' : undefined}
+          className="font-bold dynamic-release-date"
+        >
           <EditableText
             value={releaseDate}
             editMode={editMode}
@@ -287,6 +294,7 @@ export default function PrintBrochureClient({
   const [activePageNum, setActivePageNum] = useState(1);
   const [editMode, setEditMode] = useState(false);
   const [savingSync, setSavingSync] = useState(false);
+  const [exportingHtml, setExportingHtml] = useState(false);
   const [syncMessage, setSyncMessage] = useState(null);
   const [copiedBrochureLink, setCopiedBrochureLink] = useState(false);
 
@@ -982,6 +990,44 @@ export default function PrintBrochureClient({
       );
     }
     window.print();
+  };
+
+  const handleDownloadStandaloneHtml = async () => {
+    if (exportingHtml) return;
+    setExportingHtml(true);
+    setSyncMessage(null);
+    try {
+      if (typeof document !== 'undefined') {
+        const active = document.activeElement;
+        if (
+          active &&
+          typeof active.blur === 'function' &&
+          active.getAttribute?.('contenteditable') === 'true'
+        ) {
+          active.blur();
+          await new Promise((r) => setTimeout(r, 30));
+        }
+      }
+      const brochureEl = document.getElementById('printable-brochure');
+      if (!brochureEl) {
+        throw new Error('Không tìm thấy nội dung ấn phẩm để xuất file HTML.');
+      }
+      const stats = await downloadStandaloneBrochureHtml(brochureEl, {
+        filename: EXPORT_HTML_FILENAME,
+      });
+      setSyncMessage({
+        type: 'success',
+        text: `Đã tải ${stats.filename} (${stats.pageCount} trang A4, nhúng ${stats.embeddedCount}/${stats.totalImages} ảnh offline).`,
+      });
+      setTimeout(() => setSyncMessage(null), 5000);
+    } catch (err) {
+      setSyncMessage({
+        type: 'error',
+        text: err?.message || 'Lỗi tạo file HTML in ấn độc lập.',
+      });
+    } finally {
+      setExportingHtml(false);
+    }
   };
 
   const handleResetDefault = () => {
@@ -3149,15 +3195,35 @@ export default function PrintBrochureClient({
 
       {/* ═══ THANH DỌC BÊN PHẢI (260px, TỰ ẨN KHI IN) ═══ */}
       <aside className="print:hidden w-full lg:w-[260px] shrink-0 bg-stone-900 border-t lg:border-t-0 lg:border-l border-stone-800 text-white h-auto lg:h-full overflow-y-auto p-3 space-y-3">
-        {/* Xuất PDF */}
-        <button
-          type="button"
-          onClick={handlePrint}
-          className="w-full h-10 px-3 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md hover:opacity-90 cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
-        >
-          <span className="material-symbols-outlined text-base shrink-0">print</span>
-          <span>Xuất PDF</span>
-        </button>
+        {/* Xuất PDF & Tải file HTML in ấn (Tự cập nhật ngày) */}
+        <div className="grid grid-cols-2 gap-1.5 items-stretch">
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="h-11 px-2 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-bold text-[11px] uppercase tracking-wider rounded-xl shadow-md hover:opacity-90 cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap"
+          >
+            <span className="material-symbols-outlined text-base shrink-0">print</span>
+            <span>Xuất PDF</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleDownloadStandaloneHtml}
+            disabled={exportingHtml}
+            title="Tải file HTML in ấn (Tự cập nhật ngày)"
+            className="h-11 px-2 bg-gradient-to-r from-amber-500 to-amber-700 hover:opacity-95 disabled:opacity-60 text-stone-950 font-bold text-[10.5px] leading-tight rounded-xl shadow-md cursor-pointer flex items-center justify-center gap-1 text-left"
+          >
+            <span className="material-symbols-outlined text-base shrink-0">
+              {exportingHtml ? 'hourglass_top' : 'download'}
+            </span>
+            <span className="flex flex-col leading-tight">
+              <span>{exportingHtml ? 'Đang tạo...' : 'Tải file HTML in ấn'}</span>
+              <span className="text-[9px] font-semibold opacity-90">
+                (Tự cập nhật ngày)
+              </span>
+            </span>
+          </button>
+        </div>
 
         {/* Gạt Màu | Đen trắng & Mức thu phóng 75% | 90% | 100% */}
         <div className="space-y-2">
