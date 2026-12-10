@@ -134,7 +134,7 @@ export default function WeddingCatalogueClient({
 
   const totalPages = pages.length;
 
-  const { minPerGuest, maxPerGuest, minPerTable, maxPerTable, setCount } = useMemo(() => {
+  const { minPerGuest, maxPerGuest, setCount } = useMemo(() => {
     const prices = setMenus
       .map((m) => Number(m.pricePerGuest) || 0)
       .filter((p) => p > 0);
@@ -143,8 +143,6 @@ export default function WeddingCatalogueClient({
     return {
       minPerGuest: minG,
       maxPerGuest: maxG,
-      minPerTable: minG * 10,
-      maxPerTable: maxG * 10,
       setCount: setMenus.length || 18,
     };
   }, [setMenus]);
@@ -316,7 +314,7 @@ export default function WeddingCatalogueClient({
                       KHÁM PHÁ CHI TIẾT →
                     </button>
                     <div className="mt-2.5 space-y-0.5 text-[10px] sm:text-[11px] text-[#57534E] leading-snug">
-                      {cfg.vatNote && <p>* {cfg.vatNote}</p>}
+                      {cfg.vatNote && <p>* {cfg.vatNote.split('.')[0].trim()}</p>}
                       <p>
                         {renderAddressNoOrphan(cfg.address)} •{' '}
                         <a
@@ -836,17 +834,19 @@ export default function WeddingCatalogueClient({
                   <div className="space-y-5 my-auto">
                     <div className="border-y border-[#c59a3f]/35 py-5 sm:py-6 space-y-2.5">
                       <span className="text-[11px] uppercase tracking-[0.22em] text-stone-500 block">
-                        Khoảng giá chính thức ({setCount} Set Menu Mâm 10 Khách)
+                        Khoảng giá chính thức ({setCount} Set Menu Tiệc Cưới)
                       </span>
                       <div className="text-2xl sm:text-4xl font-playfair font-bold text-[#a66a3a]">
-                        {fmt(minPerTable)}đ – {fmt(maxPerTable)}đ
+                        {fmt(minPerGuest)}đ – {fmt(maxPerGuest)}đ
                         <span className="text-sm sm:text-base font-normal text-stone-600 block sm:inline sm:ml-2">
-                          / mâm 10 khách
+                          / khách
                         </span>
                       </div>
-                      <p className="text-xs sm:text-sm text-stone-700 font-light">
-                        Tương đương từ <strong className="font-semibold text-[#1C1917]">{fmt(minPerGuest)}đ đến {fmt(maxPerGuest)}đ / khách</strong>{cfg.menuSubNote ? ` (${cfg.menuSubNote})` : ''}.
-                      </p>
+                      {cfg.menuSubNote && (
+                        <p className="text-xs sm:text-sm text-stone-700 font-light">
+                          {cfg.menuSubNote}
+                        </p>
+                      )}
                     </div>
 
                     {Array.isArray(cfg.menuStandardNotes) && cfg.menuStandardNotes.filter(Boolean).length > 0 && (

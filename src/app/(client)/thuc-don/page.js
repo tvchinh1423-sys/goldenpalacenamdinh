@@ -349,9 +349,12 @@ function MenuContent() {
 
                     <div className="p-3 sm:p-5 bg-[#fcf9f2] border-t border-amber-200 flex flex-col gap-2.5">
                       <div className="flex flex-col sm:flex-row justify-between items-center gap-2">
-                        <span className="text-[11px] sm:text-xs text-gray-600 font-light text-center sm:text-left">
-                          {siteConfig.menuSubNote || siteConfig.vatNote}
-                        </span>
+                        <div className="text-[11px] sm:text-xs text-gray-600 font-light text-center sm:text-left space-y-0.5">
+                          <p>{siteConfig.menuSubNote || siteConfig.vatNote}</p>
+                          {siteConfig.vatNote && siteConfig.menuSubNote && (
+                            <p className="text-[10.5px] text-amber-900/90 font-medium">{siteConfig.vatNote}</p>
+                          )}
+                        </div>
                         <button
                           onClick={() => setIsModalOpen(true)}
                           className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white hover:opacity-90 text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-md cursor-pointer whitespace-nowrap text-center"

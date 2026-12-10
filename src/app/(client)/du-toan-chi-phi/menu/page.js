@@ -80,7 +80,7 @@ export default function Step4Menu() {
             id: r.id,
             title: r.name,
             perTablePrice: Number(r.estimatedPrice) * 10,
-            price: `${new Intl.NumberFormat('vi-VN').format(Number(r.estimatedPrice) * 10)} VNĐ / MÂM 10 KHÁCH`,
+            price: `${new Intl.NumberFormat('vi-VN').format(Number(r.estimatedPrice))} VNĐ / KHÁCH`,
             dishes: safeParseJson(r.dishes, [])
           }));
           setSetMenus(mapped);

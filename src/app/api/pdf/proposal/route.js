@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { getSiteConfig } from '@/lib/site-config';
 import puppeteer from 'puppeteer';
 import { format } from 'date-fns';
 
@@ -31,6 +32,7 @@ export async function GET(request) {
       return NextResponse.json({ error: 'Proposal not found' }, { status: 404 });
     }
 
+    const siteConfig = await getSiteConfig();
     const proposal = lead.proposals[0];
     const preferredVenue = proposal.venues.find(v => v.isPreferred) || proposal.venues[0];
 
@@ -131,15 +133,15 @@ export async function GET(request) {
       <div class="disclaimer">
         <strong>Lưu ý:</strong>
         <ul style="margin: 5px 0 0 0; padding-left: 20px;">
-          <li>Bảng báo giá chưa bao gồm thuế VAT (8% đối với Đồ ăn, Phí hội trường, Nước lọc; 10% đối với Đồ uống: Bia, Nước ngọt, Rượu) và chi phí đồ uống tiêu thụ thực tế.</li>
-          <li>Báo giá có giá trị trong vòng 7 ngày.</li>
+          <li>${siteConfig.vatNote}</li>
+          <li>Chi phí đồ uống được chốt theo số lượng tiêu thụ thực tế sau tiệc.</li>
           <li>Để được hỗ trợ chi tiết, quý khách vui lòng liên hệ chuyên viên tư vấn.</li>
         </ul>
       </div>
 
       <div class="footer">
-        Golden Palace Wedding & Convention Center<br>
-        Hotline: 0900.xxx.xxx | Website: www.goldenpalace.vn<br>
+        ${siteConfig.brandName} — ${siteConfig.brandSubtitle}<br>
+        Hotline: ${siteConfig.hotlineDisplay} | Website: ${siteConfig.websiteUrl}<br>
         Tài liệu được tạo tự động vào ${format(new Date(), 'dd/MM/yyyy HH:mm')}
       </div>
     </body>

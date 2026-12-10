@@ -20,7 +20,7 @@ export const DEFAULT_PRINT_STUDIO_TEXTS = {
   hallEyebrow: 'KHÔNG GIAN TIỆC CƯỚI',
   hallCapacityLabel: 'Sức chứa:',
   hallGuestSuffix: 'khách',
-  hallUnitNote: 'Đơn vị tính: VNĐ (Chưa gồm VAT)',
+  hallUnitNote: 'Đơn vị tính: VNĐ (Chưa gồm thuế GTGT / VAT)',
   hallColStt: 'STT',
   hallColName: 'DANH MỤC',
   hallColUnit: 'ĐV',
@@ -33,7 +33,7 @@ export const DEFAULT_PRINT_STUDIO_TEXTS = {
   // Trang 05 (Dịch vụ bổ sung)
   addonsEyebrow: 'PHẦN DỊCH VỤ BỔ SUNG TIỆC CƯỚI',
   addonsTitle: 'DỊCH VỤ THEO YÊU CẦU',
-  addonsVatTag: 'Báo giá chưa bao gồm VAT',
+  addonsVatTag: 'Báo giá chưa bao gồm thuế GTGT (VAT)',
   addonsEntTitle: '1. GIẢI TRÍ NÂNG CAO',
   addonsAccTitle: '2. PHỤ KIỆN NÂNG CAO',
   addonsColStt: 'STT',
@@ -49,7 +49,7 @@ export const DEFAULT_PRINT_STUDIO_TEXTS = {
   // Trang 06 - 09 (Thực đơn 1 - 16)
   menuEyebrow: 'ẨM THỰC TIỆC CƯỚI CHÍNH THỨC • MÂM 10 KHÁCH',
   menuTitle: 'THỰC ĐƠN TIỆC CƯỚI',
-  menuSubNote: 'Thực phẩm có thể điều chỉnh theo thời giá • Chưa gồm VAT 8%',
+  menuSubNote: 'Thực phẩm có thể điều chỉnh theo thời giá • Báo giá chưa bao gồm thuế GTGT (VAT)',
 
   // Trang 10 (Set 17 - 18 & Quy chuẩn)
   menu10Eyebrow: 'ẨM THỰC TIỆC CƯỚI CAO CẤP • MÂM 10 KHÁCH',
@@ -71,7 +71,7 @@ export const DEFAULT_PRINT_STUDIO_TEXTS = {
   drinksColFee: 'MỨC PHÍ DỊCH VỤ',
   drinksNoteLabel: 'Lưu ý quan trọng:',
   drinksNoteBody:
-    'Nhà hàng không bán đồ uống theo thùng cố định — tiền đồ uống tính theo số lượng thực tế sử dụng sau tiệc. Phí mang vào đã bao gồm đá lạnh, ly cốc, nậm sứ đựng rượu mạnh và nhân viên phục vụ tận bàn (Chưa gồm 10% VAT đồ uống, 8% VAT nước lọc).',
+    'Nhà hàng không bán đồ uống theo thùng cố định — tiền đồ uống tính theo số lượng thực tế sử dụng sau tiệc. Phí mang vào đã bao gồm đá lạnh, ly cốc, nậm sứ đựng rượu mạnh và nhân viên phục vụ tận bàn. Báo giá chưa bao gồm thuế GTGT (VAT). Thuế suất VAT được áp dụng theo quy định hiện hành của Nhà nước tại thời điểm xuất hóa đơn.',
 };
 
 export const DEFAULT_PRINT_STUDIO_CONFIG = {

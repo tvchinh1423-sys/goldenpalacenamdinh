@@ -269,7 +269,7 @@ export default function Step5Estimate() {
 
                 {/* 4. TỔNG CỘNG */}
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 pt-4 text-base sm:text-lg font-bold text-gray-900 border-t-2 border-[#e3a638]">
-                  <span>Tổng Chi Phí Dự Toán Trọn Gói:</span>
+                  <span>Tổng Chi Phí Dự Toán (Chưa gồm thuế GTGT / VAT):</span>
                   <span className="text-2xl sm:text-3xl font-playfair font-bold text-[#a66a3a]">
                     {formatCurrency(pricingBreakdown?.grandTotal || 0)}
                   </span>

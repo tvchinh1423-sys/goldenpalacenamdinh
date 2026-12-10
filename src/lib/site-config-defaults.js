@@ -1,14 +1,14 @@
 export const DEFAULT_COVER_NOTES = [
   'Địa chỉ: 98 Đường Đông A, Phường Nam Định, Tỉnh Ninh Bình.',
   'Quà tặng ưu đãi áp dụng theo từng hội trường cưới và số lượng khách thực tế. Các ưu đãi không có giá trị quy đổi thành tiền mặt.',
-  'Toàn bộ báo giá thực đơn, sảnh tiệc và dịch vụ trong tài liệu chưa bao gồm thuế VAT (8% đối với Đồ ăn & Phí hội trường; 10% đối với Đồ uống).',
+  'Báo giá chưa bao gồm thuế GTGT (VAT). Thuế suất VAT được áp dụng theo quy định hiện hành của Nhà nước tại thời điểm xuất hóa đơn.',
   'Thực đơn tính chuẩn theo mâm 10 khách, thực phẩm có thể điều chỉnh linh hoạt theo thời giá.',
 ];
 
 export const DEFAULT_MENU_STANDARD_NOTES = [
   'Quy chuẩn mâm cỗ: Mâm tiêu chuẩn phục vụ 10 khách ngồi tròn đầy, trang trọng.',
   'Thời giá & Mùa vụ: Thực phẩm tươi sống được nhập mới trong ngày, đơn giá có thể điều chỉnh linh hoạt theo thời giá thị trường.',
-  'Thuế giá trị gia tăng (VAT): Báo giá thực đơn chưa bao gồm 8% VAT đối với đồ ăn & nước lọc.',
+  'Thuế giá trị gia tăng (VAT): Báo giá chưa bao gồm thuế GTGT (VAT). Thuế suất VAT được áp dụng theo quy định hiện hành của Nhà nước tại thời điểm xuất hóa đơn.',
   'Tùy chỉnh thực đơn: Gia đình có thể trao đổi thay đổi món ăn đồng giá theo khẩu vị hai họ hoặc bổ sung Menu Chuyên món / Combo Trẻ em riêng.',
   'Mâm dự phòng & Chốt số lượng: Chốt số lượng mâm chính thức trước ngày cưới 07 ngày; nhà hàng hỗ trợ chuẩn bị mâm dự phòng chu đáo.',
 ];
@@ -36,13 +36,13 @@ export const DEFAULT_SITE_CONFIG = {
   websiteUrl: 'goldenpalacenamdinh.com',
   openHours: '8h00 – 21h00',
   vatNote:
-    'Báo giá chưa bao gồm thuế VAT (8% đối với Đồ ăn, Phí hội trường, Nước lọc; 10% đối với Đồ uống: Bia, Nước ngọt, Rượu).',
+    'Báo giá chưa bao gồm thuế GTGT (VAT). Thuế suất VAT được áp dụng theo quy định hiện hành của Nhà nước tại thời điểm xuất hóa đơn.',
   coverImageUrl: '/images/hd-venues/tang-2-hd-15.jpg',
   coverNotes: DEFAULT_COVER_NOTES,
   addonsNotes: DEFAULT_ADDONS_NOTES,
-  menuSubNote: 'Thực phẩm có thể điều chỉnh theo thời giá • Chưa gồm VAT 8%',
+  menuSubNote: 'Thực phẩm có thể điều chỉnh theo thời giá • Báo giá chưa bao gồm thuế GTGT (VAT)',
   menuStandardNotes: DEFAULT_MENU_STANDARD_NOTES,
   drinksSubNote: 'Chốt theo số lượng thực tế sử dụng sau tiệc',
   drinksNote:
-    'Nhà hàng không bán đồ uống theo thùng cố định — tiền đồ uống tính theo số lượng thực tế sử dụng sau tiệc. Phí mang vào đã bao gồm đá lạnh, ly cốc, nậm sứ đựng rượu mạnh và nhân viên phục vụ tận bàn (Chưa gồm 10% VAT đồ uống, 8% VAT nước lọc).',
+    'Nhà hàng không bán đồ uống theo thùng cố định — tiền đồ uống tính theo số lượng thực tế sử dụng sau tiệc. Phí mang vào đã bao gồm đá lạnh, ly cốc, nậm sứ đựng rượu mạnh và nhân viên phục vụ tận bàn. Báo giá chưa bao gồm thuế GTGT (VAT). Thuế suất VAT được áp dụng theo quy định hiện hành của Nhà nước tại thời điểm xuất hóa đơn.',
 };

@@ -1322,7 +1322,6 @@ export default function PrintBrochureClient({
   const renderSetMenuCard = (menu, isLarge = false) => {
     const dishes = Array.isArray(menu.dishes) ? menu.dishes : [];
     const guestPrice = Number(menu.estimatedPrice ?? menu.pricePerGuest) || 0;
-    const tablePrice = guestPrice * 10;
     const baseMenuPt = Math.max(12, Number(studioConfig.typography.menuFontPt) || 12);
     const menuFontSize = isLarge ? Math.max(12.5, baseMenuPt + 0.5) : baseMenuPt;
 
@@ -1364,9 +1363,6 @@ export default function PrintBrochureClient({
                 onCommit={(num) => updateSetMenuPrice(menu.id, num)}
               />
               <span>₫ / khách</span>
-            </span>
-            <span className="text-[11.5pt] font-bold text-gray-800 whitespace-nowrap">
-              ({fmt(tablePrice)}₫ / mâm 10)
             </span>
           </div>
         </div>
@@ -3129,7 +3125,7 @@ export default function PrintBrochureClient({
                       fontSize: `${studioConfig.typography.bodyFontPt}pt`,
                       ...bStyle,
                     }}
-                    className={`p-3 leading-relaxed ${bWrap.className}`}
+                    className={`px-3 py-2 leading-snug ${bWrap.className}`}
                   >
                     {bWrap.badge}
                     <strong>

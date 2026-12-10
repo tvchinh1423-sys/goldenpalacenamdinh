@@ -50,15 +50,26 @@ async function loadLiveKnowledgeFromDB() {
 
     const siteConfig = await getSiteConfig();
 
-    return { venues, menus, beverages, addOns, siteConfig };
+    const aiVatRule = await prisma.aiRule.findFirst({
+      where: {
+        isActive: true,
+        OR: [
+          { keywords: { contains: 'vat', mode: 'insensitive' } },
+          { keywords: { contains: 'thuế', mode: 'insensitive' } },
+        ],
+      },
+      orderBy: { displayOrder: 'asc' },
+    });
+
+    return { venues, menus, beverages, addOns, siteConfig, aiVatRule };
   } catch (err) {
     console.error('Error loading live knowledge from DB:', err);
-    return { venues: [], menus: [], beverages: [], addOns: [], siteConfig: DEFAULT_SITE_CONFIG };
+    return { venues: [], menus: [], beverages: [], addOns: [], siteConfig: DEFAULT_SITE_CONFIG, aiVatRule: null };
   }
 }
 
 function buildDynamicSystemPrompt(liveData, adminExtraPrompt = '') {
-  const { venues, menus, beverages, addOns, siteConfig = DEFAULT_SITE_CONFIG } = liveData;
+  const { venues, menus, beverages, addOns, siteConfig = DEFAULT_SITE_CONFIG, aiVatRule = null } = liveData;
 
   const weddingVenues = venues.filter((v) => v.isWeddingVenue !== false && v.slug !== 'phong-vip');
   const vipVenue = venues.find((v) => v.slug === 'phong-vip' || v.isWeddingVenue === false);
@@ -147,7 +158,9 @@ ${menuNotesText}
 ${addOnLines.join('\n')}
 ${addonsNotesText}
 6. CHÍNH SÁCH THUẾ VAT:
-   - ${siteConfig.vatNote}
+   - Quy định chung hiển thị công khai: ${siteConfig.vatNote}
+   - Thông tin mức thuế VAT hiện tại trong Kho Tri thức AI Admin (khi khách hỏi trực tiếp mức thuế VAT hiện hành, trả lời theo mức thuế Admin đã cấu hình bên dưới và LUÔN nhắc kèm lưu ý thuế suất chính thức được áp dụng theo quy định hiện hành của Nhà nước tại thời điểm xuất hóa đơn):
+     ${aiVatRule?.answer ? aiVatRule.answer.replace(/\n/g, ' ') : 'Xem hướng dẫn thuế VAT trong phần chỉ dẫn bổ sung từ Admin bên dưới.'}
 ${adminExtraPrompt ? `\n═══ CHỈ DẪN BỔ SUNG TỪ ADMIN ═══\n${adminExtraPrompt}` : ''}
 `.trim();
 }
@@ -311,7 +324,7 @@ function matchAny(text, keywords) {
 }
 
 function generateSmartResponse(msg, liveData) {
-  const { venues, menus, beverages, addOns, siteConfig = DEFAULT_SITE_CONFIG } = liveData;
+  const { venues, menus, beverages, addOns, siteConfig = DEFAULT_SITE_CONFIG, aiVatRule = null } = liveData;
   const hotline = siteConfig.hotlineDisplay || '02286 595959';
   const guestNumberMatch = msg.match(/(\d+)\s*(khách|người|mâm|bàn)/);
 
@@ -433,6 +446,13 @@ function generateSmartResponse(msg, liveData) {
   }
 
   if (matchAny(msg, ['vat', 'thuế', 'hóa đơn', 'xuất vat'])) {
+    if (aiVatRule?.answer) {
+      return {
+        reply: `${aiVatRule.answer}\n\n📌 *Lưu ý chính thức:* ${siteConfig.vatNote}`,
+        suggestions: ['📝 Tính dự toán ngay', `📞 Gọi Hotline ${hotline}`],
+        isFallback: false,
+      };
+    }
     const coverBlock =
       Array.isArray(siteConfig.coverNotes) && siteConfig.coverNotes.filter(Boolean).length > 0
         ? `\n${siteConfig.coverNotes.filter(Boolean).map((n) => `• ${n}`).join('\n')}`

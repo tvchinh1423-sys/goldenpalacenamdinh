@@ -510,9 +510,6 @@ export default function BrochureOnlineClient({
                   <div className="bg-gradient-to-r from-[#1c1917] to-amber-950 text-white p-4">
                     <div className="text-xs font-bold text-[#e3a638] uppercase tracking-wider">{menu.name}</div>
                     <div className="text-base font-playfair font-bold text-amber-100 mt-0.5">{menu.priceLabel}</div>
-                    <div className="text-[11px] text-gray-300 mt-0.5">
-                      Tương đương {fmt(menu.pricePerTable)}đ / mâm 10 khách
-                    </div>
                   </div>
                   <div className="p-4 space-y-2 text-[13px] sm:text-xs">
                     {menu.dishes.map((d, idx) => (
@@ -530,7 +527,7 @@ export default function BrochureOnlineClient({
 
           <div className="pt-2 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <span className="text-xs text-gray-500">
-              Giá chưa bao gồm VAT (8% đồ ăn & phí sảnh; 10% đồ uống). Thực phẩm có thể điều chỉnh theo thời giá.
+              Thực phẩm có thể điều chỉnh theo thời giá • Báo giá chưa bao gồm thuế GTGT (VAT). Thuế suất VAT được áp dụng theo quy định hiện hành của Nhà nước tại thời điểm xuất hóa đơn.
             </span>
             {renderQuickActionButtons()}
           </div>
