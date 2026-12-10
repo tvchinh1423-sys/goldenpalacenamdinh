@@ -483,6 +483,7 @@ model SiteConfig {
   vatNote           String   @default("Báo giá chưa bao gồm thuế VAT (8% đối với Đồ ăn, Phí hội trường, Nước lọc; 10% đối với Đồ uống: Bia, Nước ngọt, Rượu).") @map("vat_note")
   coverImageUrl     String   @default("/images/hd-venues/tang-2-hd-15.jpg") @map("cover_image_url")
   coverNotes        String   @default("[]") @map("cover_notes")
+  bookingSteps      String   @default("[]") @map("booking_steps")
   addonsNotes       String   @default("[]") @map("addons_notes")
   menuSubNote       String   @default("Thực phẩm có thể điều chỉnh theo thời giá • Chưa gồm VAT 8%") @map("menu_sub_note")
   menuStandardNotes String   @default("[]") @map("menu_standard_notes")

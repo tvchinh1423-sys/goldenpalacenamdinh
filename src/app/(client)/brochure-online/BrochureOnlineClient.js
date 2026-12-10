@@ -2,38 +2,9 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
+import { useSiteConfig } from '@/components/guest/SiteConfigContext';
 
 const fmt = (n) => new Intl.NumberFormat('vi-VN').format(Number(n) || 0);
-
-const BOOKING_STEPS = [
-  {
-    step: '01',
-    timing: 'Trước 03 Tháng',
-    title: 'Giữ Lịch Ngày Đẹp & Khảo Sát Sảnh',
-    items: [
-      'Tham quan trực tiếp hội trường phù hợp quy mô khách từ 8h00 – 21h00.',
-      'Chốt ngày đẹp, khung giờ (Trưa / Tối) và đặt cọc giữ sảnh 5.000.000 VNĐ.',
-    ],
-  },
-  {
-    step: '02',
-    timing: 'Trước 01 Tuần',
-    title: 'Thiết Kế Thực Đơn & Ký Hợp Đồng',
-    items: [
-      'Chọn Set Menu từ 18 bộ thực đơn chính thức, chốt số lượng mâm chính thức + dự phòng.',
-      'Chọn dịch vụ nâng cao (Photobooth, MC, Ban nhạc, Nghi thức) và đặt cọc 50% hợp đồng.',
-    ],
-  },
-  {
-    step: '03',
-    timing: 'Trước 01 Ngày',
-    title: 'Cá Nhân Hóa & Bàn Giao Hậu Cần',
-    items: [
-      'Gửi tên dâu rể, ảnh cưới, kịch bản nhạc 4 giai đoạn và thiết kế màn LED qua trang Cá Nhân Hóa.',
-      'Bàn giao thông tin thiệp cưới hai họ và đồ uống mang vào (nếu có).',
-    ],
-  },
-];
 
 export default function BrochureOnlineClient({
   venues = [],
@@ -42,6 +13,7 @@ export default function BrochureOnlineClient({
   corkageFees = [],
   addOns = [],
 }) {
+  const siteConfig = useSiteConfig();
   const [viewMode, setViewMode] = useState('SLIDE'); // 'SLIDE' | 'SCROLL'
   const [slideIndex, setSlideIndex] = useState(0);
   const [priceFilter, setPriceFilter] = useState('ALL'); // ALL | UNDER_400 | 400_550 | OVER_550
@@ -405,8 +377,8 @@ export default function BrochureOnlineClient({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {BOOKING_STEPS.map((st) => (
-              <div key={st.step} className="bg-[#fcf9f2] rounded-2xl border border-amber-200 p-6 flex flex-col justify-between space-y-4">
+            {(Array.isArray(siteConfig.bookingSteps) ? siteConfig.bookingSteps : []).map((st, idx) => (
+              <div key={st.step || idx} className="bg-[#fcf9f2] rounded-2xl border border-amber-200 p-6 flex flex-col justify-between space-y-4">
                 <div>
                   <div className="flex items-center justify-between mb-3">
                     <span className="text-3xl font-playfair font-bold text-[#e3a638]">{st.step}</span>

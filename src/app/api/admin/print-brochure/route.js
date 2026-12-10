@@ -414,6 +414,36 @@ export async function PUT(req) {
             .map((s) => String(s || '').trim())
             .filter(Boolean);
 
+      const nextVatNote = String(siteConfig.vatNote || DEFAULT_SITE_CONFIG.vatNote).trim();
+      const rawCoverNotes = Array.isArray(siteConfig.coverNotes) ? siteConfig.coverNotes : [];
+      const syncedCoverNotes = rawCoverNotes.map((line) => {
+        const txt = String(line || '').trim();
+        return /vat|thuế/i.test(txt) ? nextVatNote : txt;
+      });
+      const rawMenuNotes = Array.isArray(siteConfig.menuStandardNotes)
+        ? siteConfig.menuStandardNotes
+        : [];
+      const syncedMenuNotes = rawMenuNotes.map((line) => {
+        const txt = String(line || '').trim();
+        return /thuế giá trị gia tăng|\bvat\b/i.test(txt)
+          ? `Thuế giá trị gia tăng (VAT): ${nextVatNote}`
+          : txt;
+      });
+
+      const rawBookingSteps = Array.isArray(siteConfig.bookingSteps)
+        ? siteConfig.bookingSteps
+        : DEFAULT_SITE_CONFIG.bookingSteps;
+      const cleanedBookingSteps = rawBookingSteps
+        .map((st, idx) => ({
+          step: String(st?.step || String(idx + 1).padStart(2, '0')).trim(),
+          timing: String(st?.timing || '').trim(),
+          title: String(st?.title || '').trim(),
+          items: Array.isArray(st?.items)
+            ? st.items.map((x) => String(x || '').trim()).filter(Boolean)
+            : [],
+        }))
+        .filter((st) => st.title || st.items.length > 0);
+
       const updatePayload = {
         brandName: String(siteConfig.brandName || DEFAULT_SITE_CONFIG.brandName).trim(),
         brandSubtitle: String(
@@ -427,12 +457,13 @@ export async function PUT(req) {
         hotlineDisplay: hotlineDisp,
         websiteUrl: String(siteConfig.websiteUrl || DEFAULT_SITE_CONFIG.websiteUrl).trim(),
         openHours: String(siteConfig.openHours || DEFAULT_SITE_CONFIG.openHours).trim(),
-        vatNote: String(siteConfig.vatNote || DEFAULT_SITE_CONFIG.vatNote).trim(),
+        vatNote: nextVatNote,
         coverImageUrl: String(
           siteConfig.coverImageUrl || DEFAULT_SITE_CONFIG.coverImageUrl
         ).trim(),
-        coverNotes: JSON.stringify(
-          Array.isArray(siteConfig.coverNotes) ? siteConfig.coverNotes : []
+        coverNotes: JSON.stringify(syncedCoverNotes),
+        bookingSteps: JSON.stringify(
+          cleanedBookingSteps.length > 0 ? cleanedBookingSteps : DEFAULT_SITE_CONFIG.bookingSteps
         ),
         addonsNotes: JSON.stringify(cleanedAddonsNotes),
         menuSubNote: String(
@@ -440,11 +471,7 @@ export async function PUT(req) {
             printStudioConfig?.texts?.menuSubNote ??
             DEFAULT_SITE_CONFIG.menuSubNote
         ).trim(),
-        menuStandardNotes: JSON.stringify(
-          Array.isArray(siteConfig.menuStandardNotes)
-            ? siteConfig.menuStandardNotes
-            : []
-        ),
+        menuStandardNotes: JSON.stringify(syncedMenuNotes),
         drinksSubNote: String(
           siteConfig.drinksSubNote ??
             printStudioConfig?.texts?.drinksSubNote ??

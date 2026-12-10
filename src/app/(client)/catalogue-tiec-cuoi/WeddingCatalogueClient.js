@@ -54,36 +54,6 @@ function sanitizeWeddingText(str = '') {
     .trim();
 }
 
-const BOOKING_STEPS = [
-  {
-    step: '01',
-    timing: 'Trước 03 Tháng',
-    title: 'Giữ Lịch Ngày Đẹp & Khảo Sát Sảnh Cưới',
-    items: [
-      'Tham quan trực tiếp các sảnh tiệc cưới phù hợp quy mô khách mời từ 8h00 – 21h00 hàng ngày.',
-      'Chốt ngày đẹp, khung giờ lễ cưới (Trưa / Tối) và đặt cọc giữ sảnh 5.000.000 VNĐ.',
-    ],
-  },
-  {
-    step: '02',
-    timing: 'Trước 01 Tuần',
-    title: 'Chọn Thực Đơn Cưới & Ký Hợp Đồng',
-    items: [
-      'Lựa chọn bộ thực đơn tiệc cưới từ 18 Set chính thức, chốt số lượng mâm chính thức + dự phòng.',
-      'Chọn dịch vụ bổ sung (Photobooth, MC lễ cưới, Ban nhạc, Nghi thức sân khấu) và đặt cọc 50%.',
-    ],
-  },
-  {
-    step: '03',
-    timing: 'Trước 01 Ngày',
-    title: 'Cá Nhân Hóa Lễ Cưới & Bàn Giao Hậu Cần',
-    items: [
-      'Gửi tên dâu rể, ảnh cưới, kịch bản âm nhạc 4 giai đoạn và thiết kế phông LED qua trang Cá Nhân Hóa.',
-      'Bàn giao thông tin thiệp cưới hai họ và đồ uống gia đình mang vào (nếu có).',
-    ],
-  },
-];
-
 export default function WeddingCatalogueClient({
   venues = [],
   setMenus = [],
@@ -523,6 +493,20 @@ export default function WeddingCatalogueClient({
 
           /* ═══ QUY TRÌNH & CHÍNH SÁCH ĐẶT TIỆC CƯỚI ═══ */
           if (pg.type === 'process') {
+            const bookingSteps =
+              Array.isArray(cfg.bookingSteps) && cfg.bookingSteps.length > 0
+                ? cfg.bookingSteps
+                : DEFAULT_SITE_CONFIG.bookingSteps;
+            const vatNormalized = String(cfg.vatNote || '').trim().toLowerCase();
+            const extraCoverNotes = (Array.isArray(cfg.coverNotes) ? cfg.coverNotes : [])
+              .map((n) => String(n || '').trim())
+              .filter(
+                (n) =>
+                  n &&
+                  n.toLowerCase() !== vatNormalized &&
+                  !n.toLowerCase().includes('báo giá chưa bao gồm thuế gtgt')
+              );
+
             return (
               <section
                 key={pg.id}
@@ -534,7 +518,7 @@ export default function WeddingCatalogueClient({
                       {pageNo} • Lộ Trình &amp; Chính Sách Cưới
                     </span>
                     <h2 className="text-xl sm:text-3xl font-playfair font-bold text-[#1C1917] leading-tight">
-                      Quy Trình Đặt Tiệc Cưới 3 Giai Đoạn
+                      Quy Trình Đặt Tiệc Cưới {bookingSteps.length} Giai Đoạn
                     </h2>
                     <p className="text-xs sm:text-sm text-stone-600 font-light">
                       Đồng hành cùng cô dâu chú rể và hai bên gia đình từ lúc giữ ngày đẹp đến ngày đón tiệc.
@@ -543,15 +527,15 @@ export default function WeddingCatalogueClient({
 
                   <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar pr-0.5">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-5">
-                      {BOOKING_STEPS.map((st) => (
+                      {bookingSteps.map((st, sIdx) => (
                         <div
-                          key={st.step}
+                          key={st.step || sIdx}
                           className="rounded-2xl bg-white/85 border border-[#c59a3f]/35 p-4 sm:p-5 space-y-2.5 flex flex-col justify-between"
                         >
                           <div className="space-y-2">
                             <div className="flex items-center justify-between">
                               <span className="text-2xl font-playfair font-bold text-[#c59a3f]">
-                                {st.step}
+                                {st.step || String(sIdx + 1).padStart(2, '0')}
                               </span>
                               <span className="px-2.5 py-0.5 rounded-full bg-[#1C1917] text-amber-200 text-[10px] font-bold">
                                 {st.timing}
@@ -561,7 +545,7 @@ export default function WeddingCatalogueClient({
                               {st.title}
                             </h3>
                             <ul className="space-y-1.5 text-xs text-stone-700 font-light leading-relaxed">
-                              {st.items.map((txt, idx) => (
+                              {(st.items || []).map((txt, idx) => (
                                 <li key={idx}>• {txt}</li>
                               ))}
                             </ul>
@@ -575,9 +559,9 @@ export default function WeddingCatalogueClient({
                         <strong className="text-[#a66a3a]">Chính sách thuế &amp; báo giá Tiệc Cưới:</strong>{' '}
                         {cfg.vatNote}
                       </p>
-                      {Array.isArray(cfg.coverNotes) && cfg.coverNotes.filter(Boolean).length > 0 && (
+                      {extraCoverNotes.length > 0 && (
                         <ul className="space-y-0.5 text-[11px] text-stone-600">
-                          {cfg.coverNotes.filter(Boolean).map((note, nIdx) => (
+                          {extraCoverNotes.map((note, nIdx) => (
                             <li key={nIdx}>• {note}</li>
                           ))}
                         </ul>

@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import {
   DEFAULT_ADDONS_NOTES,
+  DEFAULT_BOOKING_STEPS,
   DEFAULT_COVER_NOTES,
   DEFAULT_MENU_STANDARD_NOTES,
   DEFAULT_SITE_CONFIG,
@@ -19,7 +20,7 @@ function safeParseNotes(str, fallback) {
   }
 }
 
-export { DEFAULT_SITE_CONFIG, DEFAULT_COVER_NOTES, DEFAULT_MENU_STANDARD_NOTES, DEFAULT_ADDONS_NOTES };
+export { DEFAULT_SITE_CONFIG, DEFAULT_COVER_NOTES, DEFAULT_BOOKING_STEPS, DEFAULT_MENU_STANDARD_NOTES, DEFAULT_ADDONS_NOTES };
 
 export async function getSiteConfig() {
   try {
@@ -50,6 +51,7 @@ export async function getSiteConfig() {
       vatNote: row.vatNote || DEFAULT_SITE_CONFIG.vatNote,
       coverImageUrl: row.coverImageUrl || DEFAULT_SITE_CONFIG.coverImageUrl,
       coverNotes: safeParseNotes(row.coverNotes, DEFAULT_COVER_NOTES),
+      bookingSteps: safeParseNotes(row.bookingSteps, DEFAULT_BOOKING_STEPS),
       addonsNotes: safeParseNotes(row.addonsNotes, DEFAULT_ADDONS_NOTES),
       menuSubNote: row.menuSubNote ?? DEFAULT_SITE_CONFIG.menuSubNote,
       menuStandardNotes: safeParseNotes(row.menuStandardNotes, DEFAULT_MENU_STANDARD_NOTES),

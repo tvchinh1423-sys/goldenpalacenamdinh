@@ -81,7 +81,14 @@ function buildDynamicSystemPrompt(liveData, adminExtraPrompt = '') {
       .map((p) => `${p.guestRangeMin}-${p.guestRangeMax} khách: ${fmt(p.price)}đ`)
       .join('; ');
     const decorLine = v.decorPolicy ? ` Chính sách Decor: ${v.decorPolicy}.` : '';
-    return `- ${v.name} (/${v.slug || ''}): Sức chứa ${v.minGuests}–${v.maxGuests} khách (${v.floorTag || ''}).${v.fixedPackageName ? ` Tên gói: ${v.fixedPackageName}.` : ''} Gói cố định gồm ${pkgItems.length} hạng mục (Ưu đãi ${promo}${v.fixedPackageDiscountNote ? ` - ${v.fixedPackageDiscountNote}` : ''}).${decorLine}${pricingText ? ` Bảng phí sảnh: ${pricingText}.` : ''}`;
+    const bookingStepsText = (Array.isArray(siteConfig.bookingSteps) ? siteConfig.bookingSteps : [])
+    .map(
+      (st) =>
+        `   - Giai đoạn ${st.step} (${st.timing}) — ${st.title}: ${(st.items || []).join(' ')}`
+    )
+    .join('\n');
+
+  return `- ${v.name} (/${v.slug || ''}): Sức chứa ${v.minGuests}–${v.maxGuests} khách (${v.floorTag || ''}).${v.fixedPackageName ? ` Tên gói: ${v.fixedPackageName}.` : ''} Gói cố định gồm ${pkgItems.length} hạng mục (Ưu đãi ${promo}${v.fixedPackageDiscountNote ? ` - ${v.fixedPackageDiscountNote}` : ''}).${decorLine}${pricingText ? ` Bảng phí sảnh: ${pricingText}.` : ''}`;
   });
 
   const vipSection = vipVenue
@@ -125,6 +132,13 @@ function buildDynamicSystemPrompt(liveData, adminExtraPrompt = '') {
       ? siteConfig.coverNotes.filter(Boolean).map((n) => `   - ${n}`).join('\n')
       : '';
 
+  const bookingStepsText = (Array.isArray(siteConfig.bookingSteps) ? siteConfig.bookingSteps : [])
+    .map(
+      (st) =>
+        `   - Giai đoạn ${st.step} (${st.timing}) — ${st.title}: ${(st.items || []).join(' ')}`
+    )
+    .join('\n');
+
   return `
 Bạn là Trợ lý AI Tư vấn Tiệc cưới & Sự kiện của ${siteConfig.brandName} (${siteConfig.brandSubtitle}).
 
@@ -161,6 +175,8 @@ ${addonsNotesText}
    - Quy định chung hiển thị công khai: ${siteConfig.vatNote}
    - Thông tin mức thuế VAT hiện tại trong Kho Tri thức AI Admin (khi khách hỏi trực tiếp mức thuế VAT hiện hành, trả lời theo mức thuế Admin đã cấu hình bên dưới và LUÔN nhắc kèm lưu ý thuế suất chính thức được áp dụng theo quy định hiện hành của Nhà nước tại thời điểm xuất hóa đơn):
      ${aiVatRule?.answer ? aiVatRule.answer.replace(/\n/g, ' ') : 'Xem hướng dẫn thuế VAT trong phần chỉ dẫn bổ sung từ Admin bên dưới.'}
+7. QUY TRÌNH ĐẶT TIỆC CƯỚI (ĐỒNG BỘ TỪ ADMIN):
+${bookingStepsText}
 ${adminExtraPrompt ? `\n═══ CHỈ DẪN BỔ SUNG TỪ ADMIN ═══\n${adminExtraPrompt}` : ''}
 `.trim();
 }
@@ -202,7 +218,8 @@ function isLiveKnowledgeQuery(msg, liveData) {
     'thực đơn', 'menu', 'set', 'mâm cỗ', 'giá cỗ', 'món ăn', 'trẻ em',
     'đồ uống', 'bia', 'rượu', 'nước ngọt', 'nước lọc', 'mang vào', 'phí nút chai', 'đá lạnh',
     'vat', 'thuế', 'hóa đơn', 'ưu đãi', 'khuyến mãi', 'thời gian áp dụng', '2026', '2027',
-    'catalogue', 'brochure', 'chương trình', 'địa chỉ', 'ở đâu', 'giờ mở', 'đón khách', 'hotline', 'số điện thoại', 'liên hệ', 'dự toán'
+    'catalogue', 'brochure', 'chương trình', 'địa chỉ', 'ở đâu', 'giờ mở', 'đón khách', 'hotline', 'số điện thoại', 'liên hệ', 'dự toán',
+    'quy trình', 'đặt cọc', 'tiền cọc', 'cọc giữ', 'giai đoạn', 'giữ ngày', 'giữ sảnh'
   ];
   if (matchAny(msg, liveKeywords)) return true;
   if ((liveData?.addOns || []).some((a) => a?.name && msg.includes(a.name.toLowerCase()))) return true;
@@ -461,6 +478,18 @@ function generateSmartResponse(msg, liveData) {
       reply:
         `Dạ về chính sách thuế tại ${siteConfig.brandName}:\n• ${siteConfig.vatNote}${coverBlock}\n\n👉 Tự tính chi phí tại: **[Dự toán Chi phí](/du-toan-chi-phi)** ạ!`,
       suggestions: ['📝 Tính dự toán ngay', `📞 Gọi Hotline ${hotline}`],
+      isFallback: false,
+    };
+  }
+
+  if (matchAny(msg, ['quy trình', 'đặt cọc', 'tiền cọc', 'cọc giữ', 'giai đoạn', 'giữ ngày', 'giữ sảnh'])) {
+    const steps = Array.isArray(siteConfig.bookingSteps) ? siteConfig.bookingSteps : [];
+    const stepLines = steps.map(
+      (st) => `• **${st.step}. ${st.title}** *(${st.timing})*:\n  - ${(st.items || []).join('\n  - ')}`
+    );
+    return {
+      reply: `Dạ **Quy trình đặt tiệc cưới ${steps.length} giai đoạn** tại ${siteConfig.brandName}:\n\n${stepLines.join('\n\n')}\n\n👉 Xem chi tiết tại **[Catalogue Tiệc Cưới](/catalogue-tiec-cuoi)** hoặc **[Dự toán Chi phí](/du-toan-chi-phi)** ạ!`,
+      suggestions: ['📖 Mở Catalogue Tiệc Cưới', '📝 Tính Dự toán ngay', `📞 Hotline ${hotline}`],
       isFallback: false,
     };
   }

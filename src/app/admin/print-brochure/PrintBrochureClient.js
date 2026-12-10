@@ -325,6 +325,13 @@ export default function PrintBrochureClient({
   const [addressState, setAddressState] = useState(cfg.address);
   const [hotlineState, setHotlineState] = useState(cfg.hotline);
   const [vatNoteState, setVatNoteState] = useState(cfg.vatNote);
+  const [bookingStepsState, setBookingStepsState] = useState(() =>
+    structuredClone(
+      Array.isArray(cfg.bookingSteps) && cfg.bookingSteps.length > 0
+        ? cfg.bookingSteps
+        : DEFAULT_SITE_CONFIG.bookingSteps
+    )
+  );
   const [addonsNotes, setAddonsNotes] = useState(() =>
     structuredClone(
       Array.isArray(cfg.addonsNotes) && cfg.addonsNotes.length > 0
@@ -1059,6 +1066,9 @@ export default function PrintBrochureClient({
     setAddressState(cfg.address);
     setHotlineState(cfg.hotline);
     setVatNoteState(cfg.vatNote);
+    setBookingStepsState(
+      structuredClone(cfg.bookingSteps || DEFAULT_SITE_CONFIG.bookingSteps)
+    );
     setAddonsNotes(structuredClone(cfg.addonsNotes || DEFAULT_SITE_CONFIG.addonsNotes));
     setMenuSubNoteState(cfg.menuSubNote ?? DEFAULT_SITE_CONFIG.menuSubNote);
     setDrinksSubNoteState(cfg.drinksSubNote ?? DEFAULT_SITE_CONFIG.drinksSubNote);
@@ -1102,6 +1112,7 @@ export default function PrintBrochureClient({
       vatNote: vatNoteState,
       coverImageUrl,
       coverNotes,
+      bookingSteps: bookingStepsState,
       addonsNotes,
       menuSubNote: menuSubNoteState,
       menuStandardNotes,
@@ -1181,6 +1192,9 @@ export default function PrintBrochureClient({
           if (d.siteConfig.coverImageUrl) setCoverImageUrl(d.siteConfig.coverImageUrl);
           if (Array.isArray(d.siteConfig.coverNotes)) {
             setCoverNotes(structuredClone(d.siteConfig.coverNotes));
+          }
+          if (Array.isArray(d.siteConfig.bookingSteps)) {
+            setBookingStepsState(structuredClone(d.siteConfig.bookingSteps));
           }
           if (Array.isArray(d.siteConfig.addonsNotes)) {
             setAddonsNotes(structuredClone(d.siteConfig.addonsNotes));
@@ -1709,11 +1723,22 @@ export default function PrintBrochureClient({
                               <EditableText
                                 value={note}
                                 editMode={editMode && isAdmin}
-                                onCommit={(val) =>
+                                onCommit={(val) => {
+                                  const cleanVal = String(val || '').trim();
                                   setCoverNotes((prev) =>
-                                    prev.map((n, i) => (i === idx ? val : n))
-                                  )
-                                }
+                                    prev.map((n, i) => (i === idx ? cleanVal : n))
+                                  );
+                                  if (/vat|thuế/i.test(note) || /\bvat\b/i.test(cleanVal)) {
+                                    setVatNoteState(cleanVal);
+                                    setMenuStandardNotes((prev) =>
+                                      prev.map((n) =>
+                                        /thuế giá trị gia tăng|\bvat\b/i.test(String(n || ''))
+                                          ? `Thuế giá trị gia tăng (VAT): ${cleanVal}`
+                                          : n
+                                      )
+                                    );
+                                  }
+                                }}
                                 className="flex-1"
                               />
                               {editMode && isAdmin && (
@@ -2791,11 +2816,23 @@ export default function PrintBrochureClient({
                         <EditableText
                           value={line}
                           editMode={editMode && isAdmin}
-                          onCommit={(val) =>
+                          onCommit={(val) => {
+                            const cleanVal = String(val || '').trim();
                             setMenuStandardNotes((prev) =>
-                              prev.map((n, i) => (i === idx ? val : n))
-                            )
-                          }
+                              prev.map((n, i) => (i === idx ? cleanVal : n))
+                            );
+                            if (/thuế giá trị gia tăng|\bvat\b/i.test(line)) {
+                              const stripped = cleanVal
+                                .replace(/^Thuế giá trị gia tăng\s*\(VAT\)\s*:\s*/i, '')
+                                .trim();
+                              if (stripped) {
+                                setVatNoteState(stripped);
+                                setCoverNotes((prev) =>
+                                  prev.map((n) => (/vat|thuế/i.test(String(n || '')) ? stripped : n))
+                                );
+                              }
+                            }
+                          }}
                           className="flex-1"
                         />
                         {editMode && isAdmin && (
@@ -3765,14 +3802,94 @@ export default function PrintBrochureClient({
                 </div>
                 <div>
                   <label className="block text-[10px] text-amber-200 mb-0.5">
-                    Ghi chú VAT
+                    Giờ mở cửa đón khách
+                  </label>
+                  <input
+                    type="text"
+                    value={openHoursState}
+                    onChange={(e) => setOpenHoursState(e.target.value)}
+                    className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-amber-200 mb-0.5">
+                    Ghi chú VAT (tự động đồng bộ sang Trang 01, 10, Catalogue, Thực đơn &amp; Dự toán)
                   </label>
                   <textarea
                     rows={3}
                     value={vatNoteState}
-                    onChange={(e) => setVatNoteState(e.target.value)}
+                    onChange={(e) => {
+                      const nextVat = e.target.value;
+                      setVatNoteState(nextVat);
+                      setCoverNotes((prev) =>
+                        prev.map((n) => (/vat|thuế/i.test(String(n || '')) ? nextVat : n))
+                      );
+                      setMenuStandardNotes((prev) =>
+                        prev.map((n) =>
+                          /thuế giá trị gia tăng|\bvat\b/i.test(String(n || ''))
+                            ? `Thuế giá trị gia tăng (VAT): ${nextVat}`
+                            : n
+                        )
+                      );
+                    }}
                     className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white resize-none"
                   />
+                </div>
+
+                <div className="pt-2 border-t border-stone-800 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
+                      Quy trình 3 Giai đoạn (Catalogue, Dự toán &amp; AI)
+                    </span>
+                  </div>
+                  {bookingStepsState.map((st, sIdx) => (
+                    <div
+                      key={st.step || sIdx}
+                      className="p-2 rounded bg-stone-800/80 border border-stone-700 space-y-1.5"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold text-[10px]">
+                          {st.step || String(sIdx + 1).padStart(2, '0')}
+                        </span>
+                        <input
+                          type="text"
+                          value={st.timing || ''}
+                          placeholder="Mốc thời gian..."
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setBookingStepsState((prev) =>
+                              prev.map((item, idx) => (idx === sIdx ? { ...item, timing: val } : item))
+                            );
+                          }}
+                          className="flex-1 px-1.5 py-0.5 bg-stone-900 border border-stone-700 rounded text-white text-[10.5px]"
+                        />
+                      </div>
+                      <input
+                        type="text"
+                        value={st.title || ''}
+                        placeholder="Tiêu đề giai đoạn..."
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setBookingStepsState((prev) =>
+                            prev.map((item, idx) => (idx === sIdx ? { ...item, title: val } : item))
+                          );
+                        }}
+                        className="w-full px-1.5 py-1 bg-stone-900 border border-stone-700 rounded text-amber-100 font-semibold text-[10.5px]"
+                      />
+                      <textarea
+                        rows={3}
+                        value={(st.items || []).join('\n')}
+                        placeholder="Mỗi dòng là một gạch đầu dòng..."
+                        onChange={(e) => {
+                          const lines = e.target.value.split('\n');
+                          setBookingStepsState((prev) =>
+                            prev.map((item, idx) => (idx === sIdx ? { ...item, items: lines } : item))
+                          );
+                        }}
+                        className="w-full px-1.5 py-1 bg-stone-900 border border-stone-700 rounded text-stone-200 text-[10px] leading-snug resize-y"
+                      />
+                    </div>
+                  ))}
                 </div>
               </div>
             )}

@@ -2,9 +2,11 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useEstimate } from '@/components/guest/EstimateContext';
+import { useSiteConfig } from '@/components/guest/SiteConfigContext';
 
 export default function CostEstimateStep1() {
   const { estimateData, updateEstimate } = useEstimate();
+  const siteConfig = useSiteConfig();
   const { guestCount, session, date } = estimateData;
 
   const [groomName, setGroomName] = useState(estimateData.groomName || '');
@@ -219,44 +221,29 @@ export default function CostEstimateStep1() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-2xl bg-[#fcf9f2] border border-amber-200/60 relative flex flex-col justify-between">
-              <div>
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#e3a638] to-[#a66a3a] text-white flex items-center justify-center font-bold text-sm mb-4 shadow-md">
-                  1
+            {(Array.isArray(siteConfig.bookingSteps) ? siteConfig.bookingSteps : []).map((st, idx) => (
+              <div
+                key={st.step || idx}
+                className="p-6 rounded-2xl bg-[#fcf9f2] border border-amber-200/60 relative flex flex-col justify-between"
+              >
+                <div>
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#e3a638] to-[#a66a3a] text-white flex items-center justify-center font-bold text-sm mb-4 shadow-md">
+                    {st.step || idx + 1}
+                  </div>
+                  <h4 className="text-lg font-playfair font-bold text-gray-900 mb-2">
+                    {st.title}
+                  </h4>
+                  <ul className="space-y-1.5 text-xs text-gray-600 font-light leading-relaxed">
+                    {(st.items || []).map((txt, i) => (
+                      <li key={i}>• {txt}</li>
+                    ))}
+                  </ul>
                 </div>
-                <h4 className="text-lg font-playfair font-bold text-gray-900 mb-2">Giai Đoạn 1: Khảo Sát & Giữ Ngày</h4>
-                <p className="text-xs text-gray-600 font-light leading-relaxed">
-                  Quý khách khảo sát thực tế 4 hội trường hoàng gia, chọn ngày tiệc và đặt cọc 5.000.000 VNĐ để giữ sảnh và khóa ngày đẹp.
-                </p>
+                <span className="text-[10px] uppercase font-bold text-[#a66a3a] mt-4 block">
+                  {st.timing}
+                </span>
               </div>
-              <span className="text-[10px] uppercase font-bold text-[#a66a3a] mt-4 block">Trước ngày cưới 3 tháng</span>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#fcf9f2] border border-amber-200/60 relative flex flex-col justify-between">
-              <div>
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#e3a638] to-[#a66a3a] text-white flex items-center justify-center font-bold text-sm mb-4 shadow-md">
-                  2
-                </div>
-                <h4 className="text-lg font-playfair font-bold text-gray-900 mb-2">Giai Đoạn 2: Chốt Menu & Hợp Đồng</h4>
-                <p className="text-xs text-gray-600 font-light leading-relaxed">
-                  Chốt số lượng mâm chính thức, chọn set menu ẩm thực tinh hoa 10 món, ký hợp đồng kinh tế và đặt cọc 50% tổng giá trị tiệc.
-                </p>
-              </div>
-              <span className="text-[10px] uppercase font-bold text-[#a66a3a] mt-4 block">Trước ngày cưới 1 tháng</span>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-[#fcf9f2] border border-amber-200/60 relative flex flex-col justify-between">
-              <div>
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#e3a638] to-[#a66a3a] text-white flex items-center justify-center font-bold text-sm mb-4 shadow-md">
-                  3
-                </div>
-                <h4 className="text-lg font-playfair font-bold text-gray-900 mb-2">Giai Đoạn 3: Bàn Giao & Đón Tiệc</h4>
-                <p className="text-xs text-gray-600 font-light leading-relaxed">
-                  Bàn giao danh sách khách VIP, kịch bản âm thanh ánh sáng, phông LED trình chiếu và chạy tổng duyệt trước giờ đón khách.
-                </p>
-              </div>
-              <span className="text-[10px] uppercase font-bold text-[#a66a3a] mt-4 block">Trước ngày cưới 1 ngày</span>
-            </div>
+            ))}
           </div>
 
           {/* DỊCH VỤ CƯỚI NỔI BẬT */}
