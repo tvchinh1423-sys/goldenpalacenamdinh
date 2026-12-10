@@ -95,7 +95,7 @@ export const DEFAULT_PRINT_STUDIO_CONFIG = {
     pagePadXmm: 12,
     sectionGapPx: 12,
     tableCellPadY: 5,
-    coverPhotoHeightMm: 102,
+    coverPhotoHeightMm: 53,
     hallPhotoHeightMm: 46,
   },
   blockStyles: {},

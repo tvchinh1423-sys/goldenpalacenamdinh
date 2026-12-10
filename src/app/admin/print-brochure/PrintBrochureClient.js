@@ -652,13 +652,42 @@ export default function PrintBrochureClient({
 
   const getCropStyle = (imageKey) => {
     const c = studioConfig.imageCrops?.[imageKey];
-    if (!c) return { objectPosition: '50% 50%' };
+    if (!c) {
+      return {
+        objectPosition: imageKey === 'cover-hero' ? '50% 38%' : '50% 50%',
+      };
+    }
     const zoom = Number(c.zoom) || 1;
     return {
       objectPosition: `${c.posX ?? 50}% ${c.posY ?? 50}%`,
       transform: zoom > 1 ? `scale(${zoom})` : undefined,
       transformOrigin: `${c.posX ?? 50}% ${c.posY ?? 50}%`,
     };
+  };
+
+  const preventLastWordOrphan = (str = '') => {
+    const clean = String(str || '').trim().replace(/Tỉnh Ninh Bình/g, 'Tỉnh\u00A0Ninh\u00A0Bình');
+    const lastSpace = clean.lastIndexOf(' ');
+    if (lastSpace <= 0) return clean;
+    return `${clean.slice(0, lastSpace)}\u00A0${clean.slice(lastSpace + 1)}`;
+  };
+
+  const renderQrCaption = (captionStr = '', domainStr = '') => {
+    const cleanDomain = String(domainStr || '').trim();
+    const upperCap = String(captionStr || '').trim();
+    if (!cleanDomain) return preventLastWordOrphan(upperCap);
+    const re = new RegExp(`(${cleanDomain.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'i');
+    const parts = upperCap.split(re);
+    if (parts.length < 3) return preventLastWordOrphan(upperCap);
+    return (
+      <>
+        <span>{parts[0].trim()}</span>
+        <span className="block whitespace-nowrap font-extrabold tracking-tight text-[9.5px] my-0.5">
+          {cleanDomain.toUpperCase()}
+        </span>
+        <span>{preventLastWordOrphan(parts.slice(2).join('').trim())}</span>
+      </>
+    );
   };
 
   const addCustomBox = () => {
@@ -1505,8 +1534,8 @@ export default function PrintBrochureClient({
             className="print-a4-page w-[210mm] h-[296mm] box-border overflow-hidden flex flex-col justify-between bg-white shadow-2xl mx-auto mb-6"
           >
             <div
-              className="flex flex-col"
-              style={{ gap: `${studioConfig.spacing.sectionGapPx}px` }}
+              className="flex-1 flex flex-col justify-between min-h-0 pb-3"
+              style={{ gap: `${Math.max(14, Number(studioConfig.spacing.sectionGapPx) || 12)}px` }}
             >
               {(studioConfig.pageBlockOrder?.cover || [
                 'header',
@@ -1589,11 +1618,11 @@ export default function PrintBrochureClient({
                       key={blockName}
                       onClick={bWrap.onClick}
                       style={bStyle}
-                      className={`space-y-1.5 pt-0.5 ${bWrap.className}`}
+                      className={`space-y-2 pt-1 ${bWrap.className}`}
                     >
                       {bWrap.badge}
                       <span
-                        className="inline-block px-3 py-1 text-[10px] font-bold uppercase tracking-widest"
+                        className="inline-block px-3.5 py-1 text-[10.5px] font-bold uppercase tracking-widest"
                         style={{
                           border: `1px solid ${activeBorder}`,
                           backgroundColor: activeTint,
@@ -1606,7 +1635,7 @@ export default function PrintBrochureClient({
                           onCommit={(val) => setText('coverBadge', val)}
                         />
                       </span>
-                      <h2 className="text-[25pt] font-playfair font-bold uppercase leading-[1.15]">
+                      <h2 className="text-[28pt] font-playfair font-bold uppercase leading-[1.15]">
                         <EditableText
                           value={programTitleState}
                           editMode={editMode && isAdmin}
@@ -1620,24 +1649,31 @@ export default function PrintBrochureClient({
                           }}
                         />
                       </h2>
-                      <p className="text-sm font-bold">
-                        <EditableText
-                          value={getText('coverPeriodLabel')}
-                          editMode={editMode && isAdmin}
-                          onCommit={(val) => setText('coverPeriodLabel', val)}
-                        />{' '}
-                        <EditableText
-                          value={promoPeriod}
-                          editMode={editMode && isAdmin}
-                          onCommit={setPromoPeriod}
-                          className="underline"
-                        />
-                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5pt] font-bold pt-0.5">
+                        <p>
+                          <EditableText
+                            value={getText('coverPeriodLabel')}
+                            editMode={editMode && isAdmin}
+                            onCommit={(val) => setText('coverPeriodLabel', val)}
+                          />{' '}
+                          <EditableText
+                            value={promoPeriod}
+                            editMode={editMode && isAdmin}
+                            onCommit={setPromoPeriod}
+                            className="underline"
+                          />
+                        </p>
+                        <p className="text-[10.5pt] text-gray-800 whitespace-nowrap">
+                          <span>{getText('releaseDateLabel')}</span>{' '}
+                          <span className="dynamic-release-date font-bold">{releaseDate}</span>
+                        </p>
+                      </div>
                     </div>
                   );
                 }
 
                 if (blockName === 'hero') {
+                  const heroHeightMm = Math.min(Number(studioConfig.spacing.coverPhotoHeightMm) || 53, 60);
                   return (
                     <div
                       key={blockName}
@@ -1654,10 +1690,10 @@ export default function PrintBrochureClient({
                         }
                       }}
                       style={{
-                        height: `${studioConfig.spacing.coverPhotoHeightMm}mm`,
+                        height: `${heroHeightMm}mm`,
                         border: `2px solid ${activeBorder}`,
                       }}
-                      className={`relative w-full overflow-hidden bg-stone-100 ${
+                      className={`relative w-full overflow-hidden bg-stone-100 shrink-0 ${
                         editMode && isAdmin ? 'cursor-pointer group' : ''
                       }`}
                     >
@@ -1666,8 +1702,13 @@ export default function PrintBrochureClient({
                         alt="Không gian sảnh Tiệc Cưới Golden Palace Nam Định"
                         loading="eager"
                         decoding="sync"
-                        style={getCropStyle('cover-hero')}
-                        className={`w-full h-full object-cover ${imgTone}`}
+                        style={{
+                          ...getCropStyle('cover-hero'),
+                          ...(isBW
+                            ? { filter: 'grayscale(100%) brightness(1.12) contrast(1.05)' }
+                            : {}),
+                        }}
+                        className="w-full h-full object-cover"
                       />
                       {editMode && isAdmin && (
                         <span className="print:hidden absolute bottom-2 right-2 px-3 py-1.5 rounded-lg bg-black/80 text-amber-300 text-xs font-bold">
@@ -1686,14 +1727,14 @@ export default function PrintBrochureClient({
                       style={{
                         border: `2px solid ${activeBorder}`,
                         backgroundColor: activeTint,
-                        fontSize: `${studioConfig.typography.bodyFontPt}pt`,
+                        fontSize: '11.5pt',
                         ...bStyle,
                       }}
-                      className={`p-3 space-y-1.5 ${bWrap.className}`}
+                      className={`px-5 py-4 space-y-2.5 ${bWrap.className}`}
                     >
                       {bWrap.badge}
                       <h3
-                        className="font-bold uppercase text-xs tracking-wider pb-1 flex items-center justify-between gap-2"
+                        className="font-bold uppercase text-[11pt] tracking-wider pb-1.5 flex items-center justify-between gap-2"
                         style={{
                           borderBottom: `1px solid ${activeBorder}`,
                           color: activeAccent,
@@ -1717,31 +1758,35 @@ export default function PrintBrochureClient({
                           </button>
                         )}
                       </h3>
-                      <ul className="list-disc pl-5 space-y-1 leading-[1.32]">
+                      <ul className="list-disc pl-5 space-y-2 leading-[1.52]">
                         {coverNotes.map((note, idx) => (
                           <li key={idx}>
                             <div className="flex items-start justify-between gap-2">
-                              <EditableText
-                                value={note}
-                                editMode={editMode && isAdmin}
-                                onCommit={(val) => {
-                                  const cleanVal = String(val || '').trim();
-                                  setCoverNotes((prev) =>
-                                    prev.map((n, i) => (i === idx ? cleanVal : n))
-                                  );
-                                  if (/vat|thuế/i.test(note) || /\bvat\b/i.test(cleanVal)) {
-                                    setVatNoteState(cleanVal);
-                                    setMenuStandardNotes((prev) =>
-                                      prev.map((n) =>
-                                        /thuế giá trị gia tăng|\bvat\b/i.test(String(n || ''))
-                                          ? `Thuế giá trị gia tăng (VAT): ${cleanVal}`
-                                          : n
-                                      )
+                              {editMode && isAdmin ? (
+                                <EditableText
+                                  value={note}
+                                  editMode
+                                  onCommit={(val) => {
+                                    const cleanVal = String(val || '').trim();
+                                    setCoverNotes((prev) =>
+                                      prev.map((n, i) => (i === idx ? cleanVal : n))
                                     );
-                                  }
-                                }}
-                                className="flex-1"
-                              />
+                                    if (/vat|thuế/i.test(note) || /\bvat\b/i.test(cleanVal)) {
+                                      setVatNoteState(cleanVal);
+                                      setMenuStandardNotes((prev) =>
+                                        prev.map((n) =>
+                                          /thuế giá trị gia tăng|\bvat\b/i.test(String(n || ''))
+                                            ? `Thuế giá trị gia tăng (VAT): ${cleanVal}`
+                                            : n
+                                        )
+                                      );
+                                    }
+                                  }}
+                                  className="flex-1"
+                                />
+                              ) : (
+                                <span className="flex-1">{preventLastWordOrphan(note)}</span>
+                              )}
                               {editMode && isAdmin && (
                                 <button
                                   type="button"
@@ -1767,12 +1812,12 @@ export default function PrintBrochureClient({
                     key={blockName}
                     onClick={bWrap.onClick}
                     style={{ border: `2px solid ${activeBorder}`, ...bStyle }}
-                    className={`bg-white p-3 flex items-center justify-between gap-4 ${bWrap.className}`}
+                    className={`bg-white px-5 py-4 flex items-center justify-between gap-4 ${bWrap.className}`}
                   >
                     {bWrap.badge}
-                    <div className="space-y-1 text-[10.5pt] leading-snug">
+                    <div className="flex-1 min-w-0 space-y-1.5 text-[11.2pt] leading-[1.42]">
                       <div
-                        className="font-bold uppercase text-xs"
+                        className="font-bold uppercase text-[11pt] tracking-wider"
                         style={{ color: activeAccent }}
                       >
                         <EditableText
@@ -1806,7 +1851,7 @@ export default function PrintBrochureClient({
                           editMode={editMode && isAdmin}
                           onCommit={(val) => setText('coverHotlineLabel', val)}
                         />{' '}
-                        <strong className="text-sm">
+                        <strong className="text-[12.5pt] font-extrabold whitespace-nowrap">
                           <EditableText
                             value={hotlineState}
                             editMode={editMode && isAdmin}
@@ -1816,24 +1861,35 @@ export default function PrintBrochureClient({
                       </div>
                       <div>
                         •{' '}
-                        <EditableText
-                          value={addressState}
-                          editMode={editMode && isAdmin}
-                          onCommit={setAddressState}
-                        />
+                        {editMode && isAdmin ? (
+                          <EditableText
+                            value={addressState}
+                            editMode
+                            onCommit={setAddressState}
+                          />
+                        ) : (
+                          <span>{preventLastWordOrphan(addressState)}</span>
+                        )}
                       </div>
                     </div>
 
                     <div
-                      className="flex items-center gap-3 shrink-0 pl-3"
+                      className="flex items-center gap-3.5 shrink-0 pl-4"
                       style={{ borderLeft: `2px solid ${activeBorder}` }}
                     >
-                      <div className="max-w-[46mm] text-[9.5px] font-bold uppercase leading-tight text-right text-[#111111]">
-                        <EditableText
-                          value={getText('coverQrCaption').replace('{WEBSITE}', websiteUrlState)}
-                          editMode={editMode && isAdmin}
-                          onCommit={(val) => setText('coverQrCaption', val)}
-                        />
+                      <div className="w-[56mm] shrink-0 text-[9.5px] font-bold uppercase leading-[1.38] text-right text-[#111111]">
+                        {editMode && isAdmin ? (
+                          <EditableText
+                            value={getText('coverQrCaption').replace('{WEBSITE}', websiteUrlState)}
+                            editMode
+                            onCommit={(val) => setText('coverQrCaption', val)}
+                          />
+                        ) : (
+                          renderQrCaption(
+                            getText('coverQrCaption').replace('{WEBSITE}', websiteUrlState),
+                            websiteUrlState
+                          )
+                        )}
                       </div>
                       <div
                         className="w-[96px] h-[96px] bg-white flex items-center justify-center shrink-0"
@@ -3551,7 +3607,7 @@ export default function PrintBrochureClient({
                     </label>
                     <input
                       type="number"
-                      min={70}
+                      min={40}
                       max={130}
                       step={2}
                       value={studioConfig.spacing.coverPhotoHeightMm}
@@ -3559,7 +3615,7 @@ export default function PrintBrochureClient({
                         updateStudioGlobal(
                           'spacing',
                           'coverPhotoHeightMm',
-                          Number(e.target.value) || 102
+                          Number(e.target.value) || 53
                         )
                       }
                       className="w-full px-2 py-1 bg-stone-800 border border-stone-700 rounded text-white"
