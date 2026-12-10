@@ -81,15 +81,6 @@ export default function VenuesOverviewClient({ venues = [] }) {
                       </span>
                       <strong className="text-[#a66a3a] font-semibold">{venue.capacityTables}</strong>
                     </div>
-                    <div className="flex items-center justify-between pt-1 border-t border-amber-100">
-                      <span className="text-gray-500 flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-sm text-[#a66a3a]">tv</span>
-                        Điểm nhấn:
-                      </span>
-                      <span className="text-gray-800 font-medium truncate max-w-[170px]" title={venue.ledHighlight}>
-                        {venue.ledHighlight}
-                      </span>
-                    </div>
                   </div>
                 </div>
 

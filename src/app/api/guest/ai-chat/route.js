@@ -81,7 +81,7 @@ function buildDynamicSystemPrompt(liveData, adminExtraPrompt = '') {
       .map((p) => `${p.guestRangeMin}-${p.guestRangeMax} khách: ${fmt(p.price)}đ`)
       .join('; ');
     const decorLine = v.decorPolicy ? ` Chính sách Decor: ${v.decorPolicy}.` : '';
-    return `- ${v.name} (/${v.slug || ''}): Sức chứa ${v.minGuests}–${v.maxGuests} khách (${v.floorTag || ''}). Thiết bị: ${v.servicesSummary || v.ledHighlight || 'Đạt chuẩn'}.${v.fixedPackageName ? ` Tên gói: ${v.fixedPackageName}.` : ''} Gói cố định gồm ${pkgItems.length} hạng mục (Ưu đãi ${promo}${v.fixedPackageDiscountNote ? ` - ${v.fixedPackageDiscountNote}` : ''}).${decorLine}${pricingText ? ` Bảng phí sảnh: ${pricingText}.` : ''}`;
+    return `- ${v.name} (/${v.slug || ''}): Sức chứa ${v.minGuests}–${v.maxGuests} khách (${v.floorTag || ''}).${v.fixedPackageName ? ` Tên gói: ${v.fixedPackageName}.` : ''} Gói cố định gồm ${pkgItems.length} hạng mục (Ưu đãi ${promo}${v.fixedPackageDiscountNote ? ` - ${v.fixedPackageDiscountNote}` : ''}).${decorLine}${pricingText ? ` Bảng phí sảnh: ${pricingText}.` : ''}`;
   });
 
   const vipSection = vipVenue
@@ -345,7 +345,7 @@ function generateSmartResponse(msg, liveData) {
 
     const lines = listToShow.map(
       (v) =>
-        `• **${v.name}** (${v.minGuests}–${v.maxGuests} khách) — ${v.servicesSummary || v.ledHighlight || 'Đầy đủ thiết bị'}: **[Xem chi tiết](/khong-gian/${v.slug})**`
+        `• **${v.name}** (${v.minGuests}–${v.maxGuests} khách): **[Xem chi tiết](/khong-gian/${v.slug})**`
     );
 
     return {
@@ -377,7 +377,7 @@ function generateSmartResponse(msg, liveData) {
 
       const promo = v.fixedPackagePromoPrice ? `${fmt(v.fixedPackagePromoPrice)}đ` : 'Tiêu chuẩn';
       return {
-        reply: `Dạ **${v.name}** có sức chứa **${v.minGuests} – ${v.maxGuests} khách** (${v.floorTag}):\n\n• Trang bị: ${v.servicesSummary || v.ledHighlight}\n• Gói dịch vụ cố định: **${v.fixedPackageName || 'Gói tiêu chuẩn'}** (Ưu đãi **${promo}**)\n• Chính sách Decor: ${v.decorPolicy || 'Sử dụng gói cố định của sảnh'}\n\n📸 Xem ảnh thực tế: **[${v.name}](/khong-gian/${v.slug})**\n📝 Tính chi phí: **[Dự toán Chi phí](/du-toan-chi-phi)**`,
+        reply: `Dạ **${v.name}** có sức chứa **${v.minGuests} – ${v.maxGuests} khách** (${v.floorTag}):\n\n• Gói dịch vụ cố định: **${v.fixedPackageName || 'Gói tiêu chuẩn'}** (Ưu đãi **${promo}**)\n• Chính sách Decor: ${v.decorPolicy || 'Sử dụng gói cố định của sảnh'}\n\n📸 Xem ảnh thực tế: **[${v.name}](/khong-gian/${v.slug})**\n📝 Tính chi phí: **[Dự toán Chi phí](/du-toan-chi-phi)**`,
         suggestions: [`🖼️ Xem ${v.name}`, '📖 Xem Catalogue Tiệc Cưới', '📝 Tính dự toán chi phí'],
         isFallback: false,
       };

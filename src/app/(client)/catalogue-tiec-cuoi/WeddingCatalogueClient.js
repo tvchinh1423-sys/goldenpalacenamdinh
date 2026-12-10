@@ -391,7 +391,6 @@ export default function WeddingCatalogueClient({
             const photos = (v.images || []).slice(0, 3);
             const items = Array.isArray(v.fixedPackageItems) ? v.fixedPackageItems : [];
             const cleanDesc = sanitizeWeddingText(v.description);
-            const equipmentHighlight = sanitizeWeddingText(v.servicesSummary || v.ledHighlight);
             const decorNote = sanitizeWeddingText(v.decorPolicy) || DEFAULT_DECOR_POLICY;
             return (
               <section
@@ -491,17 +490,11 @@ export default function WeddingCatalogueClient({
                       )}
                     </div>
 
-                    {/* Trang thiết bị nổi bật & Chính sách Decor */}
+                    {/* Chính sách Decor */}
                     <div
                       data-testid={`venue-decor-policy-${v.slug}`}
                       className="rounded-2xl bg-[#FFFDF9] border border-[#c59a3f]/40 px-3.5 py-2.5 sm:px-4 sm:py-3.5 space-y-1.5 text-[11.5px] sm:text-xs text-stone-700 leading-relaxed"
                     >
-                      {equipmentHighlight && (
-                        <p>
-                          <strong className="text-[#8A6327]">Trang thiết bị nổi bật:</strong>{' '}
-                          {equipmentHighlight}
-                        </p>
-                      )}
                       <p>
                         <strong className="text-[#8A6327]">Chính sách Decor:</strong> {decorNote}
                       </p>

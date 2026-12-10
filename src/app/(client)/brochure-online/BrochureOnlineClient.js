@@ -243,7 +243,6 @@ export default function BrochureOnlineClient({
                   </span>
                 </div>
                 <div className="text-xs text-gray-700 leading-relaxed space-y-1 border-t border-amber-200/60 pt-2">
-                  <p><strong className="text-gray-900">Thiết bị & LED:</strong> {v.servicesSummary || v.ledHighlight}</p>
                   <p><strong className="text-gray-900">Decor:</strong> {v.decorPolicy}</p>
                 </div>
               </div>
@@ -258,7 +257,6 @@ export default function BrochureOnlineClient({
                   <th className="p-3.5 rounded-tl-xl">Tên phòng</th>
                   <th className="p-3.5">Sức chứa</th>
                   <th className="p-3.5">Vị trí</th>
-                  <th className="p-3.5">Trang thiết bị & LED</th>
                   <th className="p-3.5">Chính sách Decor</th>
                   <th className="p-3.5 rounded-tr-xl text-right">Gói ưu đãi</th>
                 </tr>
@@ -275,7 +273,6 @@ export default function BrochureOnlineClient({
                       {v.minGuests} – {v.maxGuests} khách
                     </td>
                     <td className="p-3.5 text-gray-700">{v.floorTag}</td>
-                    <td className="p-3.5 text-gray-700">{v.servicesSummary || v.ledHighlight}</td>
                     <td className="p-3.5 text-gray-600">{v.decorPolicy}</td>
                     <td className="p-3.5 text-right font-bold text-[#a66a3a] whitespace-nowrap">
                       {v.fixedPackagePromoPrice > 0 ? `${fmt(v.fixedPackagePromoPrice)}đ` : 'Tiêu chuẩn'}

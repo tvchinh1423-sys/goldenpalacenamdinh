@@ -238,10 +238,6 @@ export default function Step2Venues() {
                       render: (v) => v.floorTag || 'Tầng 1'
                     },
                     {
-                      label: 'Thiết bị & LED',
-                      render: (v) => v.ledHighlight || v.servicesSummary || '—'
-                    },
-                    {
                       label: 'Gói trang trí',
                       render: (v) => v.decorPolicy || '—'
                     },
@@ -334,20 +330,6 @@ export default function Step2Venues() {
                       </tr>
 
                       <tr>
-                        <td className="p-4 font-semibold text-gray-700 bg-gray-50/50">Dịch vụ (Tính phí nếu sử dụng)</td>
-                        {compareObjects.map(v => (
-                          <td key={v.id} className="p-4 text-center text-gray-700 border-l border-gray-100">
-                            <div className="font-bold text-gray-900">{v.ledHighlight || v.servicesSummary || '—'}</div>
-                            {v.servicesSummary && (
-                              <div className="text-[11px] text-gray-500 font-light mt-1 italic">
-                                ({v.servicesSummary})
-                              </div>
-                            )}
-                          </td>
-                        ))}
-                      </tr>
-
-                      <tr>
                         <td className="p-4 font-semibold text-gray-700 bg-gray-50/50">Gói trang trí</td>
                         {compareObjects.map(v => (
                           <td key={v.id} className="p-4 text-center text-gray-700 border-l border-gray-100 leading-relaxed font-medium">
@@ -420,7 +402,6 @@ export default function Step2Venues() {
                       <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-[#a66a3a] font-bold text-[11px]">{v.floorTag}</span>
                     </div>
                     <p className="text-gray-800"><strong>Sức chứa:</strong> {v.minGuests} – {v.maxGuests} khách</p>
-                    <p className="text-gray-700"><strong>Thiết bị:</strong> {v.ledHighlight || v.servicesSummary}</p>
                     <p className="text-gray-600"><strong>Decor:</strong> {v.decorPolicy}</p>
                   </div>
                 ))}
@@ -430,12 +411,11 @@ export default function Step2Venues() {
                 <table className="w-full text-xs text-left border-collapse min-w-[720px]">
                   <thead>
                     <tr className="bg-[#c59a3f] text-[#2c1d0c] font-bold text-center border-b-2 border-[#b8862d]">
-                      <th className="p-3.5 sm:p-4 uppercase tracking-wider border-r border-[#b8862d]/50 w-[18%]">TÊN GỌI</th>
-                      <th className="p-3.5 sm:p-4 uppercase tracking-wider border-r border-[#b8862d]/50 w-[15%]">SỨC CHỨA<br/><span className="text-[11px] font-medium">( Khách )</span></th>
-                      <th className="p-3.5 sm:p-4 uppercase tracking-wider border-r border-[#b8862d]/50 w-[15%]">MỤC ĐÍCH</th>
-                      <th className="p-3.5 sm:p-4 uppercase tracking-wider border-r border-[#b8862d]/50 w-[12%]">VỊ TRÍ</th>
-                      <th className="p-3.5 sm:p-4 uppercase tracking-wider border-r border-[#b8862d]/50 w-[22%]">DỊCH VỤ<br/><span className="text-[11px] font-medium">( Tính phí nếu sử dụng )</span></th>
-                      <th className="p-3.5 sm:p-4 uppercase tracking-wider w-[18%]">GÓI TRANG TRÍ</th>
+                      <th className="p-3.5 sm:p-4 uppercase tracking-wider border-r border-[#b8862d]/50 w-[22%]">TÊN GỌI</th>
+                      <th className="p-3.5 sm:p-4 uppercase tracking-wider border-r border-[#b8862d]/50 w-[18%]">SỨC CHỨA<br/><span className="text-[11px] font-medium">( Khách )</span></th>
+                      <th className="p-3.5 sm:p-4 uppercase tracking-wider border-r border-[#b8862d]/50 w-[18%]">MỤC ĐÍCH</th>
+                      <th className="p-3.5 sm:p-4 uppercase tracking-wider border-r border-[#b8862d]/50 w-[14%]">VỊ TRÍ</th>
+                      <th className="p-3.5 sm:p-4 uppercase tracking-wider w-[28%]">GÓI TRANG TRÍ</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#b8862d]/30 text-gray-800">
@@ -452,16 +432,6 @@ export default function Step2Venues() {
                         </td>
                         <td className="p-3.5 sm:p-4 text-center font-medium border-r border-[#b8862d]/30">
                           {v.floorTag || 'Tầng 1'}
-                        </td>
-                        <td className="p-3.5 sm:p-4 border-r border-[#b8862d]/30 text-center sm:text-left pl-4">
-                          <strong className="block text-gray-900 font-bold">
-                            {v.ledHighlight || v.servicesSummary || '—'}
-                          </strong>
-                          {v.servicesSummary && (
-                            <span className="text-gray-600 block mt-0.5 text-[11px]">
-                              {v.servicesSummary}
-                            </span>
-                          )}
                         </td>
                         <td className="p-3.5 sm:p-4 text-center text-gray-700 bg-amber-50/20 align-middle leading-relaxed font-medium">
                           {v.decorPolicy || '—'}

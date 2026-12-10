@@ -63,8 +63,6 @@ export default function VenuesAdminPage() {
       badgeTag: venue.badgeTag || '',
       category: venue.category || 'LARGE',
       purpose: venue.purpose || 'Tiệc',
-      ledHighlight: venue.ledHighlight || '',
-      servicesSummary: venue.servicesSummary || '',
       decorPolicy: venue.decorPolicy || '',
       bestFor: venue.bestFor || '',
       description: venue.description || '',
@@ -476,15 +474,6 @@ export default function VenuesAdminPage() {
                       </div>
                     </div>
                     <div>
-                      <label className="block font-bold text-gray-700 mb-1">Điểm nhấn LED / Thiết bị</label>
-                      <input
-                        type="text"
-                        value={formState.ledHighlight || ''}
-                        onChange={(e) => setFormState({ ...formState, ledHighlight: e.target.value })}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                      />
-                    </div>
-                    <div>
                       <label className="block font-bold text-gray-700 mb-1">Mục đích sử dụng</label>
                       <input
                         type="text"
@@ -502,16 +491,6 @@ export default function VenuesAdminPage() {
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                       />
                     </div>
-                  </div>
-
-                  <div>
-                    <label className="block font-bold text-gray-700 mb-1">Tóm tắt dịch vụ kỹ thuật (Âm thanh/Ánh sáng/LED)</label>
-                    <input
-                      type="text"
-                      value={formState.servicesSummary || ''}
-                      onChange={(e) => setFormState({ ...formState, servicesSummary: e.target.value })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-                    />
                   </div>
 
                   <div>
