@@ -1025,7 +1025,7 @@ export default function PrintBrochureClient({
       });
       setSyncMessage({
         type: 'success',
-        text: `Đã tải ${stats.filename} (${stats.pageCount} trang A4, nhúng ${stats.embeddedCount}/${stats.totalImages} ảnh offline).`,
+        text: `Đã tải ${stats.filename} (${stats.pageCount} trang A4, nhúng ${stats.embeddedFontFaces || 0} font WOFF2 & ${stats.embeddedCount}/${stats.totalImages} ảnh offline).`,
       });
       setTimeout(() => setSyncMessage(null), 5000);
     } catch (err) {

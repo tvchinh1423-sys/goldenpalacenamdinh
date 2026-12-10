@@ -36,6 +36,125 @@ function containsConflictPattern(cssText = '') {
   return PRINT_CONFLICT_PATTERNS.some((pattern) => lower.includes(pattern));
 }
 
+async function blobToDataUrlAsync(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => resolve(String(reader.result || ''));
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+let cachedEmbeddedFontsResult = null;
+
+async function collectFallbackFontsFromStylesheets() {
+  if (typeof document === 'undefined') {
+    return { css: '', fontFaceCount: 0 };
+  }
+
+  const blocks = [];
+  const urlCache = new Map();
+
+  for (const sheet of Array.from(document.styleSheets || [])) {
+    let rules;
+    try {
+      rules = sheet.cssRules;
+    } catch {
+      continue;
+    }
+    if (!rules) continue;
+
+    for (const rule of Array.from(rules)) {
+      const isFontFace =
+        (typeof CSSFontFaceRule !== 'undefined' && rule instanceof CSSFontFaceRule) ||
+        rule.type === 5;
+      if (!isFontFace) continue;
+
+      const cssText = rule.cssText || '';
+      const lower = cssText.toLowerCase();
+      let canonicalFamily = null;
+      if (lower.includes('montserrat')) canonicalFamily = 'Montserrat';
+      else if (lower.includes('playfair')) canonicalFamily = 'Playfair Display';
+      if (!canonicalFamily) continue;
+
+      const urlMatch = cssText.match(/url\((['"]?)([^)'"]+\.woff2[^)'"]*)\1\)/i);
+      if (!urlMatch || !urlMatch[2]) continue;
+
+      const fetchHref = (() => {
+        try {
+          return sheet.href ? new URL(urlMatch[2], sheet.href).href : toLocalFetchUrl(urlMatch[2]);
+        } catch {
+          return toLocalFetchUrl(urlMatch[2]);
+        }
+      })();
+      let dataUri = urlCache.get(fetchHref);
+      if (!dataUri) {
+        try {
+          const res = await fetch(fetchHref, { credentials: 'same-origin' });
+          if (!res.ok) continue;
+          const blob = await res.blob();
+          const rawData = await blobToDataUrlAsync(blob);
+          dataUri = rawData.replace(/^data:[^;]+;base64,/i, 'data:font/woff2;base64,');
+          urlCache.set(fetchHref, dataUri);
+        } catch {
+          continue;
+        }
+      }
+
+      let rewritten = cssText
+        .replace(/font-family\s*:[^;]+;/i, `font-family: '${canonicalFamily}';`)
+        .replace(urlMatch[0], `url("${dataUri}")`);
+
+      if (/font-display\s*:/i.test(rewritten)) {
+        rewritten = rewritten.replace(/font-display\s*:[^;]+;/i, 'font-display: block;');
+      } else {
+        rewritten = rewritten.replace(/\}\s*$/, ' font-display: block; }');
+      }
+      blocks.push(rewritten);
+    }
+  }
+
+  return {
+    css: blocks.join('\n\n'),
+    fontFaceCount: blocks.length,
+  };
+}
+
+async function collectEmbeddedFontsCss() {
+  if (cachedEmbeddedFontsResult && cachedEmbeddedFontsResult.fontFaceCount > 0) {
+    return cachedEmbeddedFontsResult;
+  }
+
+  // Chiến lược 1: API đóng gói đầy đủ font WOFF2 Vietnamese + Latin Base64 từ server
+  if (typeof window !== 'undefined') {
+    try {
+      const res = await fetch('/api/admin/brochure-fonts', {
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.success && json?.css && Number(json?.fontFaceCount) > 0) {
+          cachedEmbeddedFontsResult = {
+            css: json.css,
+            fontFaceCount: Number(json.fontFaceCount),
+          };
+          return cachedEmbeddedFontsResult;
+        }
+      }
+    } catch {
+      // Chuyển sang chiến lược fallback đọc trực tiếp WOFF2 nội bộ từ stylesheet Next.js
+    }
+  }
+
+  // Chiến lược 2 (Fallback): Đọc trực tiếp @font-face .woff2 đang có trong Next.js stylesheet
+  const fallback = await collectFallbackFontsFromStylesheets();
+  if (fallback.fontFaceCount > 0) {
+    cachedEmbeddedFontsResult = fallback;
+  }
+  return fallback;
+}
+
 function escapeStyleTagContent(cssText = '') {
   return String(cssText).replace(/<\/style/gi, '<\\/style');
 }
@@ -107,13 +226,12 @@ function collectCompiledCss() {
     for (const rule of Array.from(rules)) {
       const cssText = rule.cssText || '';
 
-      // Skip Next.js hashed font files that won't resolve offline; Google Fonts <link> handles fonts
+      // Embedded Base64 WOFF2 @font-face rules live in <style id="gp-embedded-fonts">;
+      // drop all Next.js/external @font-face rules (including ../media/*.woff2) so offline HTML never hits missing files.
       if (
         (typeof CSSFontFaceRule !== 'undefined' && rule instanceof CSSFontFaceRule) ||
         rule.type === 5
       ) {
-        if (cssText.includes('/_next/')) continue;
-        chunks.push(cssText);
         continue;
       }
 
@@ -322,6 +440,12 @@ function sanitizeReadOnlyClone(clone) {
       el.removeAttribute('tabindex');
     }
 
+    for (const cls of Array.from(el.classList || [])) {
+      if (cls.startsWith('__variable_') || cls.startsWith('__className_')) {
+        el.classList.remove(cls);
+      }
+    }
+
     for (const attr of Array.from(el.attributes)) {
       if (attr.name.toLowerCase().startsWith('on')) {
         el.removeAttribute(attr.name);
@@ -390,14 +514,17 @@ async function inlineImagesAndBackgrounds(clone) {
 
 function buildStandaloneStyles() {
   return `
-:root {
-  --font-montserrat: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-playfair: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
-  --font-greatvibes: 'Great Vibes', 'Alex Brush', cursive;
-  --font-lora: 'Lora', Georgia, serif;
-  --font-cormorant: 'Cormorant Garamond', Georgia, serif;
-  --font-ballet: 'Ballet', 'Great Vibes', cursive;
-  --font-alexbrush: 'Alex Brush', 'Great Vibes', cursive;
+:root,
+html,
+body,
+#printable-brochure {
+  --font-montserrat: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  --font-playfair: 'Playfair Display', Georgia, 'Times New Roman', serif !important;
+  --font-greatvibes: 'Playfair Display', Georgia, serif !important;
+  --font-lora: 'Playfair Display', Georgia, serif !important;
+  --font-cormorant: 'Playfair Display', Georgia, serif !important;
+  --font-ballet: 'Playfair Display', Georgia, serif !important;
+  --font-alexbrush: 'Playfair Display', Georgia, serif !important;
 }
 
 html, body {
@@ -409,6 +536,14 @@ html, body {
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.font-montserrat {
+  font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+.font-playfair {
+  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif !important;
 }
 
 html, body, #printable-brochure, #printable-brochure * {
@@ -578,12 +713,48 @@ function buildDynamicDateScript() {
     return formatted;
   }
 
+  function preloadEmbeddedFonts() {
+    if (!document.fonts || typeof document.fonts.load !== 'function') return;
+    var specs = [
+      '400 16px "Montserrat"',
+      '500 16px "Montserrat"',
+      '600 16px "Montserrat"',
+      '700 16px "Montserrat"',
+      'italic 400 16px "Montserrat"',
+      '600 20px "Playfair Display"',
+      '700 24px "Playfair Display"',
+      'italic 400 16px "Playfair Display"'
+    ];
+    for (var i = 0; i < specs.length; i++) {
+      try { document.fonts.load(specs[i]); } catch (e) {}
+    }
+  }
+
+  function printBrochureA4() {
+    updateBrochureReleaseDate();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        requestAnimationFrame(function () {
+          window.print();
+        });
+      });
+    } else {
+      window.print();
+    }
+  }
+
   window.__updateBrochureReleaseDate = updateBrochureReleaseDate;
+  window.__printBrochureA4 = printBrochureA4;
+
+  function onDomReady() {
+    updateBrochureReleaseDate();
+    preloadEmbeddedFonts();
+  }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', updateBrochureReleaseDate);
+    document.addEventListener('DOMContentLoaded', onDomReady);
   } else {
-    updateBrochureReleaseDate();
+    onDomReady();
   }
 
   window.addEventListener('beforeprint', updateBrochureReleaseDate);
@@ -599,6 +770,7 @@ export async function buildStandaloneBrochureHtml(sourceElement, options = {}) {
 
   await waitForLiveImages(sourceElement);
 
+  const embeddedFonts = await collectEmbeddedFontsCss();
   const compiledCss = collectCompiledCss();
   const rawClone = sourceElement.cloneNode(true);
   const sanitizedClone = sanitizeReadOnlyClone(rawClone);
@@ -606,8 +778,6 @@ export async function buildStandaloneBrochureHtml(sourceElement, options = {}) {
 
   const title =
     options.title || 'Ấn Phẩm Tiệc Cưới 2027 — Golden Palace Nam Định';
-  const googleFontsHref =
-    'https://fonts.googleapis.com/css2?family=Alex+Brush&family=Ballet:opsz@16..72&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Dancing+Script:wght@500;600;700&family=Great+Vibes&family=Lora:ital,wght@0,400;0,600;1,400;1,600&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400;1,600&display=swap';
 
   const html = `<!DOCTYPE html>
 <html lang="vi">
@@ -615,9 +785,9 @@ export async function buildStandaloneBrochureHtml(sourceElement, options = {}) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${title}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="${googleFontsHref}" rel="stylesheet" />
+  <style id="gp-embedded-fonts">
+${escapeStyleTagContent(embeddedFonts.css)}
+  </style>
   <style id="gp-compiled-styles">
 ${compiledCss}
   </style>
@@ -629,7 +799,7 @@ ${buildStandaloneStyles()}
   <button
     type="button"
     class="no-print gp-print-fab"
-    onclick="if(window.__updateBrochureReleaseDate){window.__updateBrochureReleaseDate();}window.print();"
+    onclick="if(window.__printBrochureA4){window.__printBrochureA4();}else{window.print();}"
   >🖨️ In ấn phẩm A4</button>
   <main class="gp-screen-wrapper">
 ${sanitizedClone.outerHTML}
@@ -645,6 +815,7 @@ ${buildDynamicDateScript()}
   return {
     html,
     pageCount,
+    embeddedFontFaces: embeddedFonts.fontFaceCount,
     ...imageStats,
   };
 }
@@ -672,6 +843,7 @@ export async function downloadStandaloneBrochureHtml(sourceElement, options = {}
     filename,
     byteLength: blob.size,
     pageCount: result.pageCount,
+    embeddedFontFaces: result.embeddedFontFaces,
     totalImages: result.totalImages,
     embeddedCount: result.embeddedCount,
     fallbackCount: result.fallbackCount,
