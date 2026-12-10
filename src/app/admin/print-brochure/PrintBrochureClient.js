@@ -290,7 +290,8 @@ export default function PrintBrochureClient({
 
   const [colorMode, setColorMode] = useState('color'); // 'color' | 'bw'
   const [zoomPercent, setZoomPercent] = useState(90); // 75 | 90 | 100
-  const [studioTab, setStudioTab] = useState('layout'); // 'layout' | 'block' | 'common'
+  const [studioTab, setStudioTab] = useState('common'); // 'layout' | 'block' | 'common'
+  const [processModalOpen, setProcessModalOpen] = useState(false);
   const [activePageNum, setActivePageNum] = useState(1);
   const [editMode, setEditMode] = useState(false);
   const [savingSync, setSavingSync] = useState(false);
@@ -3437,14 +3438,14 @@ export default function PrintBrochureClient({
           </div>
         </div>
 
-        {/* Bảng Thuộc Tính Chỉnh Sửa (khi bật Chỉnh sửa) */}
-        {isAdmin && editMode && (
+        {/* Bảng Thuộc Tính Chỉnh Sửa (luôn hiện cho Admin, mặc định mở tab Chung) */}
+        {isAdmin && (
           <div className="bg-stone-950/90 border border-amber-500/30 rounded-xl p-2.5 space-y-2.5 text-xs">
             <div className="grid grid-cols-3 bg-stone-900 p-0.5 rounded-lg border border-stone-800 text-[11px]">
               {[
+                { id: 'common', label: 'Chung' },
                 { id: 'layout', label: 'Bố cục' },
                 { id: 'block', label: 'Khối' },
-                { id: 'common', label: 'Chung' },
               ].map((t) => (
                 <button
                   key={t.id}
@@ -3767,6 +3768,13 @@ export default function PrintBrochureClient({
 
             {studioTab === 'common' && (
               <div className="space-y-2 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setProcessModalOpen(true)}
+                  className="w-full py-2 px-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-bold text-[11px] rounded-lg shadow cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <span>✏️ Sửa Quy trình 3 Giai đoạn</span>
+                </button>
                 <div>
                   <label className="block text-[10px] text-amber-200 mb-0.5">
                     Thời gian áp dụng
@@ -4079,6 +4087,116 @@ export default function PrintBrochureClient({
                   </button>
                 ))}
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ═══ MODAL SỬA QUY TRÌNH ĐẶT TIỆC CƯỚI 3 GIAI ĐOẠN (RỘNG 3 CỘT) ═══ */}
+      {processModalOpen && isAdmin && (
+        <div className="print:hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-stone-900 border border-amber-500/40 text-white rounded-2xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="p-4 border-b border-stone-800 flex items-center justify-between gap-4">
+              <div>
+                <h3 className="font-playfair font-bold text-lg text-amber-300">
+                  Quy Trình Đặt Tiệc Cưới 3 Giai Đoạn
+                </h3>
+                <p className="text-[11px] text-stone-400 mt-0.5">
+                  Đồng bộ trực tiếp sang Trang 07 Catalogue Online, Bước 1 Dự toán Chi phí &amp; Chatbot AI
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProcessModalOpen(false)}
+                className="text-stone-400 hover:text-white text-xl font-bold px-2 cursor-pointer"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-6 overflow-y-auto grid grid-cols-1 md:grid-cols-3 gap-4">
+              {bookingStepsState.map((st, sIdx) => (
+                <div
+                  key={st.step || sIdx}
+                  className="p-4 rounded-xl bg-stone-950 border border-stone-800 space-y-3 flex flex-col"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold text-xs">
+                      Giai đoạn {st.step || String(sIdx + 1).padStart(2, '0')}
+                    </span>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-amber-200 mb-1 font-medium">
+                      Mốc thời gian
+                    </label>
+                    <input
+                      type="text"
+                      value={st.timing || ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setBookingStepsState((prev) =>
+                          prev.map((item, idx) => (idx === sIdx ? { ...item, timing: val } : item))
+                        );
+                      }}
+                      className="w-full px-3 py-2 bg-stone-800 border border-stone-700 rounded-lg text-white text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-amber-200 mb-1 font-medium">
+                      Tiêu đề giai đoạn
+                    </label>
+                    <input
+                      type="text"
+                      value={st.title || ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setBookingStepsState((prev) =>
+                          prev.map((item, idx) => (idx === sIdx ? { ...item, title: val } : item))
+                        );
+                      }}
+                      className="w-full px-3 py-2 bg-stone-800 border border-stone-700 rounded-lg text-amber-100 font-semibold text-xs"
+                    />
+                  </div>
+                  <div className="flex-1 flex flex-col">
+                    <label className="block text-[11px] text-amber-200 mb-1 font-medium">
+                      Nội dung chi tiết (mỗi dòng 1 ý)
+                    </label>
+                    <textarea
+                      rows={5}
+                      value={(st.items || []).join('\n')}
+                      onChange={(e) => {
+                        const lines = e.target.value.split('\n');
+                        setBookingStepsState((prev) =>
+                          prev.map((item, idx) => (idx === sIdx ? { ...item, items: lines } : item))
+                        );
+                      }}
+                      className="w-full flex-1 px-3 py-2 bg-stone-800 border border-stone-700 rounded-lg text-stone-200 text-xs leading-relaxed resize-y"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="p-4 border-t border-stone-800 flex items-center justify-end gap-2.5 bg-stone-950/60">
+              <button
+                type="button"
+                onClick={() => setProcessModalOpen(false)}
+                className="px-4 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-semibold cursor-pointer"
+              >
+                Đóng
+              </button>
+              <button
+                type="button"
+                disabled={savingSync}
+                onClick={async () => {
+                  await handleSaveSync();
+                  setProcessModalOpen(false);
+                }}
+                className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold cursor-pointer flex items-center gap-1.5"
+              >
+                <span className="material-symbols-outlined text-sm">cloud_upload</span>
+                <span>{savingSync ? 'Đang lưu...' : 'Lưu đồng bộ ngay'}</span>
+              </button>
             </div>
           </div>
         </div>
