@@ -219,7 +219,7 @@ export default async function CamNangDetailPage({ params }) {
               Lập Dự Toán Tiệc Cưới Trong 3 Phút
             </h3>
             <p className="text-xs text-gray-300 mt-1">
-              Hoặc mở Catalogue Tiệc Cưới 2027 để xem trọn bộ sảnh cưới, thực đơn &amp; đặc quyền ngày chung đôi.
+              Hoặc mở Catalogue Tiệc Cưới để xem trọn bộ sảnh cưới, thực đơn &amp; đặc quyền ngày chung đôi.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">
