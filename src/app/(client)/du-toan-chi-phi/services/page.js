@@ -136,7 +136,7 @@ export default function Step3Services() {
 
       <main className="max-w-7xl mx-auto px-3.5 sm:px-6 space-y-8 sm:space-y-12">
         <div className="text-center mb-8">
-          <span className="text-[#a66a3a] uppercase tracking-[0.2em] text-xs font-bold block mb-1">Bước 3 / 5</span>
+          <span className="text-[#a66a3a] uppercase tracking-[0.2em] text-xs font-bold block mb-1">Bước 3 / 5 • Áp dụng riêng cho Tiệc Cưới</span>
           <h2 className="text-3xl sm:text-4xl font-playfair font-bold text-gray-900">
             Dịch Vụ Đi Kèm & Dịch Vụ Nâng Cao
           </h2>
@@ -158,7 +158,7 @@ export default function Step3Services() {
                 
                 <div className="border-b border-gray-100 pb-4">
                   <span className="text-xs text-[#a66a3a] font-bold uppercase tracking-widest block mb-1">
-                    Đã bao gồm trong phí sảnh
+                    Đã bao gồm trong phí sảnh (Áp dụng riêng cho Tiệc Cưới)
                   </span>
                   <h3 className="text-2xl font-playfair font-bold text-gray-900">
                     {venueIncludedInfo.name}

@@ -159,6 +159,7 @@ export default async function LinkView({ params }) {
         <div className="bg-amber-50/80 border border-amber-200 p-4 rounded-xl text-xs text-amber-950 leading-relaxed font-serif mb-6">
           <p className="font-bold text-amber-900 mb-1">Lưu ý quan trọng:</p>
           <ul className="list-disc list-inside space-y-1 text-[11px] font-light">
+            <li>Bảng giá sảnh, gói dịch vụ cố định, thực đơn và ưu đãi trong dự toán này áp dụng riêng cho hạng mục Tiệc Cưới.</li>
             {siteConfig.vatNote && <li>{siteConfig.vatNote}</li>}
             {siteConfig.drinksSubNote && <li>{siteConfig.drinksSubNote}</li>}
             {siteConfig.drinksNote && <li>{siteConfig.drinksNote}</li>}

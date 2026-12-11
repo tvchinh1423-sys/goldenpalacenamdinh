@@ -29,7 +29,7 @@ export async function generateMetadata({ params }) {
 
   const images = safeParseJson(venue.images, []);
   return {
-    title: `${venue.name} | Không Gian Tiệc Cưới Golden Palace Nam Định`,
+    title: `${venue.name} | Không Gian Sự Kiện & Tiệc Cưới Golden Palace Nam Định`,
     description: venue.description,
     openGraph: {
       title: `${venue.name} (${venue.minGuests} - ${venue.maxGuests} khách) | Golden Palace`,
@@ -66,14 +66,11 @@ export default async function KhongGianPage({ params, searchParams }) {
 
   const gallery = safeParseJson(venueRecord.images, []);
   const features = safeParseJson(venueRecord.features, []);
-  const fixedItems = safeParseJson(venueRecord.fixedPackageItems, []);
   const heroImage = gallery[0] || '/images/hd-venues/tang-2-hd-1.jpg';
   const minTables = Math.max(1, Math.ceil((venueRecord.minGuests || 10) / 10));
   const maxTables = Math.max(minTables, Math.ceil((venueRecord.maxGuests || 50) / 10));
   const capacityText = `${venueRecord.minGuests} - ${venueRecord.maxGuests} khách (${minTables} - ${maxTables} mâm)`;
 
-  const promoPrice = venueRecord.fixedPackagePromoPrice ? Number(venueRecord.fixedPackagePromoPrice) : null;
-  const listedTotal = venueRecord.fixedPackageListedTotal ? Number(venueRecord.fixedPackageListedTotal) : null;
   const isVipRoom = venueRecord.slug === 'phong-vip' || venueRecord.isWeddingVenue === false;
 
   return (
@@ -167,47 +164,6 @@ export default async function KhongGianPage({ params, searchParams }) {
               </div>
             )}
 
-            {!isVipRoom && fixedItems.length > 0 && (
-              <div className="bg-white rounded-2xl border border-[#e3a638]/30 p-6 shadow-sm space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
-                  <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#a66a3a]">
-                      Hạng mục cố định đi kèm ({fixedItems.length} mục)
-                    </span>
-                    <h3 className="text-lg font-playfair font-bold text-gray-900">
-                      {venueRecord.fixedPackageName || `Gói tiêu chuẩn ${venueRecord.name}`}
-                    </h3>
-                  </div>
-                  {promoPrice !== null && (
-                    <div className="text-right">
-                      {listedTotal && listedTotal > promoPrice && (
-                        <div className="text-[11px] text-gray-400 line-through">
-                          Niêm yết: {new Intl.NumberFormat('vi-VN').format(listedTotal)}đ
-                        </div>
-                      )}
-                      <div className="text-sm font-bold text-[#a66a3a]">
-                        Ưu đãi: {new Intl.NumberFormat('vi-VN').format(promoPrice)}đ
-                      </div>
-                      {venueRecord.fixedPackageDiscountNote && (
-                        <div className="text-[10px] text-emerald-700 font-semibold">
-                          {venueRecord.fixedPackageDiscountNote}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-gray-700">
-                  {fixedItems.map((it, idx) => (
-                    <li key={idx} className="flex items-start gap-2 bg-[#fcf9f2] p-2.5 rounded-xl border border-amber-100">
-                      <span className="material-symbols-outlined text-[#e3a638] text-sm mt-0.5">verified</span>
-                      <span>
-                        <strong>{it.name}</strong> ({it.qty} {it.unit})
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
 
           <div className="lg:col-span-5 bg-white p-8 rounded-2xl shadow-xl border border-[#e3a638]/20 text-center space-y-5">
@@ -238,24 +194,31 @@ export default async function KhongGianPage({ params, searchParams }) {
             ) : (
               <>
                 <div className="w-16 h-16 rounded-full bg-[#e3a638]/10 text-[#a66a3a] mx-auto flex items-center justify-center">
-                  <span className="material-symbols-outlined text-3xl">calculate</span>
+                  <span className="material-symbols-outlined text-3xl">event_available</span>
                 </div>
-                <h3 className="text-2xl font-playfair text-gray-900">Dự toán chi phí sự kiện</h3>
+                <h3 className="text-2xl font-playfair text-gray-900">Tư vấn &amp; Đặt lịch khảo sát</h3>
                 <p className="text-gray-600 text-xs font-light leading-relaxed">
-                  Tự do chọn sảnh tiệc, phối hợp thực đơn và nhận báo giá tự động trong 3 phút tại công cụ Dự toán độc quyền.
+                  Không gian phục vụ đa dạng Hội nghị, Tiệc công ty, Sinh nhật và Tiệc cưới. Với nhu cầu Tiệc cưới, quý khách có thể xem gói sảnh cố định &amp; tính dự toán chi tiết bên dưới (áp dụng riêng cho hạng mục Tiệc Cưới).
                 </p>
                 <div className="space-y-2.5">
+                  <a
+                    href="tel:02286595959"
+                    className="inline-flex items-center justify-center gap-2 w-full py-3.5 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-semibold uppercase text-xs tracking-wider rounded-lg shadow-md hover:opacity-90 transition-opacity"
+                  >
+                    <span className="material-symbols-outlined text-base">call</span>
+                    <span>Liên hệ tư vấn: 02286 595959</span>
+                  </a>
                   <Link
                     href="/du-toan-chi-phi"
-                    className="inline-block w-full py-3.5 bg-gradient-to-r from-[#e3a638] to-[#a66a3a] text-white font-semibold uppercase text-xs tracking-wider rounded-lg shadow-md hover:opacity-90 transition-opacity"
+                    className="inline-block w-full py-3 border border-[#e3a638] text-[#a66a3a] font-semibold uppercase text-xs tracking-wider rounded-lg hover:bg-amber-50 transition-colors"
                   >
-                    Tính dự toán cho sảnh này
+                    Dự toán chi phí (Dành riêng Tiệc Cưới)
                   </Link>
                   <Link
                     href="/catalogue-tiec-cuoi"
-                    className="inline-block w-full py-3 border border-[#e3a638] text-[#a66a3a] font-semibold uppercase text-xs tracking-wider rounded-lg hover:bg-amber-50 transition-colors"
+                    className="inline-block w-full py-2.5 text-stone-600 font-semibold uppercase text-[11px] tracking-wider rounded-lg hover:text-[#a66a3a] hover:bg-amber-50/50 transition-colors"
                   >
-                    Xem Catalogue Tiệc Cưới
+                    Xem Catalogue Tiệc Cưới →
                   </Link>
                 </div>
               </>

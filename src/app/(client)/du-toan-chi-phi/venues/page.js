@@ -93,7 +93,7 @@ export default function Step2Venues() {
 
       <main className="max-w-7xl mx-auto px-3.5 sm:px-6 space-y-8 sm:space-y-12">
         <div className="text-center mb-8">
-          <span className="text-[#a66a3a] uppercase tracking-[0.2em] text-xs font-bold block mb-1">Bước 2 / 4</span>
+          <span className="text-[#a66a3a] uppercase tracking-[0.2em] text-xs font-bold block mb-1">Bước 2 / 4 • Áp dụng riêng cho Tiệc Cưới</span>
           <h2 className="text-3xl sm:text-4xl font-playfair font-bold text-gray-900">
             Chọn & So Sánh Hội Trường Tiệc Cưới
           </h2>

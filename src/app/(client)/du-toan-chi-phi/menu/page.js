@@ -165,12 +165,12 @@ export default function Step4Menu() {
 
       <main className="max-w-7xl mx-auto px-3.5 sm:px-6 space-y-8 sm:space-y-12">
         <div className="text-center mb-8">
-          <span className="text-[#a66a3a] uppercase tracking-[0.2em] text-xs font-bold block mb-1">Bước 4 / 5</span>
+          <span className="text-[#a66a3a] uppercase tracking-[0.2em] text-xs font-bold block mb-1">Bước 4 / 5 • Áp dụng riêng cho Tiệc Cưới</span>
           <h2 className="text-3xl sm:text-4xl font-playfair font-bold text-gray-900">
             Ngân Sách Thực Đơn & Bảng Giá Đồ Uống
           </h2>
           <p className="text-gray-600 font-light text-xs sm:text-sm max-w-2xl mx-auto mt-1">
-            Điền mức ngân sách mâm mong muốn và tham khảo trực quan trọn bộ {setMenus.length || 18} Set Menu tiệc cưới & Bảng giá đồ uống chính thức.
+            Điền mức ngân sách mâm mong muốn và tham khảo trực quan trọn bộ {setMenus.length || 18} Set Menu &amp; Bảng giá đồ uống áp dụng riêng cho hạng mục Tiệc Cưới.
           </p>
         </div>
 

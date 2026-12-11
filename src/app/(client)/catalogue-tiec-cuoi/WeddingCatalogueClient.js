@@ -276,6 +276,9 @@ export default function WeddingCatalogueClient({
                     <h1 className="text-[25px] sm:text-4xl font-playfair font-bold text-[#1C1917] leading-tight mt-1.5">
                       {cfg.catalogueTitle}
                     </h1>
+                    <p className="mt-1 text-[10.5px] sm:text-xs font-semibold uppercase tracking-[0.12em] text-[#8A6327]">
+                      Ấn phẩm &amp; bảng giá áp dụng riêng cho hạng mục Tiệc Cưới
+                    </p>
                     <button
                       type="button"
                       onClick={() => goToPage(1)}
@@ -417,7 +420,7 @@ export default function WeddingCatalogueClient({
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#c59a3f]/25 pb-2">
                         <div>
                           <span className="text-[10px] uppercase tracking-widest text-[#8A6327] font-bold block">
-                            Gói Tiêu Chuẩn Lễ Cưới Đi Kèm
+                            Gói Tiêu Chuẩn Áp Dụng Riêng Cho Tiệc Cưới
                           </span>
                           <h3 className="text-sm sm:text-base font-playfair font-bold text-[#1C1917]">
                             {sanitizeWeddingText(v.fixedPackageName)}
@@ -556,7 +559,7 @@ export default function WeddingCatalogueClient({
 
                     <div className="mt-4 rounded-2xl bg-white/70 border border-[#c59a3f]/30 p-3.5 sm:p-4 text-xs text-stone-700 leading-relaxed space-y-1">
                       <p>
-                        <strong className="text-[#a66a3a]">Chính sách thuế &amp; báo giá Tiệc Cưới:</strong>{' '}
+                        <strong className="text-[#a66a3a]">Chính sách &amp; báo giá áp dụng riêng cho Tiệc Cưới:</strong>{' '}
                         {cfg.vatNote}
                       </p>
                       {extraCoverNotes.length > 0 && (

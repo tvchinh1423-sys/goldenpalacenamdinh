@@ -193,13 +193,13 @@ export default function Step5Estimate() {
       <main className="max-w-7xl mx-auto px-3.5 sm:px-6">
         <div className="text-center mb-10">
           <span className="text-[#a66a3a] uppercase tracking-[0.2em] text-xs font-bold block mb-1">
-            Minh bạch & Chi tiết
+            Minh bạch &amp; Chi tiết • Áp dụng riêng cho Tiệc Cưới
           </span>
           <h2 className="text-3xl sm:text-4xl font-playfair font-bold text-gray-900">
             Bảng Báo Giá Chi Tiết Tiệc Cưới
           </h2>
           <p className="text-gray-600 font-light text-xs sm:text-sm max-w-2xl mx-auto mt-1">
-            Tổng hợp toàn bộ các khoản mâm cỗ, phí sảnh và giá từng dịch vụ nâng cao đã chọn.
+            Tổng hợp toàn bộ các khoản mâm cỗ, phí sảnh và giá từng dịch vụ nâng cao đã chọn (áp dụng riêng cho hạng mục Tiệc Cưới).
           </p>
         </div>
 
@@ -283,6 +283,7 @@ export default function Step5Estimate() {
                 <div>
                   <p className="font-bold text-amber-950 mb-1">Lưu ý về bản báo giá:</p>
                   <p className="font-light text-amber-900/90 leading-relaxed">
+                    • Công cụ dự toán, bảng phí sảnh, gói dịch vụ cố định và thực đơn áp dụng riêng cho hạng mục Tiệc Cưới.<br />
                     • Giá trên là tổng dự toán tạm tính dựa trên các thông số đã chọn.<br />
                     • {siteConfig.vatNote}<br />
                     • <strong>Với số lượng khách khác nhau thì sẽ có mức ưu đãi khác nhau, quý khách vui lòng liên hệ để nhận báo giá chính xác nhất.</strong>

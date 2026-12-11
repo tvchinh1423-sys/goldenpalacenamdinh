@@ -38,6 +38,12 @@ export default function CostEstimateStep1() {
         <p className="text-gray-600 font-light text-xs sm:text-sm mt-2 max-w-2xl mx-auto">
           Cùng Golden Palace lập dự trù ngân sách minh bạch, nhanh chóng và trải nghiệm quy trình phục vụ tiệc cưới tiêu chuẩn 5 sao.
         </p>
+        <div className="mt-3.5 inline-flex items-start sm:items-center gap-2 bg-amber-50/95 border border-[#e3a638]/40 text-[#8A6327] px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-medium max-w-2xl mx-auto text-left">
+          <span className="material-symbols-outlined text-sm shrink-0 mt-0.5 sm:mt-0">info</span>
+          <span>
+            <strong>Lưu ý:</strong> Công cụ dự toán, bảng phí sảnh, gói dịch vụ cố định và thực đơn dưới đây <strong>áp dụng riêng cho hạng mục Tiệc Cưới</strong>. Quý khách đặt hội nghị, sinh nhật hoặc tiệc công ty vui lòng liên hệ Hotline 02286 595959 để nhận báo giá riêng.
+          </span>
+        </div>
       </div>
 
       <main className="max-w-5xl mx-auto px-3.5 sm:px-6 space-y-8 sm:space-y-12">
